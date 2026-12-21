@@ -1,0 +1,76 @@
+// Shared labels/icons so the sidebar, status bar and pickers look the same.
+
+import * as vscode from 'vscode';
+import { Turn, TurnStatus } from '../../core/types';
+
+export const STATUS_ORDER: TurnStatus[] = ['NEEDS_REVIEW', 'OPEN', 'AGREED', 'DISAGREED', 'SUPERSEDED'];
+
+export const STATUS_LABEL: Record<TurnStatus, string> = {
+  NEEDS_REVIEW: 'Needs Review',
+  OPEN: 'Open',
+  AGREED: 'Agreed',
+  DISAGREED: 'Disagreed',
+  SUPERSEDED: 'Superseded',
+};
+
+export const STATUS_SYMBOL: Record<TurnStatus, string> = {
+  AGREED: '✓',
+  DISAGREED: '✗',
+  OPEN: '○',
+  NEEDS_REVIEW: '?',
+  SUPERSEDED: '↺',
+};
+
+export function statusIcon(s: TurnStatus): vscode.ThemeIcon {
+  switch (s) {
+    case 'AGREED': return new vscode.ThemeIcon('pass', new vscode.ThemeColor('testing.iconPassed'));
+    case 'DISAGREED': return new vscode.ThemeIcon('error', new vscode.ThemeColor('testing.iconFailed'));
+    case 'NEEDS_REVIEW': return new vscode.ThemeIcon('question', new vscode.ThemeColor('editorWarning.foreground'));
+    case 'SUPERSEDED': return new vscode.ThemeIcon('history');
+    default: return new vscode.ThemeIcon('circle-outline');
+  }
+}
+
+export function relativeTime(iso: string, now = Date.now()): string {
+  const s = Math.round((now - new Date(iso).getTime()) / 1000);
+  if (!isFinite(s)) return '';
+  if (s < 60) return 'just now';
+  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
+  return new Date(iso).toLocaleDateString();
+}
+
+export function turnTooltip(t: Turn): vscode.MarkdownString {
+  const md = new vscode.MarkdownString(undefined, true);
+  md.appendMarkdown(`**${STATUS_SYMBOL[t.status]} ${STATUS_LABEL[t.status]}**`);
+  md.appendMarkdown(` · ${new Date(t.timestamp).toLocaleString()} · ${t.outputTokens} output tokens\n\n`);
+  md.appendMarkdown('**You:** ');
+  md.appendText(t.prompt.slice(0, 300));
+  md.appendMarkdown('\n\n**AI:** ');
+  md.appendText(t.answer.slice(0, 500) + (t.answer.length > 500 ? '…' : ''));
+  if (t.note) {
+    md.appendMarkdown('\n\n**Note:** ');
+    md.appendText(t.note);
+  }
+  return md;
+}
+
+/** Full turn as Markdown for the read-only viewer. Answer is shown verbatim. */
+export function turnMarkdown(t: Turn): string {
+  return [
+    `# ${STATUS_SYMBOL[t.status]} ${STATUS_LABEL[t.status]}`,
+    '',
+    `- **Time:** ${new Date(t.timestamp).toLocaleString()}`,
+    `- **Model:** ${t.model ?? 'unknown'} · **Tokens:** ${t.inputTokens} in / ${t.outputTokens} out · **Tool calls:** ${t.toolCalls}`,
+    `- **Decided by:** ${t.source}${t.note ? ` · **Note:** ${t.note}` : ''}`,
+    '',
+    '## You asked',
+    '',
+    t.prompt,
+    '',
+    '## AI answered (verbatim)',
+    '',
+    t.answer,
+    '',
+  ].join('\n');
+}

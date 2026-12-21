@@ -1,0 +1,15 @@
+{
+  "artifactDirectoryPath": "C:\\Users\\Aryan\\.gemini\\antigravity\\brain\\6b2925ec-b836-490d-90e8-ce6df0fa1a3b",
+  "conversationId": "6b2925ec-b836-490d-90e8-ce6df0fa1a3b",
+  "cwd": "c:\\Users\\Aryan\\Desktop\\Nexolve",
+  "hookEventName": "PreInvocation",
+  "initialNumSteps": 13,
+  "invocationNum": 0,
+  "lastUserInput": "What is a REST API? Answer in 2 lines.",
+  "modelName": "gemini-helium-medium",
+  "rootConversationId": "6b2925ec-b836-490d-90e8-ce6df0fa1a3b",
+  "transcriptPath": "C:\\Users\\Aryan\\.gemini\\antigravity\\brain\\6b2925ec-b836-490d-90e8-ce6df0fa1a3b\\.system_generated\\logs\\transcript_full.jsonl",
+  "workspacePaths": [
+    "c:\\Users\\Aryan\\Desktop\\Nexolve"
+  ]
+}

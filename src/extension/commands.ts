@@ -1,0 +1,142 @@
+// Manual control commands — all run locally, 0 AI tokens.
+
+import * as vscode from 'vscode';
+import { preview, reviewQueue } from '../core/ledgerOps';
+import { Turn, TurnStatus } from '../core/types';
+import { LedgerService } from './ledgerService';
+import { decide } from './reply';
+import { TurnItem } from './ui/ledgerTree';
+import { STATUS_LABEL, STATUS_SYMBOL, relativeTime } from './ui/present';
+import { turnUri } from './turnViewer';
+
+export interface CommandDeps {
+  ledger: () => LedgerService | undefined;
+  log: (msg: string) => void;
+}
+
+function requireLedger(deps: CommandDeps): LedgerService | undefined {
+  const l = deps.ledger();
+  if (!l) {
+    vscode.window.showWarningMessage('CodeRoof: project not connected.', 'Connect Project')
+      .then(p => { if (p) vscode.commands.executeCommand('coderoof.connect'); });
+  }
+  return l;
+}
+
+/** Target = the clicked sidebar item, or the most recent turn. */
+function targetTurn(l: LedgerService, arg?: unknown): Turn | undefined {
+  if (arg instanceof TurnItem) return l.get(arg.turn.id);
+  const t = l.latest();
+  if (!t) vscode.window.showInformationMessage('CodeRoof: no AI answers recorded yet.');
+  return t;
+}
+
+/** Shortcuts / sidebar / review queue: show the text box only if the user turned it on (keeps them 1-keystroke fast). */
+const textBoxForShortcuts = () => vscode.workspace.getConfiguration('coderoof').get<boolean>('askForNote', false);
+
+async function mark(deps: CommandDeps, status: TurnStatus, arg?: unknown) {
+  const l = requireLedger(deps);
+  if (!l) return;
+  const t = targetTurn(l, arg);
+  if (!t) return;
+  vscode.window.setStatusBarMessage(`CodeRoof: ${STATUS_SYMBOL[status]} ${STATUS_LABEL[status]} — ${preview(t.prompt, 50)}`, 4000);
+  await decide(l, t, status, deps.log, textBoxForShortcuts());
+}
+
+async function runReviewQueue(deps: CommandDeps) {
+  const l = requireLedger(deps);
+  if (!l) return;
+
+  // Loop so you can review several answers in a row.
+  for (;;) {
+    const queue = reviewQueue(l.turns());
+    if (queue.length === 0) {
+      vscode.window.showInformationMessage('CodeRoof: nothing to review — every answer has a decision.');
+      return;
+    }
+    const picked = await vscode.window.showQuickPick(
+      queue.map(t => ({
+        label: `${STATUS_SYMBOL[t.status]} ${preview(t.prompt, 70)}`,
+        description: relativeTime(t.timestamp),
+        detail: preview(t.answer, 140),
+        turn: t,
+      })),
+      { title: `CodeRoof Review Queue (${queue.length})`, placeHolder: 'Pick an answer to decide on', matchOnDetail: true },
+    );
+    if (!picked) return;
+
+    const action = await vscode.window.showQuickPick(
+      [
+        { label: '$(pass) Agree', status: 'AGREED' as TurnStatus },
+        { label: '$(error) Reject / Disagree', status: 'DISAGREED' as TurnStatus },
+        { label: '$(circle-outline) Keep Open', status: 'OPEN' as TurnStatus },
+        { label: '$(eye) View full answer', status: undefined },
+      ],
+      { title: preview(picked.turn.prompt, 80), placeHolder: preview(picked.turn.answer, 120) },
+    );
+    if (!action) continue;
+    if (!action.status) {
+      await vscode.window.showTextDocument(turnUri(picked.turn.id), { preview: true });
+      return;
+    }
+    await decide(l, picked.turn, action.status, deps.log, textBoxForShortcuts());
+  }
+}
+
+export function registerCommands(context: vscode.ExtensionContext, deps: CommandDeps) {
+  const reg = (id: string, fn: (...a: unknown[]) => unknown) =>
+    context.subscriptions.push(vscode.commands.registerCommand(id, fn));
+
+  reg('coderoof.agree', arg => mark(deps, 'AGREED', arg));
+  reg('coderoof.reject', arg => mark(deps, 'DISAGREED', arg));
+  reg('coderoof.markOpen', arg => mark(deps, 'OPEN', arg));
+  // Always opens the reply text box, regardless of the askForNote setting.
+  reg('coderoof.rejectAndReply', async arg => {
+    const l = requireLedger(deps);
+    const t = l && targetTurn(l, arg);
+    if (t) await decide(l!, t, 'DISAGREED', deps.log, true);
+  });
+  reg('coderoof.reviewQueue', () => runReviewQueue(deps));
+
+  reg('coderoof.viewTurn', async arg => {
+    const l = requireLedger(deps);
+    const t = l && targetTurn(l, arg);
+    if (t) await vscode.window.showTextDocument(turnUri(t.id), { preview: true });
+  });
+
+  reg('coderoof.copyAnswer', async arg => {
+    const l = requireLedger(deps);
+    const t = l && targetTurn(l, arg);
+    if (!t) return;
+    await vscode.env.clipboard.writeText(t.answer);
+    vscode.window.setStatusBarMessage('CodeRoof: answer copied', 3000);
+  });
+
+  reg('coderoof.editNote', async arg => {
+    const l = requireLedger(deps);
+    const t = l && targetTurn(l, arg);
+    if (!t) return;
+    const note = await vscode.window.showInputBox({ title: 'CodeRoof: note', value: t.note ?? '', prompt: 'Empty to remove the note' });
+    if (note !== undefined) l!.setNote(t.id, note);
+  });
+
+  reg('coderoof.deleteTurn', async arg => {
+    const l = requireLedger(deps);
+    const t = l && targetTurn(l, arg);
+    if (!t) return;
+    const ok = await vscode.window.showWarningMessage(
+      `Delete this turn from CodeRoof?\n\n"${preview(t.prompt, 80)}"`,
+      { modal: true, detail: 'It is removed from the ledger and reports. Your Antigravity chat is not changed.' },
+      'Delete');
+    if (ok === 'Delete') l!.delete(t.id);
+  });
+
+  reg('coderoof.toggleRecording', () => {
+    const l = requireLedger(deps);
+    if (!l) return;
+    const on = !l.recording;
+    l.setRecording(on);
+    deps.log(on ? 'Recording resumed.' : 'Recording paused.');
+    vscode.window.setStatusBarMessage(on ? 'CodeRoof: recording resumed' : 'CodeRoof: recording paused', 3000);
+  });
+}

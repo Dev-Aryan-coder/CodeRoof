@@ -1,0 +1,424 @@
+{
+  "name": "coderoof",
+  "displayName": "CodeRoof",
+  "description": "Keeps a ledger of what you agreed, rejected or left open in your AI chats, and exports agreed-only reports.",
+  "version": "0.0.1",
+  "publisher": "coderoof",
+  "license": "UNLICENSED",
+  "private": true,
+  "icon": "media/icon.png",
+  "engines": {
+    "vscode": "^1.100.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "coderoof.connect",
+        "title": "Connect Project",
+        "category": "CodeRoof",
+        "icon": "$(plug)"
+      },
+      {
+        "command": "coderoof.ingestNow",
+        "title": "Sync Chats Now",
+        "category": "CodeRoof",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "coderoof.showLogs",
+        "title": "Show Logs",
+        "category": "CodeRoof",
+        "icon": "$(output)"
+      },
+      {
+        "command": "coderoof.agree",
+        "title": "Agree",
+        "category": "CodeRoof",
+        "icon": "$(pass)"
+      },
+      {
+        "command": "coderoof.reject",
+        "title": "Reject",
+        "category": "CodeRoof",
+        "icon": "$(error)"
+      },
+      {
+        "command": "coderoof.markOpen",
+        "title": "Mark Open",
+        "category": "CodeRoof",
+        "icon": "$(circle-outline)"
+      },
+      {
+        "command": "coderoof.rejectAndReply",
+        "title": "Reject & Reply…",
+        "category": "CodeRoof",
+        "icon": "$(comment-discussion)"
+      },
+      {
+        "command": "coderoof.reviewQueue",
+        "title": "Review Queue",
+        "category": "CodeRoof",
+        "icon": "$(checklist)"
+      },
+      {
+        "command": "coderoof.viewTurn",
+        "title": "View Full Answer",
+        "category": "CodeRoof",
+        "icon": "$(eye)"
+      },
+      {
+        "command": "coderoof.copyAnswer",
+        "title": "Copy Answer",
+        "category": "CodeRoof",
+        "icon": "$(copy)"
+      },
+      {
+        "command": "coderoof.editNote",
+        "title": "Add / Edit Note",
+        "category": "CodeRoof",
+        "icon": "$(note)"
+      },
+      {
+        "command": "coderoof.deleteTurn",
+        "title": "Delete from CodeRoof",
+        "category": "CodeRoof",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "coderoof.toggleRecording",
+        "title": "Pause / Resume Recording",
+        "category": "CodeRoof",
+        "icon": "$(debug-pause)"
+      },
+      {
+        "command": "coderoof.chooseClassifier",
+        "title": "Choose Auto-Labelling (Rules / Local AI / CodeRoof AI)…",
+        "category": "CodeRoof",
+        "icon": "$(sparkle)"
+      },
+      {
+        "command": "coderoof.testClassifier",
+        "title": "Test Auto-Labelling",
+        "category": "CodeRoof",
+        "icon": "$(beaker)"
+      },
+      {
+        "command": "coderoof.signIn",
+        "title": "Sign In to CodeRoof…",
+        "category": "CodeRoof",
+        "icon": "$(sign-in)"
+      },
+      {
+        "command": "coderoof.signOut",
+        "title": "Sign Out of CodeRoof",
+        "category": "CodeRoof"
+      },
+      {
+        "command": "coderoof.account",
+        "title": "Account & Usage…",
+        "category": "CodeRoof",
+        "icon": "$(account)"
+      },
+      {
+        "command": "coderoof.exportReport",
+        "title": "Export Report (PDF / Word / Markdown)…",
+        "category": "CodeRoof",
+        "icon": "$(file-pdf)"
+      },
+      {
+        "command": "coderoof.exportPdf",
+        "title": "Export PDF Report",
+        "category": "CodeRoof",
+        "icon": "$(file-pdf)"
+      },
+      {
+        "command": "coderoof.exportWord",
+        "title": "Export Word Report",
+        "category": "CodeRoof",
+        "icon": "$(file)"
+      },
+      {
+        "command": "coderoof.exportMarkdown",
+        "title": "Export Markdown Report",
+        "category": "CodeRoof",
+        "icon": "$(markdown)"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "coderoof.agree",
+        "key": "ctrl+alt+a",
+        "mac": "cmd+alt+a",
+        "when": "coderoof.connected"
+      },
+      {
+        "command": "coderoof.reject",
+        "key": "ctrl+alt+r",
+        "mac": "cmd+alt+r",
+        "when": "coderoof.connected"
+      },
+      {
+        "command": "coderoof.markOpen",
+        "key": "ctrl+alt+o",
+        "mac": "cmd+alt+o",
+        "when": "coderoof.connected"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "coderoof",
+          "title": "CodeRoof",
+          "icon": "media/sidebar.svg"
+        }
+      ]
+    },
+    "views": {
+      "coderoof": [
+        {
+          "id": "coderoof.ledger",
+          "name": "Decisions",
+          "icon": "media/sidebar.svg"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "coderoof.ledger",
+        "contents": "CodeRoof isn't recording this project yet.\n[Connect Project](command:coderoof.connect)\nAfter connecting, every AI answer in this project's chat is saved here so you can mark it Agreed, Disagreed or Open.",
+        "when": "!coderoof.connected"
+      },
+      {
+        "view": "coderoof.ledger",
+        "contents": "Connected. Ask the AI something in the chat — answers appear here after each reply.\n[Sync Chats Now](command:coderoof.ingestNow)",
+        "when": "coderoof.connected"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "coderoof.reviewQueue",
+          "when": "view == coderoof.ledger && coderoof.connected",
+          "group": "navigation@1"
+        },
+        {
+          "command": "coderoof.ingestNow",
+          "when": "view == coderoof.ledger && coderoof.connected",
+          "group": "navigation@2"
+        },
+        {
+          "command": "coderoof.exportReport",
+          "when": "view == coderoof.ledger && coderoof.connected",
+          "group": "navigation@2"
+        },
+        {
+          "command": "coderoof.toggleRecording",
+          "when": "view == coderoof.ledger && coderoof.connected",
+          "group": "navigation@3"
+        },
+        {
+          "command": "coderoof.chooseClassifier",
+          "when": "view == coderoof.ledger",
+          "group": "z@1"
+        },
+        {
+          "command": "coderoof.testClassifier",
+          "when": "view == coderoof.ledger",
+          "group": "z@2"
+        },
+        {
+          "command": "coderoof.account",
+          "when": "view == coderoof.ledger",
+          "group": "z@3"
+        },
+        {
+          "command": "coderoof.showLogs",
+          "when": "view == coderoof.ledger",
+          "group": "z@4"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "coderoof.agree",
+          "when": "view == coderoof.ledger && viewItem == coderoof.turn",
+          "group": "inline@1"
+        },
+        {
+          "command": "coderoof.reject",
+          "when": "view == coderoof.ledger && viewItem == coderoof.turn",
+          "group": "inline@2"
+        },
+        {
+          "command": "coderoof.markOpen",
+          "when": "view == coderoof.ledger && viewItem == coderoof.turn",
+          "group": "inline@3"
+        },
+        {
+          "command": "coderoof.agree",
+          "when": "view == coderoof.ledger && viewItem == coderoof.turn",
+          "group": "1_status@1"
+        },
+        {
+          "command": "coderoof.reject",
+          "when": "view == coderoof.ledger && viewItem == coderoof.turn",
+          "group": "1_status@2"
+        },
+        {
+          "command": "coderoof.rejectAndReply",
+          "when": "view == coderoof.ledger && viewItem == coderoof.turn",
+          "group": "1_status@3"
+        },
+        {
+          "command": "coderoof.markOpen",
+          "when": "view == coderoof.ledger && viewItem == coderoof.turn",
+          "group": "1_status@4"
+        },
+        {
+          "command": "coderoof.viewTurn",
+          "when": "view == coderoof.ledger && viewItem == coderoof.turn",
+          "group": "2_view@1"
+        },
+        {
+          "command": "coderoof.copyAnswer",
+          "when": "view == coderoof.ledger && viewItem == coderoof.turn",
+          "group": "2_view@2"
+        },
+        {
+          "command": "coderoof.editNote",
+          "when": "view == coderoof.ledger && viewItem == coderoof.turn",
+          "group": "2_view@3"
+        },
+        {
+          "command": "coderoof.deleteTurn",
+          "when": "view == coderoof.ledger && viewItem == coderoof.turn",
+          "group": "9_delete@1"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "coderoof.viewTurn",
+          "when": "coderoof.connected"
+        },
+        {
+          "command": "coderoof.copyAnswer",
+          "when": "coderoof.connected"
+        },
+        {
+          "command": "coderoof.editNote",
+          "when": "coderoof.connected"
+        },
+        {
+          "command": "coderoof.deleteTurn",
+          "when": "false"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "CodeRoof",
+      "properties": {
+        "coderoof.askForNote": {
+          "type": "boolean",
+          "default": false,
+          "description": "Also show the reply text box when you Reject via keyboard shortcut, sidebar or Review Queue (the capture popup always shows it after Reject). Agree never asks."
+        },
+        "coderoof.replyAction": {
+          "type": "string",
+          "enum": [
+            "both",
+            "note",
+            "chat"
+          ],
+          "enumDescriptions": [
+            "Save the text as a note on the answer AND copy it as your next chat message (press Ctrl+V, Enter in the chat).",
+            "Only save the text as a note in CodeRoof (nothing is sent to the AI).",
+            "Only copy the text as your next chat message."
+          ],
+          "default": "both",
+          "description": "What happens with the text you type after Reject."
+        },
+        "coderoof.classifier.mode": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "rules",
+            "local",
+            "cloud",
+            "off"
+          ],
+          "enumDescriptions": [
+            "Rules first; then a local AI if one is running; then CodeRoof AI if you are signed in. Never fails — falls back quietly.",
+            "Rules only. No AI, no network, works on any PC.",
+            "Rules + a local AI (LM Studio or Ollama). Nothing leaves your PC.",
+            "Rules + CodeRoof AI (cloud, needs a free CodeRoof account). Code blocks and secrets are removed before sending.",
+            "No automatic labels. Every answer stays Open until you decide."
+          ],
+          "default": "auto",
+          "description": "How CodeRoof judges your reaction (next message) to the previous AI answer. Your own decisions are never overwritten."
+        },
+        "coderoof.classifier.confidenceThreshold": {
+          "type": "number",
+          "default": 0.8,
+          "minimum": 0.5,
+          "maximum": 1,
+          "description": "Auto-label only when at least this sure. Below it, an AI-judged answer goes to Needs Review."
+        },
+        "coderoof.local.baseUrl": {
+          "type": "string",
+          "default": "http://localhost:1234/v1",
+          "description": "Local AI server (OpenAI-compatible). LM Studio: http://localhost:1234/v1 · Ollama: http://localhost:11434/v1"
+        },
+        "coderoof.local.model": {
+          "type": "string",
+          "default": "",
+          "description": "Model name on the local server. Empty = the first chat model the server lists. Small models are enough (e.g. qwen2.5 0.5b–3b)."
+        },
+        "coderoof.cloud.serverUrl": {
+          "type": "string",
+          "default": "http://localhost:8080",
+          "description": "CodeRoof server (Spring Boot) used for sign-in and CodeRoof AI. Change it when the website goes live."
+        },
+        "coderoof.cloud.websiteUrl": {
+          "type": "string",
+          "default": "http://localhost:5173",
+          "description": "CodeRoof website (dashboard, plans)."
+        },
+        "coderoof.notifyOnCapture": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show a notification (with Agree / Reject / View buttons) each time a new AI answer is saved."
+        },
+        "coderoof.reports.outputDir": {
+          "type": "string",
+          "default": "coderoof-reports",
+          "description": "Folder for exported reports (relative to the project, or absolute). The same file is updated on every export."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "vscode:prepublish": "npm run typecheck && npm run build -- --production"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.0",
+    "@types/pdfkit": "^0.17.7",
+    "@types/vscode": "~1.100.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.2.0"
+  },
+  "dependencies": {
+    "docx": "^9.18.0",
+    "pdfkit": "^0.15.2"
+  }
+}
