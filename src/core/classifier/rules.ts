@@ -46,6 +46,13 @@ const AGREE_ANYWHERE = [
 /** "now add login to that" — the user builds on the answer, which means they accepted it. */
 const BUILDS_ON = /^(now|next|then|also|and now|great,? now|ok(ay)?,? now|cool,? now)\b[\s,]+(add|make|create|write|implement|change|update|do|show|use|let'?s|can you|how)/i;
 
+/** "how do I…?", "what about emojis?" — a question is not agreement (small AI models often think it is). */
+export function looksLikeQuestion(nextUserMessage: string): boolean {
+  const msg = nextUserMessage.trim();
+  return /\?\s*$/.test(msg) ||
+    /^(what|how|why|when|where|which|who|whose|can|could|would|should|will|is|are|do|does|did|hmm+|what about)\b/i.test(msg);
+}
+
 export function classifyByRules(nextUserMessage: string): Verdict | null {
   const msg = nextUserMessage.trim();
   if (!msg) return null;

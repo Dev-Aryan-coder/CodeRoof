@@ -1,0 +1,156 @@
+// Runs INSIDE the editor's extension host (see run.cjs). Drives CodeRoof through its real commands and checks the
+// files they produce. Prompts are answered automatically; every command has a time limit so nothing can hang.
+const assert = require('assert');
+const { execFileSync } = require('child_process');
+const fs = require('fs');
+const path = require('path');
+const vscode = require('vscode');
+
+const ROOT = process.env.CODEROOF_SMOKE_WORKSPACE;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const p = (...a) => path.join(ROOT, ...a);
+
+async function waitFor(what, test, ms = 20000) {
+  const end = Date.now() + ms;
+  for (;;) {
+    let v;
+    try { v = await test(); } catch { v = false; }
+    if (v) return v;
+    if (Date.now() > end) throw new Error(`timed out waiting for: ${what}`);
+    await sleep(250);
+  }
+}
+const ledger = () => JSON.parse(fs.readFileSync(p('.coderoof', 'ledger.json'), 'utf8'));
+const run = (cmd, ...args) => Promise.race([
+  vscode.commands.executeCommand(cmd, ...args),
+  sleep(30000).then(() => { throw new Error(`${cmd} did not finish in 30 s`); }),
+]);
+
+// Answer the extension's prompts the way a user would in this test.
+const ANSWERS = ['Load demo data', 'Add', 'Open'];
+const prompts = [];
+function autoAnswer() {
+  const w = vscode.window;
+  const pick = (msg, rest) => {
+    prompts.push(String(msg));
+    const items = rest.filter(x => typeof x === 'string' || (x && typeof x.title === 'string'));
+    return Promise.resolve(items.find(x => ANSWERS.includes(typeof x === 'string' ? x : x.title)));
+  };
+  w.showInformationMessage = (msg, ...rest) => pick(msg, rest);
+  w.showWarningMessage = (msg, ...rest) => pick(msg, rest);      // never confirms anything destructive
+  w.showErrorMessage = (msg, ...rest) => { prompts.push('ERROR: ' + msg); return Promise.resolve(undefined); };
+  w.showQuickPick = async (items) => {
+    const list = await items;
+    return list.find(i => /pdf/i.test(`${i.label} ${i.description || ''}`)) || list[0];
+  };
+  w.showInputBox = async () => undefined;
+}
+
+const steps = [];
+const RESULT = path.join(path.dirname(ROOT || '.'), 'smoke-result.json');
+const report = ok => fs.writeFileSync(RESULT, JSON.stringify({ ok, editor: `${vscode.env.appName} ${vscode.version}`, steps, prompts }, null, 1));
+async function step(name, fn) {
+  const t0 = Date.now();
+  try { await fn(); steps.push(`✓ ${name} (${Date.now() - t0} ms)`); }
+  catch (e) {
+    steps.push(`✗ ${name}: ${e.message}`);
+    report(false);
+    throw new Error(`${name}: ${e.message}`);
+  }
+}
+
+exports.run = async function run_() {
+  assert.ok(ROOT && fs.existsSync(ROOT), 'workspace missing');
+  const pkg = require('../../package.json');
+  const id = `${pkg.publisher}.${pkg.name}`;
+
+  await step('extension activates', async () => {
+    const ext = vscode.extensions.getExtension(id);
+    assert.ok(ext, `${id} not loaded`);
+    await ext.activate();
+  });
+
+  await step(`all ${pkg.contributes.commands.length} commands are registered`, async () => {
+    const have = new Set(await vscode.commands.getCommands(true));
+    const missing = pkg.contributes.commands.map(c => c.command).filter(c => !have.has(c));
+    assert.deepStrictEqual(missing, []);
+  });
+
+  autoAnswer();
+
+  await step('Connect Project installs config, hook, CLI and chat commands', async () => {
+    await run('coderoof.connect');
+    assert.ok(fs.existsSync(p('.coderoof', 'config.json')));
+    assert.ok(fs.existsSync(p('.coderoof', 'bin', 'hook.js')));
+    const hooks = JSON.parse(fs.readFileSync(p('.agents', 'hooks.json'), 'utf8'));
+    assert.ok(JSON.stringify(hooks).includes('hook.js'), 'Stop hook not in .agents/hooks.json');
+    await waitFor('CLI in .coderoof/bin', () => fs.existsSync(p('.coderoof', 'bin', 'coderoof.js')));
+    const skills = await waitFor('16 chat-command skills', () => {
+      const d = p('.agents', 'skills');
+      const n = fs.existsSync(d) ? fs.readdirSync(d).filter(s => fs.existsSync(path.join(d, s, 'SKILL.md'))) : [];
+      return n.length >= 16 && n;
+    });
+    assert.ok(skills.includes('codebase-understand'));
+  });
+
+  await step('Load Demo Data records 13 answers', async () => {
+    await run('coderoof.loadDemoData');
+    await waitFor('13 answers in ledger.json', () => ledger().turns.length >= 13);
+  });
+
+  await step('Dashboard opens', async () => {
+    await run('coderoof.openDashboard');
+    await waitFor('a CodeRoof tab', () => vscode.window.tabGroups.all.some(g => g.tabs.some(t => t.label === 'CodeRoof')));
+  });
+
+  await step('Agree / Disagree commands change the ledger', async () => {
+    const t = ledger().turns.find(x => x.status === 'OPEN' || x.status === 'NEEDS_REVIEW');
+    assert.ok(t, 'no undecided demo answer');
+    await run('coderoof.agree', t.id);
+    await waitFor('status AGREED', () => ledger().turns.find(x => x.id === t.id).status === 'AGREED');
+    await run('coderoof.markOpen', t.id);
+    await waitFor('status OPEN', () => ledger().turns.find(x => x.id === t.id).status === 'OPEN');
+  });
+
+  await step('Export PDF report (agreed only)', async () => {
+    await run('coderoof.exportPdf');
+    await waitFor('a PDF in coderoof-reports/', () => fs.existsSync(p('coderoof-reports')) && fs.readdirSync(p('coderoof-reports')).some(f => f.endsWith('.pdf')));
+  });
+
+  await step('Export Code Report', async () => {
+    const before = fs.readdirSync(p('coderoof-reports')).length;
+    await run('coderoof.exportCodeReport');
+    await waitFor('a second report file', () => fs.readdirSync(p('coderoof-reports')).length > before);
+  });
+
+  await step('Scan Codebase (Pro) writes the index and the map', async () => {
+    await run('coderoof.scanCodebase');
+    await waitFor('codebase-map.md', () => fs.existsSync(p('.coderoof', 'codebase', 'codebase-map.md')));
+    const idx = JSON.parse(fs.readFileSync(p('.coderoof', 'codebase', 'index.json'), 'utf8'));
+    assert.ok(idx.files.some(f => f.path === 'src/server.js'));
+  });
+
+  await step('Export Codebase Guide (Pro)', async () => {
+    await run('coderoof.exportCodebaseGuide');
+    await waitFor('CodeRoof-Codebase-Guide.pdf', () => fs.existsSync(p('coderoof-reports', 'CodeRoof-Codebase-Guide.pdf')), 60000);
+  });
+
+  await step('Chat-command CLI works in the project (/codebase-security)', async () => {
+    const out = execFileSync(process.env.CODEROOF_SMOKE_NODE || 'node', [p('.coderoof', 'bin', 'coderoof.js'), 'codebase', 'security'], { cwd: ROOT, encoding: 'utf8', timeout: 60000 });
+    assert.match(out, /^# CodeRoof Pro — codebase security/m);
+    assert.match(out, /src\/db\.js:14/);
+    assert.ok(!out.includes('Tod0Demo'), 'secret value printed');
+  });
+
+  await step('Pause / resume recording, Show Logs', async () => {
+    await run('coderoof.toggleRecording');
+    await run('coderoof.toggleRecording');
+    await run('coderoof.showLogs');
+  });
+
+  await step('no error messages were shown', async () => {
+    assert.deepStrictEqual(prompts.filter(m => m.startsWith('ERROR')), []);
+  });
+
+  report(true);
+};

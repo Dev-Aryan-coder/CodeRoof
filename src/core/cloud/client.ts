@@ -28,6 +28,16 @@ export type ClassifyResult =
   | { kind: 'unauthorized' }
   | { kind: 'unavailable'; message: string };
 
+export interface CodebaseCredits { plan: string; planLabel: string; used: number; limit: number; remaining: number; resetsAt: string }
+
+/** What one /api/codebase/summarize call produced. */
+export type ExplainResult =
+  | { kind: 'ok'; summaries: { path: string; text: string }[]; failed: string[]; credits: CodebaseCredits | null }
+  | { kind: 'plan'; message: string; upgradeUrl: string | null }
+  | { kind: 'credits'; message: string; credits: CodebaseCredits | null; upgradeUrl: string | null }
+  | { kind: 'unauthorized' }
+  | { kind: 'unavailable'; message: string };
+
 /** Exactly what leaves the PC for one label (also written to .coderoof/sent-log.jsonl). */
 export function cloudPayload(previousAnswer: string, nextMessage: string) {
   return { previousAnswer: sanitize(previousAnswer, 500), nextMessage: sanitize(nextMessage, 300) };
@@ -58,6 +68,7 @@ export class CloudClient {
 
   async pollDeviceLogin(deviceCode: string): Promise<PollResult> {
     const res = await this.post('/api/device/poll', { deviceCode });
+    if (res.status === 429 || res.status >= 500) return { status: 'pending' }; // server busy or rate limit — keep waiting
     if (!res.ok) return { status: 'expired' };
     return (await res.json()) as PollResult;
   }
@@ -115,5 +126,42 @@ export class CloudClient {
       },
       usage: (body.usage as CloudUsage) ?? null,
     };
+  }
+
+  /** This month's codebase credits; null = signed out. Throws if the server can't be reached. */
+  async codebaseCredits(token: string): Promise<CodebaseCredits | null> {
+    const res = await this.fetchFn(this.url('/api/codebase/credits'), {
+      headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(8000),
+    });
+    if (res.status === 401) return null;
+    if (!res.ok) throw new Error(`CodeRoof server answered HTTP ${res.status}`);
+    return (await res.json()) as CodebaseCredits;
+  }
+
+  /** Never throws. One call = up to 5 files, 1 credit each (failed files are not charged). */
+  async explainFiles(token: string, project: string, files: readonly { path: string; language: string; context: string; content: string }[]): Promise<ExplainResult> {
+    let res: Response;
+    try {
+      res = await this.post('/api/codebase/summarize', { project, files }, token, 180_000);
+    } catch {
+      return { kind: 'unavailable', message: 'CodeRoof server not reachable' };
+    }
+    let body: Record<string, unknown> = {};
+    try { body = (await res.json()) as Record<string, unknown>; } catch { /* empty */ }
+    const msg = (fallback: string) => (typeof body.message === 'string' ? body.message : fallback);
+    const upgradeUrl = typeof body.upgradeUrl === 'string' ? body.upgradeUrl : null;
+    if (res.status === 401) return { kind: 'unauthorized' };
+    if (res.status === 403 && body.error === 'PLAN_REQUIRED') return { kind: 'plan', message: msg('This is a CodeRoof Pro feature.'), upgradeUrl };
+    if (res.status === 429 && body.error === 'CREDITS_USED') {
+      return { kind: 'credits', message: msg('No codebase credits left this month.'), credits: (body.credits as CodebaseCredits) ?? null, upgradeUrl };
+    }
+    if (!res.ok) return { kind: 'unavailable', message: msg(`HTTP ${res.status}`) };
+    const summaries = Array.isArray(body.summaries)
+      ? (body.summaries as { path?: unknown; text?: unknown }[])
+        .filter(s => typeof s.path === 'string' && typeof s.text === 'string')
+        .map(s => ({ path: s.path as string, text: s.text as string }))
+      : [];
+    const failed = Array.isArray(body.failed) ? (body.failed as unknown[]).filter((p): p is string => typeof p === 'string') : [];
+    return { kind: 'ok', summaries, failed, credits: (body.credits as CodebaseCredits) ?? null };
   }
 }

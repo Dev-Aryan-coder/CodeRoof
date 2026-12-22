@@ -51,6 +51,7 @@ describe('CloudClient.classify', () => {
 describe('sign-in + settings', () => {
   it('device poll: server error counts as expired', async () => {
     expect(await new CloudClient('http://srv', reply(400, {}) as unknown as typeof fetch).pollDeviceLogin('dc')).toEqual({ status: 'expired' });
+    expect(await new CloudClient('http://srv', reply(429, {}) as unknown as typeof fetch).pollDeviceLogin('dc')).toEqual({ status: 'pending' });
   });
 
   it('me(): 401 → null', async () => {

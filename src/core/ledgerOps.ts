@@ -22,9 +22,23 @@ export function setManualStatus(store: LedgerStore, id: string, status: TurnStat
   t.source = 'manual';
   t.confidence = 1;
   t.reason = 'Marked by user';
+  t.suggestion = null;
+  // Un-superseding by hand (e.g. back to Agreed) breaks the link to the newer answer.
+  if (status !== 'SUPERSEDED') t.supersededById = null;
   if (note !== undefined) t.note = note.trim() === '' ? null : note.trim();
   t.updatedAt = new Date().toISOString();
   return t;
+}
+
+const SMALL_TALK = /^(hi|hii+|hello|hey|heyy+|yo|ok|okay|okk+|k|kk|thanks|thank you|thanks a lot|thank u|thx|ty|tysm|cool|nice|great|good|bye|goodbye|cya|sure|fine|alright|got it|ok thanks|okay thanks|perfect|awesome|lol|haha+|hmm+|wow|good morning|good night|gm|gn)$/;
+
+/**
+ * Small talk: the user's message is just "hi" / "thanks" / "ok" AND the AI's answer is short with no code.
+ * ("yes" / "no" are not small talk — they often make the AI do real work.)
+ */
+export function isChatter(t: Pick<Turn, 'prompt' | 'answer'>): boolean {
+  const p = t.prompt.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
+  return SMALL_TALK.test(p) && t.answer.length < 400 && !t.answer.includes('```');
 }
 
 /** Turns sorted newest first. */

@@ -180,7 +180,7 @@ describe('candidates + apply (with the real fixture)', () => {
     applyVerdict(store, `${CONV}:0`, { status: 'AGREED', confidence: 0.6, reason: 'maybe', topic: 'rest-api', source: 'local' }, 0.8);
     const t = store.get(`${CONV}:0`)!;
     expect(t.status).toBe('NEEDS_REVIEW');
-    expect(t.topic).toBe('rest-api');
+    expect(t.topic).toBe('api-design'); // AI labels map onto shared subjects so they match guessed topics
   });
 
   it('NEVER overwrites a decision the user made', () => {
@@ -188,5 +188,21 @@ describe('candidates + apply (with the real fixture)', () => {
     expect(applyVerdict(store, `${CONV}:2`, { status: 'DISAGREED', confidence: 1, reason: '', topic: null, source: 'cloud' }, 0.8)).toBeNull();
     expect(store.get(`${CONV}:2`)!.status).toBe('AGREED');
     expect(findCandidates(store.all()).map(c => c.turn.stepIndex)).not.toContain(2);
+  });
+});
+
+describe('safety net: an AI "AGREED" to a plain question goes to review', () => {
+  const agreed = { status: 'AGREED' as const, confidence: 0.95, reason: 'x', topic: null, source: 'local' as const };
+  it('caps AGREED for questions (seen live with qwen2.5:1.5b)', async () => {
+    for (const q of ['how do I connect to mysql from spring boot?', 'hmm, what about strings with emojis?', 'what about unicode']) {
+      const v = await runChain('a', q, { mode: 'local', threshold: 0.8, local: async () => agreed });
+      expect(v?.confidence).toBeLessThan(0.8);
+    }
+  });
+  it('keeps real agreement and other labels', async () => {
+    expect(await runChain('a', 'nice, can it also sort?', { mode: 'local', threshold: 0.8, local: async () => agreed })).toMatchObject({ status: 'AGREED', source: 'rules' });
+    expect((await runChain('a', 'use it in the login page', { mode: 'local', threshold: 0.8, local: async () => agreed }))?.confidence).toBe(0.95);
+    const dis = { ...agreed, status: 'DISAGREED' as const };
+    expect((await runChain('a', 'what? that is broken?', { mode: 'local', threshold: 0.8, local: async () => dis }))?.confidence).toBe(0.95);
   });
 });

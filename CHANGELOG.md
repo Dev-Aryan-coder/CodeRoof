@@ -1,0 +1,69 @@
+# Changelog
+
+### CodeRoof AI explains your files (Pro, W5)
+- New command **CodeRoof: Explain Files with CodeRoof AI (Pro)** (also in the Menu and after a codebase scan): the CodeRoof server explains every new or changed file in the same deep, simple format as `/codebase-understand`. 1 codebase credit per file (Pro 300 / month, Team 1,500); Free gets an upgrade prompt and can keep using the IDE's AI.
+- Asks every time, showing exactly what is sent (path, measured facts, code with passwords / keys / emails masked, first 12,000 characters) and how many credits it uses. `.env` and key files are never read. Every file sent is listed in "Data sent today".
+- Results are saved as an Open `/codebase-understand` answer: ✓ / ✗ each file in the dashboard, unchanged files never cost credits again, and the Codebase Guide shows them with "CodeRoof AI" as the model.
+- Device sign-in keeps waiting if the server answers "too many requests" while you approve.
+
+## 0.1.0 — judges demo build
+
+### Whole-codebase commands — CodeRoof Pro (preview) (Phase 13)
+- `/codebase-understand`, `/codebase-review`, `/codebase-test`, `/codebase-security`, `/codebase-report-pdf`, `/codebase-report-word`.
+- Local scan with a hash cache (unchanged files are never analysed twice), project map, 0-AI security / code-health / test-gap checks.
+- The **Codebase Guide** (PDF / Word / Markdown): map, every file's summary with its status, findings.
+- Commands *Scan Codebase (Pro)* and *Export Codebase Guide (Pro)*; Menu section *Whole codebase*.
+- Fixed: three chat-command descriptions were not valid YAML.
+- Each file's summary in a `/codebase-understand` answer can be agreed / disagreed on its own (dashboard box under the answer); a disagreed file is asked for again and left out of the Codebase Guide.
+
+### Deeper, simpler explanations
+- **Codebase Guide rewritten** for someone new to the project: *Start here* (what it is, how to run it, the libraries and what they are for, a reading order, how the parts connect), one page per file (the AI's explanation + role, functions with line numbers, connections, libraries, endpoints, problems, test), every security and code-health problem explained (what it means, why it matters, how to fix it, before → after code), example tests for every untested endpoint, and *Words to know*. All 0 AI tokens.
+- Chat commands ask the AI for deep, beginner-friendly answers: `/codebase-understand` writes a structured explanation per file (one sentence, a real-life comparison, step by step with lines, every function, a worked example, connections, pitfalls) in batches of 8; `/codeunderstand`, `/codereview`, `/codetest` and the other codebase commands explain every problem in plain words with before → after fixes.
+
+### Fixed
+- Two windows saving the ledger at the same moment on Windows could crash the save (`EPERM` while the other window was removing the lock file). The lock now waits and retries.
+
+### Full-editor smoke test
+- `npm run smoke` starts the installed Antigravity IDE (or VS Code) with a throw-away profile on a copy of the demo project and drives the extension through its real commands: connect, demo data, dashboard, decisions, reports, codebase scan + guide, CLI.
+
+### Code-as-Evidence (Phase 9)
+- When an AI answer's code shows up in a project file you (or the agent) changed after asking, the answer is marked **Agreed — by your code**.
+- If that code is removed again within 30 minutes, the answer goes to *To decide* with "Disagreed?" (never automatic).
+- Your next message still wins; your own decisions are never changed. Setting: `coderoof.evidence.enabled`.
+
+### Hardening (Phase 10)
+- Ledger backup (`ledger.json.bak`) and automatic recovery from a damaged ledger, with a warning.
+- Two windows on the same project no longer overwrite each other: locked saves + per-answer merge, live reload.
+- Word/PDF reports survive control characters and badly encoded text; huge answers stay fast.
+- Node.js check for the capture hook; *Show Logs* includes the hook's own log.
+- New command **CodeRoof: Reset Project Data…** (moves data aside, nothing deleted).
+- Verified: 5,000 answers load in ~120 ms; no network calls with default settings; 95.9 % core test coverage.
+
+First complete build of the CodeRoof extension for Antigravity.
+
+### Recording
+- **Connect Project** installs a Stop hook (`.agents/hooks.json`); every AI answer in this project's chat is saved to `.coderoof/ledger.json` after each reply. Pause / resume any time — paused messages are never recorded.
+- Catch-up on start, "Sync chats now", small talk ("hi", "thanks") detected and hidden.
+
+### Deciding
+- Each answer is **Agreed**, **Disagreed**, **Open**, **Needs review** or **Replaced**.
+- Auto-labelling: rules (free, offline) → local AI (Ollama / LM Studio, optional) → CodeRoof AI (account, free daily labels). Unsure answers go to *To decide* with the AI's suggestion; accept them all in one click.
+- Keybindings (0 tokens): Ctrl+Alt+A agree, Ctrl+Alt+R disagree, Ctrl+Alt+O open. Notes on any answer.
+- **Topics + replace-a-decision**: when you agree with a newer answer on the same topic ("use Postgres instead of MySQL"), CodeRoof asks if it replaces the older one. Never automatic.
+- **Decisions the AI follows**: agreed decisions are written to `.agents/rules/coderoof-decisions.md`, read by Antigravity's AI in every new chat.
+
+### Seeing it
+- Sidebar **Menu** with labelled actions and counts; **Decisions** tree; status bar counts.
+- **Dashboard**: opens on *To decide*, list or cards, grouped by chat and day, bulk select, search, side panels (overview, auto-labelling, account usage, privacy, chat commands). Responsive from a full window down to a narrow panel.
+- Recap every 15 minutes, only when something changed.
+
+### Reports (0 AI tokens)
+- Agreed answers only, word for word: **PDF**, **Word**, **Markdown**. Separate, overall **Code Report**: every code explanation / review / test check, word for word, each marked Agreed / Open / To decide (disagreed ones left out). Only the newest answer per command + files; a warning when a file changed after its answer.
+
+### Chat commands (Antigravity skills, installed automatically)
+- `/connect-coderoof`, `/report`, `/report-pdf`, `/report-word`
+- `/codeunderstand`, `/codereview`, `/codetest`, `/codereport`, `/codereport-pdf`, `/codereport-word` — backed by a local code check (lines, long functions, nesting, repeated code, TODOs, secrets, missing tests).
+
+### Demo
+- **CodeRoof: Load Demo Data** / **Remove Demo Data** — a realistic session that works with no Wi-Fi and no AI.
+- **CodeRoof: Create Demo Project** — a tiny todo API, already connected.

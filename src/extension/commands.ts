@@ -1,6 +1,7 @@
 // Manual control commands — all run locally, 0 AI tokens.
 
 import * as vscode from 'vscode';
+import { olderCodeAnswerIds } from '../core/dashboard';
 import { preview, reviewQueue } from '../core/ledgerOps';
 import { Turn, TurnStatus } from '../core/types';
 import { LedgerService } from './ledgerService';
@@ -26,6 +27,7 @@ function requireLedger(deps: CommandDeps): LedgerService | undefined {
 /** Target = the clicked sidebar item, or the most recent turn. */
 function targetTurn(l: LedgerService, arg?: unknown): Turn | undefined {
   if (arg instanceof TurnItem) return l.get(arg.turn.id);
+  if (typeof arg === 'string' && l.get(arg)) return l.get(arg); // from the dashboard
   const t = l.latest();
   if (!t) vscode.window.showInformationMessage('CodeRoof: no AI answers recorded yet.');
   return t;
@@ -49,7 +51,37 @@ async function runReviewQueue(deps: CommandDeps) {
 
   // Loop so you can review several answers in a row.
   for (;;) {
-    const queue = reviewQueue(l.turns());
+    // "Does this replace an older decision?" first — one click each, then the normal review queue.
+    const replaces = l.turns().filter(t => t.supersedeSuggestion && l.get(t.supersedeSuggestion));
+    if (replaces.length) {
+      const t = replaces[0];
+      const old = l.get(t.supersedeSuggestion!)!;
+      const pick = await vscode.window.showQuickPick(
+        [
+          { label: '$(history) Yes — the new answer replaces the old one', value: 'yes' },
+          { label: '$(add) No — keep both', value: 'no' },
+          { label: '$(eye) View both answers', value: 'view' },
+        ],
+        {
+          title: `Replace an earlier decision? (${replaces.length})`,
+          placeHolder: `New: "${preview(t.prompt, 60)}"  →  replaces old: "${preview(old.prompt, 60)}"?`,
+        },
+      );
+      if (!pick) return;
+      if (pick.value === 'view') {
+        await vscode.window.showTextDocument(turnUri(old.id), { preview: false });
+        await vscode.window.showTextDocument(turnUri(t.id), { preview: false, viewColumn: vscode.ViewColumn.Beside });
+        return;
+      }
+      if (pick.value === 'yes') {
+        l.acceptSupersede(t.id);
+        deps.log(`Replaced: "${preview(old.prompt, 50)}" by "${preview(t.prompt, 50)}"`);
+      } else l.keepBoth(t.id);
+      continue;
+    }
+    // Older copies of a re-asked code answer don't need a decision — the newest one does.
+    const older = olderCodeAnswerIds(l.turns());
+    const queue = reviewQueue(l.turns()).filter(t => !older.has(t.id));
     if (queue.length === 0) {
       vscode.window.showInformationMessage('CodeRoof: nothing to review — every answer has a decision.');
       return;
@@ -97,6 +129,20 @@ export function registerCommands(context: vscode.ExtensionContext, deps: Command
     if (t) await decide(l!, t, 'DISAGREED', deps.log, true);
   });
   reg('coderoof.reviewQueue', () => runReviewQueue(deps));
+
+  reg('coderoof.setTopic', async arg => {
+    const l = requireLedger(deps);
+    const t = l && targetTurn(l, arg);
+    if (!t) return;
+    const value = await vscode.window.showInputBox({
+      title: `CodeRoof: topic for "${preview(t.prompt, 50)}"`,
+      value: t.topic ?? '',
+      prompt: 'A few words, e.g. "database" or "login page". Answers with the same topic can replace each other. Empty = no topic.',
+    });
+    if (value === undefined) return;
+    const topic = l!.setTopic(t.id, value);
+    vscode.window.setStatusBarMessage(`CodeRoof: topic ${topic ? `→ ${topic}` : 'cleared'}`, 3000);
+  });
 
   reg('coderoof.viewTurn', async arg => {
     const l = requireLedger(deps);

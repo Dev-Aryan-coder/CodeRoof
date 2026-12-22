@@ -2,3 +2,5 @@ node_modules/
 dist/
 *.vsix
 .coderoof/
+coverage/
+.vscode-test/

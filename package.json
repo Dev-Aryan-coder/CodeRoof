@@ -1,8 +1,8 @@
 {
   "name": "coderoof",
   "displayName": "CodeRoof",
-  "description": "Keeps a ledger of what you agreed, rejected or left open in your AI chats, and exports agreed-only reports.",
-  "version": "0.0.1",
+  "description": "Remembers what you agreed with in your AI chats — and exports only that, word for word, with 0 AI tokens. Made for Antigravity.",
+  "version": "0.1.0",
   "publisher": "coderoof",
   "license": "UNLICENSED",
   "private": true,
@@ -11,6 +11,8 @@
     "vscode": "^1.100.0"
   },
   "categories": [
+    "AI",
+    "Chat",
     "Other"
   ],
   "main": "./dist/extension.js",
@@ -30,6 +32,28 @@
         "title": "Sync Chats Now",
         "category": "CodeRoof",
         "icon": "$(refresh)"
+      },
+      {
+        "command": "coderoof.scanCodebase",
+        "title": "Scan Codebase (Pro)",
+        "category": "CodeRoof",
+        "icon": "$(search)"
+      },
+      {
+        "command": "coderoof.explainCodebaseCloud",
+        "title": "Explain Files with CodeRoof AI (Pro)",
+        "category": "CodeRoof",
+        "icon": "$(sparkle)"
+      },
+      {
+        "command": "coderoof.exportCodebaseGuide",
+        "title": "Export Codebase Guide (Pro)…",
+        "category": "CodeRoof"
+      },
+      {
+        "command": "coderoof.resetProjectData",
+        "title": "Reset Project Data…",
+        "category": "CodeRoof"
       },
       {
         "command": "coderoof.showLogs",
@@ -110,6 +134,12 @@
         "icon": "$(beaker)"
       },
       {
+        "command": "coderoof.chooseServer",
+        "title": "Choose CodeRoof Server (Laptop / Live)…",
+        "category": "CodeRoof",
+        "icon": "$(globe)"
+      },
+      {
         "command": "coderoof.signIn",
         "title": "Sign In to CodeRoof…",
         "category": "CodeRoof",
@@ -149,6 +179,54 @@
         "title": "Export Markdown Report",
         "category": "CodeRoof",
         "icon": "$(markdown)"
+      },
+      {
+        "command": "coderoof.exportCodeReport",
+        "title": "Export Code Report (PDF / Word / Markdown)…",
+        "category": "CodeRoof",
+        "icon": "$(code)"
+      },
+      {
+        "command": "coderoof.openDashboard",
+        "title": "Open Dashboard",
+        "category": "CodeRoof",
+        "icon": "$(dashboard)"
+      },
+      {
+        "command": "coderoof.showRecap",
+        "title": "Show Recap Now",
+        "category": "CodeRoof",
+        "icon": "$(bell)"
+      },
+      {
+        "command": "coderoof.setTopic",
+        "title": "Set Topic…",
+        "category": "CodeRoof",
+        "icon": "$(tag)"
+      },
+      {
+        "command": "coderoof.openDecisions",
+        "title": "Open Decisions File (what the AI reads)",
+        "category": "CodeRoof",
+        "icon": "$(book)"
+      },
+      {
+        "command": "coderoof.loadDemoData",
+        "title": "Load Demo Data (judges demo)",
+        "category": "CodeRoof",
+        "icon": "$(beaker)"
+      },
+      {
+        "command": "coderoof.removeDemoData",
+        "title": "Remove Demo Data",
+        "category": "CodeRoof",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "coderoof.createDemoProject",
+        "title": "Create Demo Project (todo API)…",
+        "category": "CodeRoof",
+        "icon": "$(new-folder)"
       }
     ],
     "keybindings": [
@@ -183,6 +261,12 @@
     "views": {
       "coderoof": [
         {
+          "id": "coderoof.menu",
+          "type": "webview",
+          "name": "Menu",
+          "icon": "media/sidebar.svg"
+        },
+        {
           "id": "coderoof.ledger",
           "name": "Decisions",
           "icon": "media/sidebar.svg"
@@ -192,36 +276,21 @@
     "viewsWelcome": [
       {
         "view": "coderoof.ledger",
-        "contents": "CodeRoof isn't recording this project yet.\n[Connect Project](command:coderoof.connect)\nAfter connecting, every AI answer in this project's chat is saved here so you can mark it Agreed, Disagreed or Open.",
+        "contents": "CodeRoof isn't recording this project yet.\n[Connect Project](command:coderoof.connect)\nAfter connecting, every AI answer in this project's chat is saved here so you can mark it Agreed, Disagreed or Open.\nTrying CodeRoof out? Create a ready-made demo project:\n[Create Demo Project](command:coderoof.createDemoProject)",
         "when": "!coderoof.connected"
       },
       {
         "view": "coderoof.ledger",
-        "contents": "Connected. Ask the AI something in the chat — answers appear here after each reply.\n[Sync Chats Now](command:coderoof.ingestNow)",
+        "contents": "Connected. Ask the AI something in the chat — answers appear here after each reply.\n[Open Dashboard](command:coderoof.openDashboard)\n[Sync Chats Now](command:coderoof.ingestNow)\nNo chat yet? [Load Demo Data](command:coderoof.loadDemoData)",
         "when": "coderoof.connected"
       }
     ],
     "menus": {
       "view/title": [
         {
-          "command": "coderoof.reviewQueue",
+          "command": "coderoof.exportCodeReport",
           "when": "view == coderoof.ledger && coderoof.connected",
-          "group": "navigation@1"
-        },
-        {
-          "command": "coderoof.ingestNow",
-          "when": "view == coderoof.ledger && coderoof.connected",
-          "group": "navigation@2"
-        },
-        {
-          "command": "coderoof.exportReport",
-          "when": "view == coderoof.ledger && coderoof.connected",
-          "group": "navigation@2"
-        },
-        {
-          "command": "coderoof.toggleRecording",
-          "when": "view == coderoof.ledger && coderoof.connected",
-          "group": "navigation@3"
+          "group": "y@1"
         },
         {
           "command": "coderoof.chooseClassifier",
@@ -242,6 +311,16 @@
           "command": "coderoof.showLogs",
           "when": "view == coderoof.ledger",
           "group": "z@4"
+        },
+        {
+          "command": "coderoof.resetProjectData",
+          "when": "view == coderoof.ledger && coderoof.connected",
+          "group": "z@9"
+        },
+        {
+          "command": "coderoof.openDecisions",
+          "when": "view == coderoof.ledger && coderoof.connected",
+          "group": "y@2"
         }
       ],
       "view/item/context": [
@@ -296,12 +375,33 @@
           "group": "2_view@3"
         },
         {
+          "command": "coderoof.setTopic",
+          "when": "view == coderoof.ledger && viewItem == coderoof.turn",
+          "group": "2_view@4"
+        },
+        {
           "command": "coderoof.deleteTurn",
           "when": "view == coderoof.ledger && viewItem == coderoof.turn",
           "group": "9_delete@1"
         }
       ],
       "commandPalette": [
+        {
+          "command": "coderoof.scanCodebase",
+          "when": "coderoof.connected"
+        },
+        {
+          "command": "coderoof.explainCodebaseCloud",
+          "when": "coderoof.connected"
+        },
+        {
+          "command": "coderoof.exportCodebaseGuide",
+          "when": "coderoof.connected"
+        },
+        {
+          "command": "coderoof.resetProjectData",
+          "when": "coderoof.connected"
+        },
         {
           "command": "coderoof.viewTurn",
           "when": "coderoof.connected"
@@ -317,6 +417,22 @@
         {
           "command": "coderoof.deleteTurn",
           "when": "false"
+        },
+        {
+          "command": "coderoof.setTopic",
+          "when": "coderoof.connected"
+        },
+        {
+          "command": "coderoof.openDecisions",
+          "when": "coderoof.connected"
+        },
+        {
+          "command": "coderoof.loadDemoData",
+          "when": "coderoof.connected"
+        },
+        {
+          "command": "coderoof.removeDemoData",
+          "when": "coderoof.connected"
         }
       ]
     },
@@ -398,6 +514,23 @@
           "type": "string",
           "default": "coderoof-reports",
           "description": "Folder for exported reports (relative to the project, or absolute). The same file is updated on every export."
+        },
+        "coderoof.recap.intervalMinutes": {
+          "type": "number",
+          "default": 15,
+          "minimum": 0,
+          "maximum": 240,
+          "description": "Every N minutes, show a short recap (new answers, agreed, need review) — only when something changed. 0 = off."
+        },
+        "coderoof.decisionSync.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Write the answers you agreed with to .agents/rules/coderoof-decisions.md, so Antigravity's AI follows your earlier decisions in every new chat (costs a few tokens per chat to read; at most 40 one-line decisions)."
+        },
+        "coderoof.evidence.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Code-as-Evidence: when an AI answer's code shows up in a project file that changed after you asked, mark the answer Agreed; if that code is removed again within 30 minutes, suggest Disagreed in \"To decide\". Runs on this PC only (0 AI tokens). Never changes a decision you made; skips files over 500 KB, node_modules, dist, .git and secret files."
         }
       }
     }
@@ -407,12 +540,16 @@
     "watch": "node esbuild.mjs --watch",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "vscode:prepublish": "npm run typecheck && npm run build -- --production"
+    "vscode:prepublish": "npm run typecheck && npm run build -- --production",
+    "coverage": "vitest run --coverage --coverage.include=src/core/** --coverage.reporter=text-summary --coverage.reporter=html",
+    "smoke": "npm run build && node test/smoke/run.cjs"
   },
   "devDependencies": {
     "@types/node": "^20.17.0",
     "@types/pdfkit": "^0.17.7",
     "@types/vscode": "~1.100.0",
+    "@vitest/coverage-v8": "^3.2.7",
+    "@vscode/test-electron": "^4.0.0",
     "esbuild": "^0.25.0",
     "typescript": "^5.7.0",
     "vitest": "^3.2.0"
@@ -420,5 +557,17 @@
   "dependencies": {
     "docx": "^9.18.0",
     "pdfkit": "^0.15.2"
-  }
+  },
+  "keywords": [
+    "antigravity",
+    "ai",
+    "chat",
+    "decisions",
+    "ledger",
+    "report",
+    "pdf",
+    "vibe coding",
+    "agreed",
+    "code review"
+  ]
 }

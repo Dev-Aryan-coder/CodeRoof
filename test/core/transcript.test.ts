@@ -56,6 +56,9 @@ describe('helpers', () => {
 
   it('detects CodeRoof commands', () => {
     expect(isCoderoofCommand('/report_pdf')).toBe(true);
+    expect(isCoderoofCommand('/report-pdf')).toBe(true);
+    expect(isCoderoofCommand('/Report')).toBe(true);
+    expect(isCoderoofCommand('/report-pdfs')).toBe(false);
     expect(isCoderoofCommand('  /connect_coderoof please')).toBe(true);
     expect(isCoderoofCommand('/reporting is a word')).toBe(false);
     expect(isCoderoofCommand('what is /report?')).toBe(false);

@@ -33,7 +33,62 @@ export interface Turn {
   note: string | null;
   capturedAt: string;
   updatedAt: string;
+  /** Set when the message was a code command (/codereview …). These go in the Code Report, not the main one. */
+  kind?: CodeKind | null;
+  /** Files the code command was about (from the command or the answer's "**Files:**" line). */
+  files?: string[];
+  /** NEEDS_REVIEW only: which way the AI leaned (not sure enough to decide). The user can accept it in one click. */
+  suggestion?: 'AGREED' | 'DISAGREED' | null;
+  /** The user set (or cleared) the topic by hand — the AI and the guesser never change it again. */
+  topicByUser?: boolean;
+  /** Older answers the user said this one does NOT replace ("keep both") — never suggested again. */
+  keptWith?: string[];
+  /** Phase 9: the answer's code was found in a project file (Code-as-Evidence). */
+  evidence?: Evidence | null;
+  /** Phase 13: /codebase-understand answers — the user's ✓/✗ for single file summaries (wins over the answer's status). */
+  fileVerdicts?: Record<string, 'AGREED' | 'DISAGREED'> | null;
 }
+
+export interface Evidence {
+  /** Project file (relative, forward slashes) that contains the answer's code. */
+  file: string;
+  /** Answer code lines found in the file / significant code lines in the answer. */
+  matched: number;
+  total: number;
+  /** When the code was found. */
+  at: string;
+  /** The answer had no follow-up message yet: the classifier still reads the user's next message (which wins). */
+  awaitingReply: boolean;
+  /** Set when the code was taken out of the file again within 30 minutes. */
+  removedAt?: string | null;
+}
+
+export type CodeKind = 'codereview' | 'codeunderstand' | 'codetest' | 'codereport'
+  // Phase 13 (Pro): whole-codebase commands. Recorded too, but they go in the Codebase Guide, not the Code Report.
+  | 'codebase-understand' | 'codebase-review' | 'codebase-test' | 'codebase-security';
+
+/** Phase 13: the four whole-codebase kinds (kept out of the Code Report and its "newest answer" logic). */
+export const isCodebaseKind = (k: CodeKind | null | undefined): boolean => !!k && k.startsWith('codebase-');
+/** Phase 12 file-level code answers only (Code Report). */
+export const isFileCodeKind = (k: CodeKind | null | undefined): boolean => !!k && !k.startsWith('codebase-');
+
+/** Code commands that ARE recorded (the AI's explanation/review can be agreed and exported). */
+export const CODE_COMMANDS: Record<string, CodeKind> = {
+  '/codereview': 'codereview',
+  '/codeunderstand': 'codeunderstand',
+  '/codetest': 'codetest',
+  '/codereport': 'codereport',
+  '/codebase-understand': 'codebase-understand',
+  '/codebase-helper': 'codebase-understand',
+  '/codebase-review': 'codebase-review',
+  '/codebase-test': 'codebase-test',
+  '/codebase-security': 'codebase-security',
+  '/codebase_understand': 'codebase-understand',
+  '/codebase_helper': 'codebase-understand',
+  '/codebase_review': 'codebase-review',
+  '/codebase_test': 'codebase-test',
+  '/codebase_security': 'codebase-security',
+};
 
 export interface LedgerFile {
   version: 1;
@@ -70,10 +125,23 @@ export const DEFAULT_CONFIG: ProjectConfig = { version: 1, recording: true, mode
 
 /** User messages starting with these are CodeRoof's own commands and never become turns. */
 export const CODEROOF_COMMANDS = [
-  '/connect_coderoof',
+  // Installed as Antigravity skills (skills/<name>/SKILL.md).
+  '/connect-coderoof',
   '/report',
+  '/report-pdf',
+  '/report-word',
+  // Older spellings from the plan, still filtered in case someone types them.
+  '/connect_coderoof',
   '/report_pdf',
   '/report_word',
+  // Code Report files (Phase 12) — the CLI builds them, nothing to record.
+  '/codereport-pdf',
+  '/codereport-word',
+  // Codebase Guide files (Phase 13) — built by the CLI.
+  '/codebase-report-pdf',
+  '/codebase-report-word',
+  '/codebase_reportpdf',
+  '/codebase_reportword',
   '/agree',
   '/reject',
   '/open',

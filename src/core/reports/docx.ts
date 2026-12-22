@@ -4,9 +4,10 @@ import {
   AlignmentType, BorderStyle, Document, Footer, HeadingLevel, Packer, PageNumber, Paragraph, ShadingType, TextRun,
 } from 'docx';
 import { Block, Inline, parseBlocks, parseInline } from './markdown';
-import { fmtDate, ReportModel } from './model';
+import { codeNote, fmtDate, ReportModel, staleWarning, STATUS_BADGE } from './model';
 
 const ACCENT = '2F6F4F';
+const BADGE: Partial<Record<string, string>> = { AGREED: '2F6F4F', OPEN: '656D76', NEEDS_REVIEW: '9A6700' };
 const MUTED = '656D76';
 const CODE_BG = 'F2F4F6';
 const NOTE_BG = 'FFF8E5';
@@ -23,7 +24,7 @@ const runs = (inl: Inline[], extra: { bold?: boolean; italics?: boolean; size?: 
 
 function codeParagraphs(text: string, lang: string): Paragraph[] {
   const out: Paragraph[] = [];
-  if (lang && lang !== 'table') {
+  if (lang && lang !== 'table' && lang !== 'text') {
     out.push(new Paragraph({ spacing: { before: 80, after: 0 }, children: [new TextRun({ text: lang.toUpperCase(), bold: true, size: 15, color: MUTED })] }));
   }
   const lines = text.split('\n');
@@ -64,7 +65,7 @@ function blockParagraphs(b: Block): Paragraph[] {
 export async function renderDocx(model: ReportModel): Promise<Buffer> {
   const c = model.counts;
   const body: Paragraph[] = [
-    new Paragraph({ heading: HeadingLevel.TITLE, children: [new TextRun({ text: 'CodeRoof Report', color: ACCENT })] }),
+    new Paragraph({ heading: HeadingLevel.TITLE, children: [new TextRun({ text: model.title, color: ACCENT })] }),
     new Paragraph({ children: [new TextRun({ text: model.projectName, size: 28 })] }),
     new Paragraph({
       spacing: { after: 200 },
@@ -80,11 +81,12 @@ export async function renderDocx(model: ReportModel): Promise<Buffer> {
     }),
     new Paragraph({
       spacing: { after: 240 },
-      children: [new TextRun({ text: 'Only answers you agreed with are included, word-for-word as the AI wrote them. This report was built with 0 AI tokens.', italics: true, color: MUTED, size: 19 })],
+      children: [new TextRun({ text: model.intro, italics: true, color: MUTED, size: 19 })],
     }),
   ];
 
-  if (model.agreedCount === 0) body.push(new Paragraph({ children: [new TextRun('No agreed answers yet. Mark answers with Agree in CodeRoof and export again.')] }));
+  if (model.codeCount) body.push(new Paragraph({ spacing: { after: 200 }, children: [new TextRun({ text: codeNote(model), size: 19 })] }));
+  if (model.itemCount === 0) body.push(new Paragraph({ children: [new TextRun(model.emptyText)] }));
 
   let n = 0;
   for (const s of model.sections) {
@@ -92,10 +94,21 @@ export async function renderDocx(model: ReportModel): Promise<Buffer> {
     for (const it of s.items) {
       n++;
       body.push(new Paragraph({ heading: HeadingLevel.HEADING_2, children: [new TextRun({ text: `${n}. ${it.prompt.replace(/\s+/g, ' ').trim()}` })] }));
-      body.push(new Paragraph({
+      if (!it.hideMeta) body.push(new Paragraph({
         spacing: { after: 120 },
-        children: [new TextRun({ text: `${fmtDate(it.timestamp)}${it.model ? `  ·  ${it.model}` : ''}`, color: MUTED, size: 17 })],
+        children: [
+          ...(it.status ? [new TextRun({ text: `${(STATUS_BADGE[it.status] ?? it.status).toUpperCase()}   `, bold: true, color: BADGE[it.status] ?? MUTED, size: 17 })] : []),
+          new TextRun({ text: `${fmtDate(it.timestamp)}${it.model ? `  ·  ${it.model}` : ''}${it.files?.length ? `  ·  ${it.files.join(', ')}` : ''}`, color: MUTED, size: 17 }),
+        ],
       }));
+      const warn = staleWarning(it);
+      if (warn) {
+        body.push(new Paragraph({
+          shading: { type: ShadingType.CLEAR, fill: 'FFF1D6', color: 'auto' },
+          spacing: { after: 120 },
+          children: [new TextRun({ text: 'Check: ', bold: true, color: '9A6700' }), new TextRun(warn)],
+        }));
+      }
       if (it.note) {
         body.push(new Paragraph({
           shading: { type: ShadingType.CLEAR, fill: NOTE_BG, color: 'auto' },
@@ -116,9 +129,33 @@ export async function renderDocx(model: ReportModel): Promise<Buffer> {
     }
   }
 
+  if (model.olderTitles.length) {
+    body.push(new Paragraph({ heading: HeadingLevel.HEADING_1, children: [new TextRun('Earlier answers')] }));
+    body.push(new Paragraph({ children: [new TextRun({ text: 'The same command on the same files was asked again — only the newest answer is printed above (titles only).', color: MUTED, size: 18 })] }));
+    for (const t of model.olderTitles) {
+      body.push(new Paragraph({ indent: { left: 360, hanging: 240 }, children: [new TextRun(`•\t(older)  ${t.replace(/\s+/g, ' ').slice(0, 160)}`)] }));
+    }
+  }
+
+  if (model.rejectedTitles.length) {
+    body.push(new Paragraph({ heading: HeadingLevel.HEADING_1, children: [new TextRun('Left out — you disagreed')] }));
+    body.push(new Paragraph({ children: [new TextRun({ text: 'Code answers you marked as wrong (titles only).', color: MUTED, size: 18 })] }));
+    for (const t of model.rejectedTitles) {
+      body.push(new Paragraph({ indent: { left: 360, hanging: 240 }, children: [new TextRun(`•\t(disagreed)  ${t.replace(/\s+/g, ' ').slice(0, 160)}`)] }));
+    }
+  }
+
+  if (model.supersededTitles.length) {
+    body.push(new Paragraph({ heading: HeadingLevel.HEADING_1, children: [new TextRun('Decision history')] }));
+    body.push(new Paragraph({ children: [new TextRun({ text: 'Earlier decisions that were replaced by a newer one (titles only).', color: MUTED, size: 18 })] }));
+    for (const t of model.supersededTitles) {
+      body.push(new Paragraph({ indent: { left: 360, hanging: 240 }, children: [new TextRun(`•\t(replaced)  ${t.replace(/\s+/g, ' ').slice(0, 160)}`)] }));
+    }
+  }
+
   const doc = new Document({
     creator: 'CodeRoof',
-    title: `CodeRoof Report — ${model.projectName}`,
+    title: `${model.title} — ${model.projectName}`,
     styles: { default: { document: { run: { font: 'Calibri', size: 21 } } } },
     sections: [{
       properties: {},

@@ -5,15 +5,33 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { Turn } from '../types';
 import { renderDocx } from './docx';
-import { buildReportModel, renderMarkdownReport } from './model';
+import { buildReportModel, FileModified, renderMarkdownReport, ReportModel, ReportVariant } from './model';
 import { renderPdf } from './pdf';
 
 export type ReportFormat = 'pdf' | 'docx' | 'md';
 
-export interface ExportResult { file: string; agreed: number; lockedFallback: boolean }
+/** `agreed` = agreed answers in the file; `included` = all answers printed in full (Code Report: agreed + open + to decide). */
+export interface ExportResult { file: string; agreed: number; included: number; lockedFallback: boolean }
 
-export async function renderReport(turns: readonly Turn[], projectName: string, format: ReportFormat): Promise<Buffer> {
-  const model = buildReportModel(turns, projectName);
+/** Last-modified time of a project file (ms), or null if it is gone. Paths outside the project count as gone. */
+export function fileModifiedIn(projectRoot: string): FileModified {
+  const root = path.resolve(projectRoot);
+  return rel => {
+    const abs = path.resolve(root, rel);
+    if (abs !== root && !abs.startsWith(root + path.sep)) return null;
+    try { return fs.statSync(abs).mtimeMs; } catch { return null; }
+  };
+}
+
+export async function renderReport(
+  turns: readonly Turn[], projectName: string, format: ReportFormat, variant: ReportVariant = 'main',
+  projectRoot?: string,
+): Promise<Buffer> {
+  const model = buildReportModel(turns, projectName, new Date(), variant, projectRoot ? { fileModified: fileModifiedIn(projectRoot) } : {});
+  return renderModel(model, format);
+}
+
+export async function renderModel(model: ReportModel, format: ReportFormat): Promise<Buffer> {
   if (format === 'pdf') return renderPdf(model);
   if (format === 'docx') return renderDocx(model);
   return Buffer.from(renderMarkdownReport(model), 'utf8');
@@ -21,22 +39,27 @@ export async function renderReport(turns: readonly Turn[], projectName: string, 
 
 export async function exportReport(
   turns: readonly Turn[], projectRoot: string, format: ReportFormat, outDir = 'coderoof-reports',
+  variant: ReportVariant = 'main',
 ): Promise<ExportResult> {
   const projectName = path.basename(projectRoot);
-  const data = await renderReport(turns, projectName, format);
+  const model = buildReportModel(turns, projectName, new Date(), variant, { fileModified: fileModifiedIn(projectRoot) });
+  const data = await renderModel(model, format);
+  const base = variant === 'code' ? 'CodeRoof-Code-Report' : 'CodeRoof-Report';
+  const inReport = model.agreedCount;
+  const included = model.itemCount;
   const dir = path.isAbsolute(outDir) ? outDir : path.join(projectRoot, outDir);
   fs.mkdirSync(dir, { recursive: true });
 
-  const file = path.join(dir, `CodeRoof-Report.${format}`);
+  const file = path.join(dir, `${base}.${format}`);
   try {
     fs.writeFileSync(file, data);
-    return { file, agreed: turns.filter(t => t.status === 'AGREED').length, lockedFallback: false };
+    return { file, agreed: inReport, included, lockedFallback: false };
   } catch (err) {
     const code = (err as NodeJS.ErrnoException).code;
     if (code !== 'EBUSY' && code !== 'EPERM' && code !== 'EACCES') throw err;
     const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 19);
-    const alt = path.join(dir, `CodeRoof-Report-${stamp}.${format}`);
+    const alt = path.join(dir, `${base}-${stamp}.${format}`);
     fs.writeFileSync(alt, data);
-    return { file: alt, agreed: turns.filter(t => t.status === 'AGREED').length, lockedFallback: true };
+    return { file: alt, agreed: inReport, included, lockedFallback: true };
   }
 }

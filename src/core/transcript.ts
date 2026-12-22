@@ -1,6 +1,6 @@
 // Parses Antigravity's transcript_full.jsonl (format verified in Phase 0 — see CODEROOF.md §13 Phase 0 Results).
 
-import { CODEROOF_COMMANDS } from './types';
+import { CODE_COMMANDS, CodeKind, CODEROOF_COMMANDS } from './types';
 
 export interface TranscriptStep {
   step_index: number;
@@ -28,6 +28,10 @@ export interface RawTurn {
   toolCalls: number;
   /** True when this is a CodeRoof slash command (should not become a Turn). */
   isCoderoofCommand: boolean;
+  /** Set for /codereview, /codeunderstand, /codetest, /codereport — recorded, but tagged. */
+  codeKind: CodeKind | null;
+  /** Files the code command was about. */
+  files: string[];
 }
 
 export function parseTranscript(text: string): TranscriptStep[] {
@@ -57,6 +61,20 @@ export function cleanUserText(content: string): string {
 export function isCoderoofCommand(prompt: string): boolean {
   const first = prompt.trim().split(/\s+/)[0]?.toLowerCase() ?? '';
   return CODEROOF_COMMANDS.includes(first);
+}
+
+export function codeCommandKind(prompt: string): CodeKind | null {
+  const first = prompt.trim().split(/\s+/)[0]?.toLowerCase() ?? '';
+  return CODE_COMMANDS[first] ?? null;
+}
+
+/** Paths typed after the command plus the answer's "**Files:** a.ts, b.ts" line (our skills ask for it). */
+export function codeFiles(prompt: string, answer: string): string[] {
+  const looksLikePath = (s: string) => /[\\/.]/.test(s) && !/^https?:/i.test(s) && s.length < 200;
+  const fromPrompt = prompt.trim().split(/\s+/).slice(1).map(s => s.replace(/^[`'"]|[`'",;]$/g, '')).filter(looksLikePath);
+  const line = answer.match(/^\s*\**Files:?\**:?\s*(.+)$/im)?.[1] ?? '';
+  const fromAnswer = line.split(/[,;]\s*/).map(s => s.replace(/[`*]/g, '').trim()).filter(s => s && looksLikePath(s));
+  return [...new Set([...fromPrompt, ...fromAnswer].map(f => f.replace(/\\/g, '/').replace(/^\.\//, '')))].slice(0, 30);
 }
 
 const isUserInput = (s: TranscriptStep) => s.type === 'USER_INPUT' && s.source === 'USER_EXPLICIT';
@@ -97,6 +115,8 @@ export function extractTurns(steps: TranscriptStep[], fromStepIndex = 0): RawTur
       outputTokens: modelSteps.reduce((t, s) => t + (s.output_tokens ?? 0), 0),
       toolCalls: modelSteps.reduce((t, s) => t + (Array.isArray(s.tool_calls) ? s.tool_calls.length : 0), 0),
       isCoderoofCommand: isCoderoofCommand(prompt),
+      codeKind: codeCommandKind(prompt),
+      files: codeCommandKind(prompt) ? codeFiles(prompt, final.content!) : [],
     });
   });
 

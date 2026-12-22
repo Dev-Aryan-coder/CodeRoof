@@ -47,10 +47,10 @@ export class CodeRoofStatusBar implements vscode.Disposable {
     this.item.tooltip = new vscode.MarkdownString(
       `**CodeRoof** — recording\n\n` +
       `✓ Agreed: ${c.AGREED}  \n✗ Disagreed: ${c.DISAGREED}  \n○ Open: ${c.OPEN}  \n? Needs review: ${c.NEEDS_REVIEW}\n\n` +
-      (review ? `Click to review ${review} answer(s).` : 'Nothing waiting for review.') +
+      `Click to open the dashboard${review ? ` (${review} waiting for your decision)` : ''}.` +
       (this.classifierInfo ? `\n\nAuto-labelling: ${this.classifierInfo}` : '') +
       `\n\nShortcuts: Ctrl+Alt+A agree · Ctrl+Alt+R reject · Ctrl+Alt+O open`);
-    this.item.command = 'coderoof.reviewQueue';
+    this.item.command = 'coderoof.openDashboard';
   }
 
   dispose(): void {

@@ -3,11 +3,13 @@
 import * as fs from 'fs';
 import PDFDocument from 'pdfkit';
 import { Block, Inline, parseBlocks, parseInline } from './markdown';
-import { fmtDate, ReportModel } from './model';
+import { codeNote, fmtDate, ReportModel, staleWarning, STATUS_BADGE } from './model';
 
 type Doc = PDFKit.PDFDocument;
 
-const COLORS = { text: '#1f2328', muted: '#656d76', accent: '#2f6f4f', codeBg: '#f2f4f6', codeText: '#24292f', rule: '#d0d7de', note: '#fff8e5' };
+const COLORS = { text: '#1f2328', muted: '#656d76', accent: '#2f6f4f', codeBg: '#f2f4f6', codeText: '#24292f', rule: '#d0d7de', note: '#fff8e5', warn: '#9a6700', warnBg: '#fff1d6' };
+/** Code Report status badges. */
+const BADGE_COLOR: Partial<Record<string, string>> = { AGREED: '#2f6f4f', OPEN: '#656d76', NEEDS_REVIEW: '#9a6700' };
 
 /** System fonts with full Unicode; falls back to the PDF standard fonts (Latin only). */
 const FONT_CANDIDATES = {
@@ -44,7 +46,7 @@ export async function renderPdf(model: ReportModel): Promise<Buffer> {
     size: 'A4',
     margins: { top: 56, bottom: 64, left: 56, right: 56 },
     bufferPages: true,
-    info: { Title: `CodeRoof Report — ${model.projectName}`, Creator: 'CodeRoof', Producer: 'CodeRoof (pdfkit)' },
+    info: { Title: `${model.title} — ${model.projectName}`, Creator: 'CodeRoof', Producer: 'CodeRoof (pdfkit)' },
   });
   const chunks: Buffer[] = [];
   doc.on('data', c => chunks.push(c as Buffer));
@@ -77,7 +79,7 @@ export async function renderPdf(model: ReportModel): Promise<Buffer> {
     const pad = 6;
     doc.font('mono').fontSize(size);
     const lines = clean(text).split('\n');
-    if (lang && lang !== 'table') {
+    if (lang && lang !== 'table' && lang !== 'text') {
       ensure(30);
       doc.font('bold').fontSize(7.5).fillColor(COLORS.muted).text(lang.toUpperCase(), left, doc.y);
       doc.font('mono').fontSize(size);
@@ -142,7 +144,7 @@ export async function renderPdf(model: ReportModel): Promise<Buffer> {
   };
 
   // ---- Cover / summary ----
-  doc.font('bold').fontSize(22).fillColor(COLORS.accent).text('CodeRoof Report', left, doc.y);
+  doc.font('bold').fontSize(22).fillColor(COLORS.accent).text(model.title, left, doc.y);
   doc.font('body').fontSize(13).fillColor(COLORS.text).text(clean(model.projectName));
   doc.moveDown(0.4);
   doc.font('body').fontSize(9.5).fillColor(COLORS.muted)
@@ -160,13 +162,15 @@ export async function renderPdf(model: ReportModel): Promise<Buffer> {
   });
   doc.y = boxTop + 64;
   doc.x = left;
-  doc.font('italic').fontSize(9.5).fillColor(COLORS.muted).text(
-    'Only answers you agreed with are included, word-for-word as the AI wrote them. This report was built with 0 AI tokens.',
-    { width });
+  doc.font('italic').fontSize(9.5).fillColor(COLORS.muted).text(model.intro, { width });
   doc.moveDown(1);
+  if (model.codeCount) {
+    doc.font('body').fontSize(9.5).fillColor(COLORS.text).text(codeNote(model), { width });
+    doc.moveDown(0.8);
+  }
 
-  if (model.agreedCount === 0) {
-    doc.font('body').fontSize(11).fillColor(COLORS.text).text('No agreed answers yet. Mark answers with Agree in CodeRoof and export again.');
+  if (model.itemCount === 0) {
+    doc.font('body').fontSize(11).fillColor(COLORS.text).text(model.emptyText);
   }
 
   // ---- Agreed answers ----
@@ -183,9 +187,27 @@ export async function renderPdf(model: ReportModel): Promise<Buffer> {
       ensure(70);
       doc.font('bold').fontSize(12).fillColor(COLORS.text)
         .text(`${n}. ${clean(it.prompt.replace(/\s+/g, ' ').trim())}`, left, doc.y, { width });
-      doc.font('body').fontSize(8.5).fillColor(COLORS.muted)
-        .text(`${fmtDate(it.timestamp)}${it.model ? `   ·   ${it.model}` : ''}`, { width });
+      if (!it.hideMeta) {
+        if (it.status) {
+          doc.font('bold').fontSize(8.5).fillColor(BADGE_COLOR[it.status] ?? COLORS.muted)
+            .text(`${(STATUS_BADGE[it.status] ?? it.status).toUpperCase()}   `, { continued: true, width });
+        }
+        doc.font('body').fontSize(8.5).fillColor(COLORS.muted)
+          .text(`${fmtDate(it.timestamp)}${it.model ? `   ·   ${it.model}` : ''}${it.files?.length ? `   ·   ${clean(it.files.join(', '))}` : ''}`, { width });
+      }
       doc.moveDown(0.4);
+      const warn = staleWarning(it);
+      if (warn) {
+        const top = doc.y;
+        const h = doc.font('body').fontSize(9.5).heightOfString(`Check: ${clean(warn)}`, { width: width - 16 }) + 10;
+        ensure(h);
+        doc.rect(left, doc.y, width, h).fill(COLORS.warnBg);
+        doc.fillColor(COLORS.warn).font('bold').fontSize(9.5).text('Check: ', left + 8, doc.y + 5, { continued: true, width: width - 16 });
+        doc.font('body').fillColor(COLORS.text).text(clean(warn));
+        doc.y = Math.max(doc.y, top + h);
+        doc.x = left;
+        doc.moveDown(0.4);
+      }
       if (it.note) {
         const top = doc.y;
         const h = doc.font('body').fontSize(9.5).heightOfString(`Your note: ${clean(it.note)}`, { width: width - 16 }) + 10;
@@ -216,6 +238,42 @@ export async function renderPdf(model: ReportModel): Promise<Buffer> {
     for (const t of list) {
       ensure(16);
       doc.font('body').fontSize(9.5).fillColor(COLORS.text).text(`•  ${clean(t.replace(/\s+/g, ' ').slice(0, 160))}`, left + 6, doc.y, { width: width - 6 });
+    }
+  }
+
+  if (model.olderTitles.length) {
+    ensure(80);
+    doc.moveDown(0.6);
+    doc.font('bold').fontSize(13).fillColor(COLORS.text).text('Earlier answers', left, doc.y);
+    doc.font('body').fontSize(9).fillColor(COLORS.muted).text('The same command on the same files was asked again — only the newest answer is printed above (titles only).');
+    doc.moveDown(0.4);
+    for (const t of model.olderTitles) {
+      ensure(16);
+      doc.font('body').fontSize(9.5).fillColor(COLORS.text).text(`•  (older)  ${clean(t.replace(/\s+/g, ' ').slice(0, 160))}`, left + 6, doc.y, { width: width - 6 });
+    }
+  }
+
+  if (model.rejectedTitles.length) {
+    ensure(80);
+    doc.moveDown(0.6);
+    doc.font('bold').fontSize(13).fillColor(COLORS.text).text('Left out — you disagreed', left, doc.y);
+    doc.font('body').fontSize(9).fillColor(COLORS.muted).text('Code answers you marked as wrong (titles only).');
+    doc.moveDown(0.4);
+    for (const t of model.rejectedTitles) {
+      ensure(16);
+      doc.font('body').fontSize(9.5).fillColor(COLORS.text).text(`•  (disagreed)  ${clean(t.replace(/\s+/g, ' ').slice(0, 160))}`, left + 6, doc.y, { width: width - 6 });
+    }
+  }
+
+  if (model.supersededTitles.length) {
+    ensure(80);
+    doc.moveDown(0.6);
+    doc.font('bold').fontSize(13).fillColor(COLORS.text).text('Decision history', left, doc.y);
+    doc.font('body').fontSize(9).fillColor(COLORS.muted).text('Earlier decisions that were replaced by a newer one (titles only).');
+    doc.moveDown(0.4);
+    for (const t of model.supersededTitles) {
+      ensure(16);
+      doc.font('body').fontSize(9.5).fillColor(COLORS.text).text(`•  (replaced)  ${clean(t.replace(/\s+/g, ' ').slice(0, 160))}`, left + 6, doc.y, { width: width - 6 });
     }
   }
 

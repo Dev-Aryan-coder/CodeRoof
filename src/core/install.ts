@@ -1,6 +1,7 @@
 // "Connect Project": sets up .coderoof/ and registers the Stop hook in .agents/hooks.json.
 
 import * as fs from 'fs';
+import * as path from 'path';
 import { readConfig, writeConfig } from './config';
 import { coderoofPaths } from './paths';
 
@@ -53,6 +54,60 @@ export function connectProject(projectRoot: string, bundledHookJs: string): Conn
   fs.writeFileSync(p.hooksJson, JSON.stringify(hooks, null, 2) + '\n');
 
   return { configCreated, hooksJsonCreated, hookScript: p.hookScript };
+}
+
+/**
+ * Copies the hook and the command-line tool from the extension's dist/ into <project>/.coderoof/bin/.
+ * Run on connect and on every start, so an updated extension also updates the project's copies.
+ * The CLI needs pdfkit's font-metric files next to it (bin/data/).
+ */
+export function installTools(projectRoot: string, distDir: string): { cli: boolean; skills: SkillsResult } {
+  const p = coderoofPaths(projectRoot);
+  fs.mkdirSync(p.binDir, { recursive: true });
+  fs.copyFileSync(path.join(distDir, 'hook.js'), p.hookScript);
+  // The extension ships skills/ next to dist/.
+  const skills = installSkills(projectRoot, path.join(distDir, '..', 'skills'));
+  const cli = path.join(distDir, 'cli.js');
+  const data = path.join(distDir, 'data');
+  if (!fs.existsSync(cli) || !fs.existsSync(data)) return { cli: false, skills };
+  fs.copyFileSync(cli, p.cliScript);
+  fs.mkdirSync(p.cliDataDir, { recursive: true });
+  for (const f of fs.readdirSync(data)) fs.copyFileSync(path.join(data, f), path.join(p.cliDataDir, f));
+  return { cli: true, skills };
+}
+
+export interface SkillsResult {
+  /** Written or updated (CodeRoof's own). */
+  installed: string[];
+  /** Left alone because the user already has a different skill with that name. */
+  skipped: string[];
+}
+
+/** Our SKILL.md files carry `publisher: coderoof`, so we can update ours and never touch the user's. */
+export function isCoderoofSkill(skillMd: string): boolean {
+  return /^\s*publisher:\s*coderoof\s*$/m.test(skillMd);
+}
+
+/** Copies each skills/<name>/SKILL.md into <project>/.agents/skills/<name>/ — merge, never overwrite the user's own skills. */
+export function installSkills(projectRoot: string, sourceDir: string): SkillsResult {
+  const res: SkillsResult = { installed: [], skipped: [] };
+  if (!fs.existsSync(sourceDir)) return res;
+  const target = coderoofPaths(projectRoot).skillsDir;
+  for (const name of fs.readdirSync(sourceDir)) {
+    const src = path.join(sourceDir, name, 'SKILL.md');
+    if (!fs.existsSync(src)) continue;
+    const dest = path.join(target, name, 'SKILL.md');
+    const content = fs.readFileSync(src, 'utf8');
+    if (fs.existsSync(dest)) {
+      const existing = fs.readFileSync(dest, 'utf8');
+      if (!isCoderoofSkill(existing)) { res.skipped.push(name); continue; }
+      if (existing === content) { res.installed.push(name); continue; }
+    }
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.writeFileSync(dest, content);
+    res.installed.push(name);
+  }
+  return res;
 }
 
 /** True if .gitignore exists and doesn't already ignore .coderoof/ */

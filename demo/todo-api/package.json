@@ -1,0 +1,15 @@
+{
+  "name": "todo-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A tiny todo REST API \u2014 the CodeRoof demo project.",
+  "main": "src/app.js",
+  "scripts": {
+    "start": "node src/app.js",
+    "start:db": "node src/server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

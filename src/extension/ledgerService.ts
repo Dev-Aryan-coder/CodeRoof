@@ -3,20 +3,55 @@
 
 import * as vscode from 'vscode';
 import { applyVerdict } from '../core/classifier/chain';
+import { setFileVerdict } from '../core/codebase/summaries';
+import { applyEvidence, EvidenceChange } from '../core/evidence';
 import { Verdict } from '../core/classifier/types';
 import { readConfig, writeConfig } from '../core/config';
 import { ingest, IngestResult } from '../core/ingest';
 import { countByStatus, setManualStatus, StatusCounts } from '../core/ledgerOps';
 import { LedgerStore } from '../core/store';
+import { isDemo, loadDemoData, removeDemoData } from '../core/demoData';
+import { writeSummary } from '../core/summary';
+import { acceptSupersede, keepBoth, refreshDerived, setTopic } from '../core/topics';
 import { Turn, TurnStatus } from '../core/types';
 
 export class LedgerService implements vscode.Disposable {
   private store: LedgerStore;
-  private readonly changed = new vscode.EventEmitter<void>();
-  readonly onDidChange = this.changed.event;
+  private readonly emitter = new vscode.EventEmitter<void>();
+  readonly onDidChange = this.emitter.event;
+  /** Every change: recompute topics + replacement suggestions, then refresh .coderoof/summary.md and the UI. */
+  private readonly changed = {
+    fire: () => {
+      if (refreshDerived(this.store.all())) this.store.save();
+      writeSummary(this.root, this.store.all(), this.recording);
+      this.emitter.fire();
+    },
+  };
 
   constructor(readonly root: string) {
     this.store = new LedgerStore(root).load();
+    if (refreshDerived(this.store.all())) this.store.save(); // older ledgers get topics + suggestions
+    writeSummary(root, this.store.all(), this.recording);
+  }
+
+  /** Set when the ledger had to be repaired on load (shown once by the extension). */
+  loadProblem(): string | null {
+    switch (this.store.loadOutcome) {
+      case 'recovered-backup':
+        return `CodeRoof's ledger was damaged, so it was restored from the backup (ledger.json.bak). The last change or two may be missing.${this.store.corruptCopy ? ` The damaged file was kept as ${this.store.corruptCopy}.` : ''}`;
+      case 'reset-corrupt':
+        return `CodeRoof's ledger was damaged and had no usable backup, so it started fresh — your chats are read again from Antigravity's history.${this.store.corruptCopy ? ` The damaged file was kept as ${this.store.corruptCopy}.` : ''}`;
+      default:
+        return null;
+    }
+  }
+
+  /** Picks up changes another window (same project) saved. */
+  reloadIfChanged(): boolean {
+    if (!this.store.reloadIfChanged()) return false;
+    writeSummary(this.root, this.store.all(), this.recording);
+    this.emitter.fire();
+    return true;
   }
 
   turns(): readonly Turn[] { return this.store.all(); }
@@ -37,6 +72,28 @@ export class LedgerService implements vscode.Disposable {
     return t;
   }
 
+  /** Bulk decision (dashboard "Agree all", "Accept AI suggestions"): one save, one refresh. Returns how many changed. */
+  setStatusMany(changes: readonly { id: string; status: TurnStatus }[]): number {
+    let n = 0;
+    for (const c of changes) {
+      if (!this.store.get(c.id)) continue;
+      setManualStatus(this.store, c.id, c.status);
+      n++;
+    }
+    if (n) {
+      this.store.save();
+      this.changed.fire();
+    }
+    return n;
+  }
+
+  /** Phase 9: code found in / removed from a project file. One save, one refresh. */
+  applyEvidence(changes: readonly EvidenceChange[]): number {
+    const n = applyEvidence(this.store.all(), changes);
+    if (n) { this.store.save(); this.changed.fire(); }
+    return n;
+  }
+
   /** Writes a classifier verdict (no-op for turns already decided). */
   applyVerdict(id: string, verdict: Verdict | null, threshold: number): TurnStatus | null {
     const status = applyVerdict(this.store, id, verdict, threshold);
@@ -45,6 +102,58 @@ export class LedgerService implements vscode.Disposable {
       this.changed.fire();
     }
     return status;
+  }
+
+  /** "Yes, this replaces it": the older answer becomes Superseded. Returns the older answer. */
+  acceptSupersede(id: string): Turn | null {
+    const old = acceptSupersede(this.store, id);
+    if (old) { this.store.save(); this.changed.fire(); }
+    return old;
+  }
+
+  /** "No, keep both": never suggest this pair again. */
+  keepBoth(id: string): void {
+    if (keepBoth(this.store, id)) { this.store.save(); this.changed.fire(); }
+  }
+
+  /** Phase 11: fills in the judges-demo answers (replacing earlier demo answers; real ones stay). */
+  loadDemo(): number {
+    const n = loadDemoData(this.store);
+    this.store.save();
+    this.changed.fire();
+    return n;
+  }
+
+  removeDemo(): number {
+    const n = removeDemoData(this.store);
+    if (n) { this.store.save(); this.changed.fire(); }
+    return n;
+  }
+
+  /** W5: adds an answer CodeRoof made itself (CodeRoof AI file explanations). */
+  addTurn(turn: Turn): void {
+    this.store.upsert(turn);
+    this.store.save();
+    this.changed.fire();
+  }
+
+  demoCount(): number { return this.store.all().filter(isDemo).length; }
+
+  /** Manual topic ('' clears it). */
+  setTopic(id: string, topic: string): string | null {
+    const t = setTopic(this.store, id, topic);
+    this.store.save();
+    this.changed.fire();
+    return t;
+  }
+
+  /** Phase 13: ✓/✗ (or clear) for one file summary of a /codebase-understand answer. */
+  setFileVerdict(id: string, file: string, verdict: 'AGREED' | 'DISAGREED' | null): boolean {
+    const t = this.store.get(id);
+    if (!t || !setFileVerdict(t, file, verdict)) return false;
+    this.store.save();
+    this.changed.fire();
+    return true;
   }
 
   /** Changes only the note (status and who decided it stay the same). */
@@ -74,5 +183,5 @@ export class LedgerService implements vscode.Disposable {
     this.changed.fire();
   }
 
-  dispose(): void { this.changed.dispose(); }
+  dispose(): void { this.emitter.dispose(); }
 }

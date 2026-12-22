@@ -99,6 +99,7 @@ function ingestSession(sessionId: string, transcriptPath: string, store: LedgerS
         note: null,
         capturedAt: now,
         updatedAt: now,
+        ...(r.codeKind ? { kind: r.codeKind, files: r.files } : {}),
       };
       const outcome = store.upsert(turn);
       if (outcome === 'added') {

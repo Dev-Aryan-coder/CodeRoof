@@ -25,7 +25,10 @@ export class TurnItem extends vscode.TreeItem {
     this.id = turn.id;
     this.description = `${relativeTime(turn.timestamp)}${turn.note ? ' · 📝' : ''}`;
     this.tooltip = turnTooltip(turn);
-    this.iconPath = statusIcon(turn.status);
+    // Code commands (/codereview …) get a code icon in the status colour.
+    const icon = statusIcon(turn.status);
+    this.iconPath = turn.kind ? new vscode.ThemeIcon('code', icon.color) : icon;
+    if (turn.kind) this.description = `${turn.kind} · ${this.description}`;
     this.contextValue = 'coderoof.turn';
     this.command = { command: 'coderoof.viewTurn', title: 'View', arguments: [this] };
   }

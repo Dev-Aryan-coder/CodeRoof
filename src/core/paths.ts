@@ -11,9 +11,15 @@ export function coderoofPaths(projectRoot: string) {
     ledger: path.join(dir, 'ledger.json'),
     hookLog: path.join(dir, 'hook.log'),
     sentLog: path.join(dir, 'sent-log.jsonl'),
+    summary: path.join(dir, 'summary.md'),
     binDir: path.join(dir, 'bin'),
     hookScript: path.join(dir, 'bin', 'hook.js'),
+    /** `node .coderoof/bin/coderoof.js pdf|docx|md|summary|status` */
+    cliScript: path.join(dir, 'bin', 'coderoof.js'),
+    cliDataDir: path.join(dir, 'bin', 'data'),
     agentsDir: path.join(projectRoot, '.agents'),
     hooksJson: path.join(projectRoot, '.agents', 'hooks.json'),
+    /** Chat slash commands: .agents/skills/<name>/SKILL.md → `/<name>` in Antigravity chat. */
+    skillsDir: path.join(projectRoot, '.agents', 'skills'),
   };
 }

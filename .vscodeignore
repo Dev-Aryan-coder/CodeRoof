@@ -6,3 +6,10 @@ node_modules/**
 tsconfig.json
 esbuild.mjs
 vitest.config.*
+
+# not needed in the installed extension
+media/coderoof-logo.jpg
+*.vsix
+scripts/**
+coverage/**
+.vscode-test/**

@@ -70,6 +70,41 @@ export function registerClassifierCommands(
     }),
 
     // Plan, today's usage and shortcuts to the website.
+    // W6: switch between the server on this laptop and the live one (Render + Vercel). Each server has its own sign-in.
+    vscode.commands.registerCommand('coderoof.chooseServer', async () => {
+      const cfg = vscode.workspace.getConfiguration('coderoof');
+      const LOCAL = { server: 'http://localhost:8080', website: 'http://localhost:5173' };
+      const saved = context.globalState.get<{ server: string; website: string }>('coderoof.liveServer');
+      const now = { server: account.serverUrl(), website: account.websiteUrl() };
+      const pick = await vscode.window.showQuickPick([
+        { label: '$(device-desktop) This laptop', description: `${LOCAL.server} · ${LOCAL.website}`, id: 'local' },
+        ...(saved ? [{ label: '$(globe) Live (internet)', description: `${saved.server} · ${saved.website}`, id: 'live' }] : []),
+        { label: saved ? '$(edit) Change the live addresses…' : '$(globe) Live (internet) — enter the addresses…', id: 'edit' },
+      ], { title: `CodeRoof server — now: ${now.server}` });
+      if (!pick) return;
+      let target = pick.id === 'local' ? LOCAL : saved;
+      if (pick.id === 'edit') {
+        const clean = (v: string) => v.trim().replace(/\/+$/, '');
+        const valid = (v: string) => (/^https?:\/\/[^\s/]+(\/[^\s]*)?$/.test(clean(v)) ? null : 'Enter the full address, starting with https:// (copy it from the Vercel or Render page)');
+        const website = await vscode.window.showInputBox({ title: 'Live CodeRoof website (Vercel)', value: saved?.website ?? 'https://', prompt: 'The address Vercel shows for the site, e.g. coderoof.vercel.app (keep https:// in front)', validateInput: valid, ignoreFocusOut: true });
+        if (!website) return;
+        const server = await vscode.window.showInputBox({ title: 'Live CodeRoof server (Render)', value: saved?.server ?? 'https://', prompt: 'The address Render shows for the backend, e.g. coderoof-backend.onrender.com (keep https:// in front)', validateInput: valid, ignoreFocusOut: true });
+        if (!server) return;
+        target = { server: clean(server), website: clean(website) };
+        await context.globalState.update('coderoof.liveServer', target);
+      }
+      if (!target) return;
+      await cfg.update('cloud.serverUrl', target.server, vscode.ConfigurationTarget.Global);
+      await cfg.update('cloud.websiteUrl', target.website, vscode.ConfigurationTarget.Global);
+      await refresh();
+      log(`CodeRoof server set to ${target.server} (website ${target.website}).`);
+      const next = account.info()
+        ? `CodeRoof now uses ${target.server}. You are signed in there.`
+        : `CodeRoof now uses ${target.server}. Sign in to use CodeRoof AI there (each server has its own account).`;
+      const p2 = await vscode.window.showInformationMessage(next, ...(account.info() ? [] : ['Sign In']));
+      if (p2) await vscode.commands.executeCommand('coderoof.signIn');
+    }),
+
     vscode.commands.registerCommand('coderoof.account', async () => {
       if (!account.info()) {
         const p = await vscode.window.showInformationMessage(

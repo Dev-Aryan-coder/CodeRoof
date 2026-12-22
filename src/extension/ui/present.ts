@@ -62,7 +62,7 @@ export function turnMarkdown(t: Turn): string {
     '',
     `- **Time:** ${new Date(t.timestamp).toLocaleString()}`,
     `- **Model:** ${t.model ?? 'unknown'} · **Tokens:** ${t.inputTokens} in / ${t.outputTokens} out · **Tool calls:** ${t.toolCalls}`,
-    `- **Decided by:** ${t.source}${t.note ? ` · **Note:** ${t.note}` : ''}`,
+    `- **Decided by:** ${t.source === 'evidence' && t.evidence ? `your code — found in ${t.evidence.file}${t.evidence.removedAt ? ', then removed' : ''}` : t.source}${t.note ? ` · **Note:** ${t.note}` : ''}`,
     '',
     '## You asked',
     '',

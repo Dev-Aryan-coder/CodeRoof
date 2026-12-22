@@ -31,6 +31,8 @@ export class InboxWatcher implements vscode.Disposable {
     this.fsWatcher.onDidCreate(() => this.schedule());
 
     this.poll = setInterval(() => {
+      // Another window on the same project may have saved decisions.
+      try { if (this.ledger.reloadIfChanged()) this.log('Ledger changed on disk (another window?) — reloaded.'); } catch (err) { this.log(`Reload failed: ${String(err)}`); }
       if (this.inboxSize() !== this.lastSize) this.schedule();
     }, POLL_MS);
   }
@@ -49,6 +51,7 @@ export class InboxWatcher implements vscode.Disposable {
 
   private run(catchUp: boolean) {
     try {
+      this.ledger.reloadIfChanged();
       this.lastSize = this.inboxSize();
       const res = this.ledger.ingest(catchUp);
       if (res.added || res.updated) {
