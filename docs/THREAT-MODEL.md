@@ -28,7 +28,7 @@
 ## Threats (STRIDE + AI-specific + misuse)
 | ID | Who does what | Likely 1–3 | Harm 1–3 | Score | Protection | Test | Status |
 |---|---|---|---|---|---|---|---|
-| TH1 | Secret in source code or chat leaks into **Future AGI trace** or **LLM prompt** | 3 | 3 | **9** | **Data rules in [PLAN.md](./PLAN.md)**: Groq gets small redacted pieces after a yes, normal traces get no text and no code | T11, T32, T33 | tested |
+| TH1 | Secret in source code or chat leaks into **Future AGI trace** or **LLM prompt** | 3 | 3 | **9** | **Data rules in [PLAN.md](./PLAN.md)**: Groq or OpenRouter get small redacted pieces after a yes, normal traces get no text and no code | T11, T32, T33 | tested |
 | TH2 | **Prompt injection** inside repo comment or chat reply forces Verifier to approve bad code or run commands | 3 | 3 | **9** | Tools only read. The one exception is `run_tests` (TH11); untrusted text fenced; human approval required | T19, N6 | tested |
 | TH3 | **Hallucinated citation** in Verifier tricks developer into rejecting valid code or overwriting decisions | 3 | 2 | **6** | `gate.ts` opens the place again and compares the content; without proof → "cannot check" | T17, T18, T37 | tested |
 | TH4 | **False agreement** marks a questioning reply (`"Okay, what about Postgres?"`) as `AGREED` in reports & AI rules | 3 | 2 | **6** | Question guard applied to **both** `rules.ts` and `llm.ts` verdicts; manual decisions immutable | T01–T03, T08, N5 | tested |

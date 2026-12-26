@@ -10,11 +10,11 @@
 
 | ID | What | Until | Status |
 |---|---|---|---|
-| G1 | **Register** on the event page. Registration closes **31 Dec, 11:59 PM IST**. Up to 4 people | **27 Dec** | open |
+| G1 | **Register** on the event page. Registration closes **31 Dec, 11:59 PM IST**. Up to 4 people | **27 Dec** | done |
 | G2 | Ask the organisers: may we build a new agent on top of our own existing product? Is Future AGI required or only a bonus? | 27 Dec | open |
 | G3 | Decide the licence. The repo says "All Rights Reserved", but judges must be able to run it. Ask the organisers, then add a written permission or choose another licence | 28 Dec | open |
 | G4 | Choose the track. Now: 06 Open Innovation. Alternative: 02 Engineering at enterprise scale (see Decisions) | 28 Dec | open |
-| G5 | Create keys for Groq and Future AGI. Put them only in your own environment, never in chat or git | 28 Dec | open |
+| G5 | Create keys for Groq and Future AGI. Put them only in your own environment, never in chat or git | 28 Dec | Groq done, Future AGI waiting |
 | G6 | Ask 3 to 5 real developers or classmates for 15 minutes between 3 and 5 Jan | 28 Dec | open |
 
 **If the answer to G2 is no:** `src/core/verify/` depends on as little CodeRoof code as possible, so it can become its own new repository. Do not wait for the answer. Phases 0 and 1 are useful in both cases.
@@ -71,7 +71,7 @@ One table for all documents. If another text disagrees, this table is right.
 | Where to | May be sent | Never |
 |---|---|---|
 | Nowhere (`--no-llm`, normal state without a key) | Nothing | Everything |
-| **Groq**, only after a one-time yes for this project | The one answer being checked, and short pieces of project files (at most 40 lines each), after `redactSecrets()`. Each request is written to `.coderoof/sent-log.jsonl` | `.env`, key files, whole files, files outside the project |
+| **Groq and/or OpenRouter**, only after a one-time yes for this project and for each service. OpenRouter always with `data_collection: deny` | The one answer being checked, and short pieces of project files (at most 40 lines each), after `redactSecrets()`. Each request is written to `.coderoof/sent-log.jsonl` | `.env`, key files, whole files, files outside the project |
 | **Future AGI traces**, normal | Step names, times, counts, verdicts, model name | Chat text, code, file contents |
 | **Future AGI traces and evals, sample project only** (`demo/todo-api`, needs `CODEROOF_TRACE_CONTENT=demo`) | Also the text and code of the sample, because everything there is invented | Any other project. The program refuses it |
 

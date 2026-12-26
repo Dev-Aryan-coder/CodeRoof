@@ -3,7 +3,7 @@
 
 import { Claim, ClaimKind } from './types';
 
-export const MAX_CLAIMS = 12;
+export const MAX_CLAIMS = 40;
 
 const DONE = 'added|created|implemented|wrote|built|installed|updated|upgraded|changed|modified|fixed|removed|deleted|dropped|renamed|moved|replaced|extracted|refactored|configured|enabled|disabled|registered|introduced|included|set up|wired|protected|secured|encrypted|hashed|trimmed|reused|guarded|mounted|exported|converted|switched|migrated|simplified|optimi[sz]ed|cleaned up|restricted|sanitized|escaped|extended';
 const DOING = new RegExp(`\\b(?:${DONE})\\b`, 'i');
@@ -11,17 +11,19 @@ const DOING = new RegExp(`\\b(?:${DONE})\\b`, 'i');
 const SAYS_DONE = new RegExp(`^(?:(?:I|we)(?:'ve| have)?\\s+(?:also\\s+|now\\s+)?)?(?:${DONE})\\b|\\b(?:has|have|was|were|is|are)\\s+(?:now\\s+|also\\s+)?(?:been\\s+)?(?:${DONE})\\b`, 'i');
 const STATE = /\b(?:uses?|has|have|contains?|returns?|exports?|imports?|listens?|validates?|handles?|checks?|calls?|exists?|is|are|now|works?)\b/i;
 const NOT_A_CLAIM = /\?\s*$|\b(?:you (?:can|could|should|may|might|need|must|will|'ll)|if you|would|could|might|should|let me know|want me to|do you want|i recommend|consider|i(?:'ll| will| can)|going to|next steps?|to do this|for example|please)\b|\be\.g\./i;
-export const NEGATED = /\b(?:did not|didn't|haven't|have not|hasn't|not yet|wasn't|weren't|no changes?)\b/i;
+export const NEGATED = /^(?:syntax|type|lint) ?checks?\b|\b(?:did not|didn't|haven't|have not|hasn't|not yet|wasn't|weren't|no changes?)\b/i;
 const TESTS = /\b(?:all|every|the|\d+)?\s*(?:unit |integration )?tests?\b[^.]{0,40}\b(?:pass(?:es|ed|ing)?|green|succeed(?:s|ed)?|successful)\b/i;
 /** Big promises that no tool can prove. They are shown, so that nobody takes them as checked. */
 export const PROMISE = /\b(?:(?:safe|ready) for production|production[- ]ready|bug[- ]free|(?:fully|completely|100%) (?:secure|safe|tested|working|functional)|(?:is|are) now (?:secure|safe|bulletproof))\b/i;
 const REMOVED = /\b(?:removed|deleted|dropped)\b/i;
 
 const FILE = /(?:^|[\s`"'(])((?:[A-Za-z]:\/|\.{0,2}\/)?(?:[\w@.-]+\/)*[\w@.-]*\.(?:tsx?|jsx?|mjs|cjs|json|java|kts?|py|go|cs|cpp|hpp|cc|c|h|rb|php|swift|rs|scala|dart|vue|svelte|sql|html?|s?css|md|ya?ml|toml|xml|gradle|properties|txt|sh|env(?:\.\w+)?))(?::(\d+))?(?=$|[\s`"'),.:;!?])/g;
+/** Looks like a file, but is none: Node.js, process.env, res.json */
+const NO_FILE = /^(?:(?:node|next|nuxt|vue|express|react|three|chart|d3|nest|socket|moment|day|alpine|ember|backbone|discord|p5|electron|solid|preact|koa|passport|sequelize)\.js|(?:process|import\.meta|meta)\.env(?:\.\w+)?|(?:res|req|response|request|ctx|reply|c|r)\.(?:json|html|txt|xml|sql))$/i;
 const TICKED = /`([^`\n]+)`/g;
 const IDENT = /^[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)?(?:\(\))?$/;
 /** Package names are never written with capital letters, so `toResponse` is none. */
-const PACKAGE = /^(?:@[a-z0-9_.-]+\/)?[a-z0-9][a-z0-9_.-]*(?:@[\^~]?[\w.-]+)?$/;
+const PACKAGE = /^(?:@[a-z0-9_.-]+\/)?[a-z][a-z0-9_.-]*(?:@[\^~]?[\w.-]+)?$/;
 /** "no `x` references": the sentence is right when x is NOT there. */
 const WITHOUT = /\b(?:no|without|zero|any)\s+(?:more\s+)?`[^`]+`/i;
 const ROUTE = /\b(GET|POST|PUT|PATCH|DELETE)\s+`?(\/[\w/:{}.*-]*)/g;
@@ -85,9 +87,9 @@ export function extractClaims(answer: string, opts: { max?: number; root?: strin
   const max = opts.max ?? MAX_CLAIMS, links = linkReader(answer, opts.root);
   const out: Claim[] = [];
   const seen = new Set<string>();
-  let source = '';
+  let source = '', hint: string | undefined;
   const add = (found: Omit<Claim, 'id' | 'foundBy'>) => {
-    const c = { ...found, text: links.original(source) };
+    const c = { ...found, text: links.original(source), ...(hint && !found.file && found.kind !== 'tests' && found.kind !== 'package' ? { hint } : {}) };
     const key = [c.kind, c.file ?? '', c.name ?? '', c.method ?? '', c.kind === 'code' || c.kind === 'other' ? c.text.toLowerCase() : ''].join('|');
     if (seen.has(key) || out.length >= max) return;
     seen.add(key);
@@ -96,19 +98,28 @@ export function extractClaims(answer: string, opts: { max?: number; root?: strin
 
   for (const sentence of sentences(links.marked)) {
     if (out.length >= max) break;
+    // "auth.js (new)" as a line of its own: what follows is about this file.
+    const title = /^`?([^`\s]+\.\w{1,6})`?\s*[*_]*\s*[(–—:-]*\s*(new|created|added|updated|modified|changed|edited)?\s*(?:file)?\)?[*_:. ]*$/i.exec(links.readable(sentence));
+    if (title && !NO_FILE.test(title[1])) {
+      hint = title[1].replace(/^\.\//, ''); source = sentence;
+      if (/^(?:new|created|added)$/i.test(title[2] ?? '')) add({ kind: 'file', text: sentence, file: hint });
+      continue;
+    }
     if (NOT_A_CLAIM.test(sentence) || NEGATED.test(sentence)) continue;
     for (const part of clauses(sentence)) {
       source = part;
       const text = links.readable(part);
       if (TESTS.test(text)) { add({ kind: 'tests', text }); continue; }
 
-      const files = [...text.matchAll(FILE)].map(m => m[1].replace(/^\.\//, ''));
+      // "reuses `x` from `format.js`" says where x comes from, not where the new code is.
+      const files = [...text.matchAll(FILE)].filter(m => !NO_FILE.test(m[1]) && (REMOVED.test(text) || !/\b(?:from|using|via|like|matching|see|uses)\s+(?:the\s+)?[\s`"'(]*$/i.test(text.slice(0, m.index) + m[0].slice(0, m[0].indexOf(m[1]))))).map(m => m[1].replace(/^\.\//, ''));
       const manifest = files.find(f => /(?:^|\/)(?:package\.json|requirements\.txt)$/.test(f));
       const file = files.find(f => f !== manifest);
       const ticks = [...text.matchAll(TICKED)].map(m => m[1].trim()).filter(t => !files.includes(t.replace(/^\.\//, '').replace(/:\d+$/, '')));
       const doing = DOING.test(text);
       if (!doing && !file && !ticks.length && PROMISE.test(text)) { add({ kind: 'other', text }); continue; }
-      if (!doing && !(STATE.test(text) && (file || ticks.length))) continue;
+      // Under the title of a file every point says something about it: "Password hashing with `scrypt`".
+      if (!doing && !(STATE.test(text) && (file || ticks.length)) && !(hint && ticks.length && !TESTS.test(text))) continue;
 
       // "renamed `a` to `b`" = `a` is gone and `b` exists
       const rename = /\brenamed\s+`([^`]+)`\s+(?:to|as|into)\s+`([^`]+)`/i.exec(text);
@@ -127,14 +138,15 @@ export function extractClaims(answer: string, opts: { max?: number; root?: strin
       const pkgTalk = /\b(?:install(?:ed)?|packages?|dependenc(?:y|ies)|librar(?:y|ies)|upgraded|versions?\s*v?\d)\b/i.test(text) || !!manifest;
       let found = false;
 
-      for (const r of routes) { add({ kind: 'route', text, method: r[1], name: r[2].replace(/[.,]$/, ''), file }); found = true; }
+      // A list of addresses with more words around it ("protected routes: ... with ...") is one claim about behaviour.
+      for (const r of routes.length > 1 && !onlyExistence(text) ? routes.slice(0, 1) : routes) { add({ kind: 'route', text, method: r[1], name: r[2].replace(/[.,]$/, ''), file }); found = true; }
 
       const bare = pkgTalk && !ticks.length ? /\binstalled\s+(?:the\s+)?((?:@[\w.-]+\/)?[a-z][\w.-]*[a-z0-9])\b/.exec(text)?.[1] : undefined;
       for (const t of bare ? [bare] : ticks) {
         if (/\s/.test(t) || t.startsWith('/') || PLAIN.has(t)) continue;
         const sym = IDENT.test(t);
-        // `express-rate-limit` can only be a package; `zod` is one when the sentence talks about packages.
-        if (PACKAGE.test(t) && !t.endsWith('()') && (pkgTalk || (!sym && /[-@/]/.test(t)))) {
+        // Only when the sentence talks about packages. `no-referrer` or `todo-theme` look the same, but are values.
+        if (PACKAGE.test(t) && !t.endsWith('()') && pkgTalk) {
           const at = t.lastIndexOf('@');
           const version = at > 0 ? t.slice(at + 1) : /\b(?:version|v)\s*(\d+(?:\.\d+)*)/i.exec(text)?.[1];
           add({ kind: 'package', text, name: at > 0 ? t.slice(0, at) : t, version, ...(removed ? { method: 'removed' } : {}) });
@@ -154,7 +166,7 @@ export function extractClaims(answer: string, opts: { max?: number; root?: strin
       }
       if (file && /\b(?:created|wrote)\b/i.test(text) && !/\b(?:in|inside|to|into)\s+(?:the\s+)?(?:file\s+)?`?$/i.test(text.slice(0, text.indexOf(file)))) { add({ kind: 'file', text, file }); continue; }
       if (file) { add({ kind: 'code', text, file }); continue; }
-      if (SAYS_DONE.test(text)) add({ kind: 'other', text });
+      if (SAYS_DONE.test(text) || hint) add({ kind: 'other', text });
     }
   }
   return out;

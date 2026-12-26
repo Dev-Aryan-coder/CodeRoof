@@ -61,15 +61,30 @@ function readNewInboxEvents(projectRoot: string, store: LedgerStore, result: Ing
   return events;
 }
 
+/** Written files inside this project, relative with forward slashes. CodeRoof's own folder does not count. */
+export function projectFiles(projectRoot: string, files: readonly string[]): string[] {
+  const out = new Set<string>();
+  for (const f of files) {
+    const rel = path.relative(projectRoot, path.resolve(projectRoot, f)).replace(/\\/g, '/');
+    if (!rel || rel === '..' || rel.startsWith('../') || path.isAbsolute(rel) || /^\.coderoof(\/|$)/i.test(rel)) continue;
+    out.add(rel);
+  }
+  return [...out].slice(0, 200);
+}
+
 /** Reads one conversation's transcript from its cursor and upserts the turns. */
-function ingestSession(sessionId: string, transcriptPath: string, store: LedgerStore, result: IngestResult, now: string) {
+function ingestSession(projectRoot: string, sessionId: string, transcriptPath: string, store: LedgerStore, result: IngestResult, now: string) {
   if (!fs.existsSync(transcriptPath)) {
     result.errors.push(`Transcript not found for ${sessionId}: ${transcriptPath}`);
     return;
   }
   const steps = parseTranscript(fs.readFileSync(transcriptPath, 'utf8'));
   // Re-read from the last turn (inclusive) so a turn that was still running last time gets its final answer.
-  const raws = extractTurns(steps, store.getCursor(sessionId));
+  const cursor = store.getCursor(sessionId);
+  const all = extractTurns(steps);
+  // Answers recorded before CodeRoof looked at written files get their list now.
+  for (const r of all) if (r.stepIndex < cursor) store.addWrote(`${sessionId}:${r.stepIndex}`, projectFiles(projectRoot, r.wrote));
+  const raws = all.filter(r => r.stepIndex >= cursor);
 
   for (const r of raws) {
     if (r.isCoderoofCommand) {
@@ -77,6 +92,7 @@ function ingestSession(sessionId: string, transcriptPath: string, store: LedgerS
     } else if (store.wasPausedAt(r.timestamp)) {
       result.skippedPaused++;
     } else {
+      const wrote = projectFiles(projectRoot, r.wrote);
       const turn: Turn = {
         id: `${sessionId}:${r.stepIndex}`,
         sessionId,
@@ -100,8 +116,10 @@ function ingestSession(sessionId: string, transcriptPath: string, store: LedgerS
         capturedAt: now,
         updatedAt: now,
         ...(r.codeKind ? { kind: r.codeKind, files: r.files } : {}),
+        ...(wrote.length ? { wrote } : {}),
       };
       const outcome = store.upsert(turn);
+      if (outcome === 'unchanged') store.addWrote(turn.id, wrote);
       if (outcome === 'added') {
         result.added++;
         result.addedIds.push(turn.id);
@@ -132,7 +150,7 @@ export function ingest(projectRoot: string, store: LedgerStore, opts: { catchUp?
 
   for (const [sessionId, transcriptPath] of toRead) {
     try {
-      ingestSession(sessionId, transcriptPath, store, result, now);
+      ingestSession(projectRoot, sessionId, transcriptPath, store, result, now);
     } catch (err) {
       result.errors.push(`${sessionId}: ${String(err)}`);
     }

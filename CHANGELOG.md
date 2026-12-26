@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.3.1
+- **Code answers** now also lists every answer for which the AI wrote or changed files of your project, with the file names. Before, only `/codereview`, `/codeunderstand`, `/codetest` and `/codereport` were listed.
+- Answers recorded earlier get their file list at the next start. Failed edits do not count. Files made by a terminal command are not seen.
+
+## 0.3.0
+- The Verifier can use **OpenRouter** too, alone or as a backup when Groq is used up. **Set AI Key for the Verifier…** asks which service.
+- With OpenRouter only providers are allowed that do not keep or train on your code. The free model GLM 5.3 is the default, so nothing is spent unless you choose a paid model.
+- The question before sending names every service that could get something.
+
+## 0.2.1
+- The dashboard has a **Verify** button for every answer and shows the result.
+- Long answers: up to 40 claims, and the AI reads them file by file.
+- Repaired: dates and header values were taken for packages, `process.env.PORT` for a file, and "reuses `x` from file" was misread. All four gave a wrong ❌ on a real answer.
+- The privacy text now says plainly what the Verifier sends.
+
 ## 0.2.0 — CodeRoof Verifier
 - **Verify Answer** (right-click an answer, or the command list): splits an AI answer into claims and checks each one in your project: ✅ Supported, ❌ Wrong or ❓ Cannot check, with the file and line as proof. Also as `node .coderoof/bin/coderoof.js verify`.
 - Works without AI and without internet. With your own Groq key (**Set AI Key for the Verifier…**) or a local AI it also reads what the code does. It asks once for each project before anything is sent, and each time before it runs your tests.

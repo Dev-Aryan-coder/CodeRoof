@@ -27,6 +27,8 @@ export interface DashboardTurn {
   tokens: number;
   kind: CodeKind | null;
   files: string[];
+  /** Project files the AI wrote or edited for this answer. */
+  wrote: string[];
   topic: string | null;
   /** Phase 6: this AGREED answer may replace an older agreed one on the same topic — the user confirms. */
   replaces: { id: string; prompt: string; date: string } | null;
@@ -39,6 +41,8 @@ export interface DashboardTurn {
   deletedFiles: string[];
   /** Phase 9: file that holds this answer's code (Code-as-Evidence), and whether it was taken out again. */
   evidence: { file: string; matched: number; total: number; removed: boolean } | null;
+  /** The last check of the Verifier, only the numbers. */
+  verified: { supported: number; wrong: number; unknown: number } | null;
   /** /codebase-understand answers: the files it summarised and the user's ✓/✗ for each (null = follows the answer). */
   fileSummaries: { path: string; verdict: 'AGREED' | 'DISAGREED' | null }[] | null;
 }
@@ -105,7 +109,7 @@ export function toDashboardTurn(t: Turn, byId: (id: string) => Turn | undefined 
   return {
     id: t.id,
     sessionId: t.sessionId,
-    chatter: isChatter(t),
+    chatter: isChatter(t) && !t.wrote?.length,
     suggestion: t.status === 'NEEDS_REVIEW' ? t.suggestion ?? null : null,
     status: t.status,
     source: t.source,
@@ -120,11 +124,13 @@ export function toDashboardTurn(t: Turn, byId: (id: string) => Turn | undefined 
     tokens: t.inputTokens + t.outputTokens,
     kind: t.kind ?? null,
     files: t.files ?? [],
+    wrote: t.wrote ?? [],
     topic: t.topic,
     replaces: old ? { id: old.id, prompt: preview(old.prompt, 140), date: old.timestamp } : null,
     replacedBy: newer ? { id: newer.id, prompt: preview(newer.prompt, 140) } : null,
     newerId: null,
     evidence: t.evidence ? { file: t.evidence.file, matched: t.evidence.matched, total: t.evidence.total, removed: !!t.evidence.removedAt } : null,
+    verified: t.verification ? { supported: t.verification.supported, wrong: t.verification.wrong, unknown: t.verification.unknown } : null,
     fileSummaries: t.kind === 'codebase-understand'
       ? parseSummaries(t.answer).map(x => ({ path: x.path, verdict: t.fileVerdicts?.[x.path] ?? null }))
       : null,
@@ -171,7 +177,7 @@ export function buildDashboardState(
     recording: opts.recording,
     counts: countByStatus(turns),
     total: turns.length,
-    codeCount: turns.filter(t => t.kind).length,
+    codeCount: turns.filter(t => t.kind || t.wrote?.length).length,
     chatterCount: dTurns.filter(t => t.chatter).length,
     suggestionCount: dTurns.filter(t => t.suggestion && !t.newerId).length,
     replaceCount: dTurns.filter(t => t.replaces).length,

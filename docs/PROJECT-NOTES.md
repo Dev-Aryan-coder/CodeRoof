@@ -30,7 +30,9 @@
 - **Open:** one measurement with the big model, when its daily limit is free again: `node --env-file=.env evals/run_evals.mjs --ai --save after --show`
 - Saved in git on the branch `verifier` (only on this computer). Not on GitHub yet.
 - **Waiting:** access to Future AGI. Registration (G1), questions to the organisers (G2).
-- **Next:** Phase 6, 3 to 5 real people. Needs the team.
+- **Phase 6 has started.** The project owner tried a real task and found 4 mistakes, repaired in 0.2.1. Pages and projects for testers: `Nexolve/user-tests`.
+- The real answer (34 claims) still has to be checked once with the big model. With the small one: 8 supported, 0 wrong, the rest open.
+- **Next:** 3 to 5 other people.
 
 ## Traps
 - The work happens in `Nexolve/coderoof-extension`. No website and no server are needed for the Verifier.
@@ -43,6 +45,7 @@
 - `@traceai/fi-core` supports `FITracer` + `piiRedaction`/`hideInputs`/`hideOutputs`; may need `external` in `esbuild.mjs` CJS bundle.
 - `rules.ts` marks "Okay, what about...?" and "Sure, why...?" as AGREED (confirmed by running it). Repair in Phase 4. It was found by reading code, not by an eval, so do not tell it differently.
 - Keys live in `.env` (ignored by git). Never paste a key into a chat: one was, and had to be replaced.
+- **OpenRouter** works as a second service (`OPENROUTER_API_KEY`, `CODEROOF_AI_PROVIDER=openrouter` puts it first). Default `z-ai/glm-5.3:free`: free, and one of the few free models with a provider that keeps nothing. Not tried with a real key yet, and not measured by the evals.
 - Free Groq plan: 100 requests a day for each model, about 3 for one answer. **On the day of the demo and the video, do not run evals before.** Have `--no-llm` ready.
 - 6 hardcoded `localhost` defaults live in `accountService.ts`, `classifierCommands.ts`, `classifierService.ts` — do not depend on dead cloud servers during live demo.
 

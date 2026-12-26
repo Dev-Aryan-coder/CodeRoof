@@ -60,7 +60,7 @@ export interface Hit { file: string; line: number; text: string }
 export type TestRun = { ran: false; why: string } | { ran: true; ok: boolean; command: string; summary: string; timedOut: boolean; /** The tests could not start (packages missing). Says nothing about the claim. */ notReady: boolean };
 
 /** Our keys are none of the project's business. */
-const withoutOurKeys = (env: NodeJS.ProcessEnv) => Object.fromEntries(Object.entries(env).filter(([k]) => !/^(?:GROQ_API_KEY|FI_API_KEY|FI_SECRET_KEY|CODEROOF_\w+)$/i.test(k)));
+const withoutOurKeys = (env: NodeJS.ProcessEnv) => Object.fromEntries(Object.entries(env).filter(([k]) => !/^(?:GROQ_API_KEY|OPENROUTER_API_KEY|FI_API_KEY|FI_SECRET_KEY|CODEROOF_\w+)$/i.test(k)));
 
 const reEsc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 

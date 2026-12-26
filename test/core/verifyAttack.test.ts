@@ -58,12 +58,12 @@ describe('a project that fools the person who says yes', () => {
   });
   it("the project's tests do not get our keys", async () => {
     const old = { ...process.env };
-    Object.assign(process.env, { GROQ_API_KEY: 'gsk_x', FI_API_KEY: 'a', FI_SECRET_KEY: 'b', CODEROOF_AI_KEY: 'c', MY_OWN: 'kept' });
+    Object.assign(process.env, { GROQ_API_KEY: 'gsk_x', FI_API_KEY: 'a', FI_SECRET_KEY: 'b', OPENROUTER_API_KEY: 'd', CODEROOF_AI_KEY: 'c', MY_OWN: 'kept' });
     try {
       const root = project({ 'package.json': JSON.stringify({ scripts: { test: 'node t.js' } }), 't.js': "require('fs').writeFileSync('env.json', JSON.stringify(process.env))" });
       await verifyAnswer(root, turn('All tests pass.'), { approveTests: async () => true });
       const env = JSON.parse(fs.readFileSync(path.join(root, 'env.json'), 'utf8'));
-      expect(env.MY_OWN).toBe('kept'); for (const k of ['GROQ_API_KEY', 'FI_API_KEY', 'FI_SECRET_KEY', 'CODEROOF_AI_KEY']) expect(env[k]).toBeUndefined();
+      expect(env.MY_OWN).toBe('kept'); for (const k of ['GROQ_API_KEY', 'FI_API_KEY', 'FI_SECRET_KEY', 'OPENROUTER_API_KEY', 'CODEROOF_AI_KEY']) expect(env[k]).toBeUndefined();
     } finally { process.env = old; }
   }, 20_000);
   it('git settings of the project cannot start a program', () => {

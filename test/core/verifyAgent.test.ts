@@ -6,9 +6,9 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { Backend, tracerFrom } from '../../src/core/telemetry';
 import { Turn } from '../../src/core/types';
 import { summarize, verifyAnswer } from '../../src/core/verify';
-import { AiSent, aiFromEnv, firstObject, isLocal } from '../../src/core/verify/ai';
+import { AiSent, GROQ, OPENROUTER, aiFromEnv, aiFromKeys, firstObject, isLocal } from '../../src/core/verify/ai';
 import { LIMITS, keywords } from '../../src/core/verify/agent';
-import { allowSend, logSent, maySend } from '../../src/core/verify/consent';
+import { allowSend, consentText, logSent, maySend } from '../../src/core/verify/consent';
 import { data } from '../../src/core/verify/prompt';
 import { ProjectTools, checkDecisions, testSummary } from '../../src/core/verify/tools';
 
@@ -173,12 +173,71 @@ describe('what the AI gets', () => {
     const run = await verifyAnswer(project(APP), turn(CLAIM), { ai: AI, fetchFn: (async (_u: string, i: RequestInit) => { const json = 'response_format' in JSON.parse(String(i.body)); modes.push(json); return json ? new Response('{}', { status: 400 }) : new Response(JSON.stringify({ choices: [{ message: { content: 'Here: {"more":[],"answers":[]}' } }] })); }) as unknown as typeof fetch });
     expect(run.stopped).toBeNull(); expect(modes).toEqual([true, false]);
   });
+  it.each([['another list name', { results: [{ id: 'C1', answer: 'true' }] }], ['a map', { C1: 'true' }], ['a real true', { answers: [{ id: '### C1', is: true }] }]])('reads the second answer also as %s', async (_n, reply) => {
+    const f = fake(k => (k === 'second' ? reply : answers({ id: 'C1', verdict: 'supported', file: 'src/app.js', line: 5, quote: 'return title.trim().length <= 200;' })));
+    expect((await verifyAnswer(project(APP), turn(CLAIM), { ai: AI, fetchFn: f.fetchFn })).results[0].verdict).toBe('supported');
+  });
+  it('a model that calls a tool in its own way gets what it wanted', async () => {
+    let n = 0;
+    const run = await verifyAnswer(project(APP), turn(CLAIM), { ai: AI, fetchFn: (async (_u: string, i: RequestInit) => {
+      const second = /You compare statements/.test(String(i.body));
+      if (++n === 1) return new Response(JSON.stringify({ error: { code: 'tool_use_failed', failed_generation: '{"name": "read_lines", "arguments": {"file":"src/app.js","from":1,"to":200}}' } }), { status: 400 });
+      return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(second ? YES(JSON.parse(String(i.body)).messages[1].content) : answers({ id: 'C1', verdict: 'supported', file: 'src/app.js', line: 5, quote: 'return title.trim().length <= 200;' })) } }] }));
+    }) as unknown as typeof fetch });
+    expect(run).toMatchObject({ toolCalls: 1, stopped: null }); expect(run.results[0].verdict).toBe('supported');
+  });
+  it('waits when the AI asks for a short break', async () => {
+    let n = 0;
+    const run = await verifyAnswer(project(APP), turn(CLAIM), { ai: AI, fetchFn: (async () => (++n <= 3 ? new Response('{}', { status: 429, headers: { 'retry-after': '1' } }) : new Response(JSON.stringify({ choices: [{ message: { content: '{"answers":[]}' } }] })))) as unknown as typeof fetch });
+    expect(run.stopped).toBeNull();
+  }, 15_000);
   it('normal traces hold no text, also with AI', async () => {
     const attrs: unknown[] = [], names: string[] = [], b: Backend = { start(name) { names.push(name); return { raw: 1, set: a => { attrs.push(a); }, end() {} }; }, finish: async () => {} };
     const f = fake((k, t) => (k === 'second' ? YES(t) : answers({ id: 'C1', verdict: 'supported', file: 'src/app.js', line: 5, quote: 'return title.trim().length <= 200;' })));
     await verifyAnswer(project(APP), turn(CLAIM), { ai: AI, fetchFn: f.fetchFn, tracer: tracerFrom(b, false) });
     expect(names).toEqual(['coderoof.verify', 'verify.claims', 'verify.check', 'verify.plan', 'verify.think', 'verify.gate', 'verify.second', 'verify.decision']);
     expect(JSON.stringify(attrs)).not.toMatch(/title|app\.js|trim/);
+  });
+});
+
+describe('OpenRouter', () => {
+  const good = answers({ id: 'C1', verdict: 'supported', file: 'src/app.js', line: 5, quote: 'return title.trim().length <= 200;' });
+  type Call = { url: string; body: Record<string, any>; key: string };
+  const go = async (cfg: ReturnType<typeof aiFromKeys>, reply: (c: Call) => Response | null) => {
+    const calls: Call[] = [], run = await verifyAnswer(project(APP), turn(CLAIM), { ai: cfg, maxMs: 20_000, fetchFn: (async (url: string, i: RequestInit) => {
+      const c = { url, body: JSON.parse(String(i.body)), key: (i.headers as Record<string, string>).Authorization }; calls.push(c);
+      return reply(c) ?? new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(/You compare/.test(c.body.messages[0].content) ? YES(c.body.messages[1].content) : good) } }] }));
+    }) as unknown as typeof fetch });
+    return { calls, run };
+  };
+  it('alone: free models, no provider that keeps the code, no name of the app', async () => {
+    const { calls, run } = await go(aiFromEnv({ OPENROUTER_API_KEY: 'sk-or-1' }), () => null);
+    expect(run.results[0].verdict).toBe('supported');
+    expect(calls.map(c => [c.url, c.body.model, c.key])).toEqual([[`${OPENROUTER.baseUrl}/chat/completions`, OPENROUTER.model, 'Bearer sk-or-1'], [`${OPENROUTER.baseUrl}/chat/completions`, OPENROUTER.model, 'Bearer sk-or-1']]);
+    for (const c of calls) { expect(c.body.provider).toEqual({ data_collection: 'deny' }); expect(c.body.model).toMatch(/:free$/); }
+  });
+  it('both keys: takes over when Groq is used up, and each key goes only to its own service', async () => {
+    const { calls, run } = await go(aiFromEnv({ GROQ_API_KEY: 'gsk_1', OPENROUTER_API_KEY: 'sk-or-1' }), c => (c.url.startsWith(GROQ.baseUrl) ? new Response('{}', { status: 429, headers: { 'retry-after': '900' } }) : null));
+    expect(run).toMatchObject({ stopped: null, model: OPENROUTER.model }); expect(run.results[0].verdict).toBe('supported');
+    for (const c of calls) expect(c.key).toBe(c.url.includes('groq') ? 'Bearer gsk_1' : 'Bearer sk-or-1');
+    expect(calls.find(c => c.url.includes('groq'))!.body.provider).toBeUndefined();
+  });
+  it.each([
+    ['an error inside of a good status', () => new Response(JSON.stringify({ error: { code: 502, message: 'down' } })), '502'],
+    ['an error inside of the first choice', () => new Response(JSON.stringify({ choices: [{ error: { code: 429 } }] }), { headers: { 'x-ratelimit-reset': String(Date.now() + 3_600_000) } }), 'limit'],
+    ['no credits', () => new Response('{}', { status: 402 }), 'no credits'],
+    ['no provider that respects privacy', () => new Response('{}', { status: 404 }), 'promises not to keep'],
+    ['wrong key', () => new Response('{}', { status: 401 }), 'not accepted by openrouter.ai'],
+  ])('%s: no verdict, and the reason is told', async (_n, reply, why) => {
+    const { run } = await go(aiFromKeys({ openrouter: 'x' }), reply as () => Response);
+    expect(run.stopped).toContain(why); expect(run.results[0].verdict).toBe('unknown');
+  }, 30_000);
+  it('the question names both services, and an old yes for one is not enough for two', () => {
+    const root = project({}), one = aiFromKeys({ groq: 'a' })!, two = aiFromKeys({ groq: 'a', openrouter: 'b' })!;
+    allowSend(root, one); expect(maySend(root, one)).toBe(true); expect(maySend(root, two)).toBe(false);
+    expect(consentText(two)).toMatch(/api\.groq\.com[\s\S]*openrouter\.ai/);
+    allowSend(root, two); expect(maySend(root, two)).toBe(true);
+    expect(aiFromKeys({ groq: 'a', openrouter: 'b' }, { first: 'openrouter' })).toMatchObject({ baseUrl: OPENROUTER.baseUrl, backup: { baseUrl: GROQ.baseUrl } });
   });
 });
 
@@ -189,7 +248,7 @@ describe('sending needs a yes for this project and this server', () => {
     expect(maySend(root, { baseUrl: 'https://other.example/v1', model: '' })).toBe(false);
     expect(maySend(project({ '.coderoof/verify.json': '{broken' }), groq)).toBe(false);
     expect(maySend(root, AI)).toBe(true);
-    expect(isLocal({ baseUrl: 'http://localhost.evil.example' })).toBe(false); expect(isLocal({ baseUrl: 'http://127.0.0.1.evil.example' })).toBe(false);
+    expect(isLocal({ baseUrl: 'http://localhost.evil.example', model: '' })).toBe(false); expect(isLocal({ baseUrl: 'http://127.0.0.1.evil.example', model: '' })).toBe(false);
     expect(aiFromEnv({ CODEROOF_AI_URL: 'http://other.example/v1' })).toBeNull(); expect(aiFromEnv({})).toBeNull();
   });
   it('the log lists what left the computer, and nothing else', () => {

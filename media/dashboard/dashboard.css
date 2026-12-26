@@ -374,6 +374,8 @@ input.pick { width: 14px; height: 14px; margin: 0; accent-color: var(--accent); 
 .ev-box span { flex: 1; min-width: 0; }
 .ev-box svg { width: 14px; height: 14px; flex: none; margin-top: 2px; color: var(--agreed); }
 .stale-box .act, .ev-box .act { flex: none; }
+.act.verify { border-color: color-mix(in srgb, var(--accent, #4f9cff) 60%, var(--border)); }
+.verified { flex-wrap: wrap; }
 .tag.ev-tag { border: 1px solid color-mix(in srgb, var(--agreed) 45%, var(--border)); color: var(--agreed); background: transparent; font-size: 11px; white-space: nowrap; display: inline-flex; gap: 4px; align-items: center; }
 .tag.ev-tag svg { width: 11px; height: 11px; }
 
@@ -389,3 +391,9 @@ input.pick { width: 14px; height: 14px; margin: 0; accent-color: var(--accent); 
 .file-row.no code { color: var(--disagreed, #e5484d); text-decoration: line-through; }
 .file-follow { font-size: 11px; opacity: .6; flex: none; }
 .file-row .act { flex: none; padding: 2px 6px; }
+
+/* Files the AI wrote for an answer */
+.wrote { margin: 4px 0 10px; font-size: 12px; color: var(--muted); }
+.wrote summary { cursor: pointer; }
+.wrote div { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 6px; }
+.wrote code { padding: 1px 7px; border-radius: 5px; background: var(--code-bg); color: var(--fg); font-size: 11px; overflow-wrap: anywhere; }

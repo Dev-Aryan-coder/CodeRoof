@@ -14,7 +14,7 @@ import { MAX_LINES, ProjectTools } from './tools';
 import { Claim, ClaimResult, Proof, Step, VerdictKind } from './types';
 
 /** Small enough for free plans: about 100 requests a day and 8000 tokens a minute for each model. */
-export const LIMITS = { toolCalls: 8, rounds: 3, claims: 16, seenChars: 11_000, answerChars: 5000, judgeChars: 11_000 };
+export const LIMITS = { toolCalls: 8, rounds: 3, batch: 10, batches: 3, claims: 50, seenChars: 13_000, answerChars: 5000, judgeChars: 11_000 };
 
 export type RunStep = <T>(name: string, kind: 'CHAIN' | 'TOOL' | 'GUARDRAIL' | 'LLM', fn: (content: (input?: string, output?: string) => void) => Promise<{ value: T; info: Step['info'] }>) => Promise<T>;
 
@@ -30,7 +30,8 @@ const flat = (s: string) => labelsOnly(s).replace(/[`'"‘’“”*_\s]+/g, ' '
 /** What stands in the request right now. A line that was pushed out for length counts as NOT read. */
 class Reading {
   private parts: { text: string; lines: string[] }[] = [];
-  constructor(private readonly tools: ProjectTools) {}
+  constructor(private readonly tools: ProjectTools, private readonly max: number = LIMITS.seenChars) {}
+  get full() { return this.size > this.max * .7; }
   get shown(): ReadonlySet<string> { return new Set(this.parts.flatMap(p => p.lines)); }
   get size() { return this.parts.reduce((n, p) => n + p.text.length + 2, 0); }
   read(file: string, from?: number, to?: number): boolean {
@@ -42,7 +43,7 @@ class Reading {
   note(text: string, lines: string[] = []): void {
     if (this.parts.some(p => p.text === text)) return;
     this.parts.push({ text, lines });
-    while (this.parts.length > 1 && this.size > LIMITS.seenChars) this.parts.shift();
+    while (this.parts.length > 1 && this.size > this.max) this.parts.shift();
   }
   hits(q: string): boolean {
     const h = this.tools.search(q);
@@ -64,20 +65,22 @@ export function keywords(text: string): string[] {
 /** The program looks first: small files completely, big ones around the words of the claim. Often this is already enough. */
 function firstLook(claims: Claim[], answer: string, tools: ProjectTools, reading: Reading): string[] {
   const looked: string[] = [];
+  const place = (c: Claim) => { const f = tools.findFile(c.file ?? c.hint ?? ''); return f.length === 1 ? f[0] : null; };
   const open = (file: string, words: string[]) => {
     if (looked.includes(file) || looked.length >= 5) return;
     const total = tools.codeLines(file)?.length;
     // Never push out what was read before: the best places come first.
-    if (!total || reading.size > LIMITS.seenChars * .6) return;
+    if (!total || reading.full) return;
     looked.push(file);
-    if (total <= MAX_LINES * 3) { for (let l = 1; l <= total; l += MAX_LINES) reading.read(file, l, l + MAX_LINES - 1); return; }
-    const at = [...new Set(words.flatMap(w => tools.search(w, { file, limit: 2 })).map(h => Math.floor(h.line / 30)))].slice(0, 2);
+    if (total <= MAX_LINES * 4 && new Set(claims.map(place)).size <= 2 || total <= MAX_LINES * 2) { for (let l = 1; l <= total; l += MAX_LINES) reading.read(file, l, l + MAX_LINES - 1); return; }
+    const at = [...new Set(words.flatMap(w => tools.search(w, { file, limit: 2 })).map(h => Math.floor(h.line / 30)))].slice(0, 3);
     for (const block of at.length ? at : [0]) reading.read(file, block * 30 - 4, block * 30 + 35);
   };
   // Files that the answer names come first, also when no rule found a claim about them.
   const named = [...answer.matchAll(/[\w@./-]+\.[a-z]{1,5}\b/gi)].map(m => tools.findFile(m[0].replace(/^.*?((?:[\w@.-]+\/)*[\w@.-]+)$/, '$1'))).filter(f => f.length === 1).map(f => f[0]);
-  for (const c of claims) if (c.file) { const f = tools.findFile(c.file); if (f.length === 1) open(f[0], keywords(c.text)); }
-  for (const c of claims) if (!c.file) for (const w of keywords(c.text).slice(0, 4)) { const h = tools.search(w, { limit: 3 })[0]; if (h) { open(h.file, keywords(c.text)); break; } }
+  // All words of the claims about one file together, so that the right parts of a long file are read.
+  for (const c of claims) { const f = place(c); if (f) open(f, claims.filter(x => place(x) === f).flatMap(x => (x.name ? [x.name.split('.').pop()!] : []).concat(keywords(x.text).slice(0, 2)))); }
+  for (const c of claims) if (!place(c)) for (const w of keywords(c.text).slice(0, 4)) { const h = tools.search(w, { limit: 3 })[0]; if (h) { open(h.file, keywords(c.text)); break; } }
   for (const f of named) if (/\.(?:[cm]?[jt]sx?|py|java|kt|go|cs|rb|php|rs|vue|svelte|sql|html?|s?css|json)$/.test(f)) open(f, keywords(answer));
   return looked;
 }
@@ -109,63 +112,82 @@ const forAi = (r: ClaimResult, tools: ProjectTools) => r.verdict === 'unknown' &
 
 export async function runAgent(input: AgentInput): Promise<AgentOutput> {
   const { tools, ai, step } = input;
-  const results = [...input.results], answers = new Map<string, Record<string, unknown>>(), reading = new Reading(tools);
+  const results = [...input.results], asked = new Set<string>();
   // Links hold the full path on this computer (with the user's name). Only the label is sent.
   const text = redactSecrets(labelsOnly(stripCodeBlocks(input.answer))).slice(0, LIMITS.answerChars), whole = flat(text);
   let toolCalls = 0, stopped: string | null = null;
-  const open = () => results.filter(r => forAi(r, tools)).map(r => r.claim);
+  const put = (r: ClaimResult) => { results[results.findIndex(x => x.claim.id === r.claim.id)] = r; };
+  // Claims about the same file together, so that the AI can read this file completely. The file with the most claims first.
+  const next = () => {
+    const todo = results.filter(r => forAi(r, tools) && !asked.has(r.claim.id)).map(r => r.claim), size = new Map<string, number>(), key = (c: Claim) => c.file ?? c.hint ?? '';
+    for (const c of todo) size.set(key(c), (size.get(key(c)) ?? 0) + 1);
+    const order = [...size.keys()].filter(Boolean).sort((a, b) => size.get(b)! - size.get(a)!);
+    const first = order.slice(0, 2), rest = !order.length || todo.filter(c => first.includes(key(c))).length < LIMITS.batch / 2;
+    return [...first.flatMap(f => todo.filter(c => key(c) === f)), ...(rest ? todo.filter(c => !first.includes(key(c))) : [])].slice(0, LIMITS.batch);
+  };
 
-  try {
-    await step('verify.plan', 'CHAIN', async () => { const looked = firstLook(open(), text, tools, reading); return { value: null, info: { claims: open().length, files: looked.length } }; });
-    for (let round = 1; round <= LIMITS.rounds; round++) {
-      const todo = open().filter(c => !answers.has(c.id)), last = round === LIMITS.rounds || toolCalls >= LIMITS.toolCalls;
-      if (round > 1 && !todo.length) break;
-      const o = await step('verify.think', 'LLM', async content => {
-        const q = checkPrompt({ answer: round === 1 ? text : null, claims: todo.map(c => ({ id: c.id, text: labelsOnly(c.text).slice(0, 300), file: c.file })), files: tools.list().files.slice(0, 60), seen: reading.text(), last });
-        const value = await ai.ask('check claims', CHECK_SYSTEM, q);
-        content(q, JSON.stringify(value));
-        return { value, info: { round, more: round === 1 ? list(value.more).length : 0, answers: list(value.answers).length, tools: last ? 0 : list(value.tools).length } };
-      });
+  for (let b = 1; b <= LIMITS.batches && !stopped; b++) {
+    const claims = next();
+    // The AI looks for more claims only when our rules found few. Long answers have enough.
+    const search = b === 1 && results.length < LIMITS.batch;
+    if (!claims.length && !search) break;
+    for (const c of claims) asked.add(c.id);
+    const batch = [...claims], answers = new Map<string, Record<string, unknown>>(), reading = new Reading(tools, LIMITS.seenChars - (search ? Math.min(text.length, 5000) : 0));
+    try {
+      await step('verify.plan', 'CHAIN', async () => { const looked = firstLook(batch, search ? text : '', tools, reading); return { value: null, info: { claims: batch.length, files: looked.length } }; });
+      for (let round = 1; round <= LIMITS.rounds; round++) {
+        const todo = batch.filter(c => !answers.has(c.id)), find = search && round === 1, last = round === LIMITS.rounds || toolCalls >= LIMITS.toolCalls;
+        if (!todo.length && !find) break;
+        const o = await step('verify.think', 'LLM', async content => {
+          const q = checkPrompt({ answer: find ? text : null, claims: todo.map(c => ({ id: c.id, text: labelsOnly(c.text).slice(0, 300), file: c.file ?? c.hint })), files: tools.list().files.slice(0, 60), seen: reading.text(), last });
+          const value = await ai.ask('check claims', CHECK_SYSTEM, q, { maxTokens: 2400 });
+          content(q, JSON.stringify(value));
+          return { value, info: { batch: b, round, more: find ? list(value.more).length : 0, answers: list(value.answers).length, tools: last ? 0 : list(value.tools).length } };
+        });
 
-      const ids = new Map<string, string>(); // N1 of the AI → C9 of ours
-      if (round === 1) for (const x of list(o.more).slice(0, 8)) {
-        const claim = takeClaim(x, whole, results, tools);
-        if (!claim) continue;
-        ids.set(str(x.id), claim.id);
-        results.push(checkClaim(claim, tools)); // our own check first: where it can decide, the AI has no say
+        const ids = new Map<string, string>(); // N1 of the AI → C9 of ours
+        if (find) for (const x of list(o.more).slice(0, 8)) {
+          const claim = takeClaim(x, whole, results, tools);
+          if (!claim) continue;
+          const own = checkClaim(claim, tools); // our own check first: where it can decide, the AI has no say
+          ids.set(str(x.id), claim.id); results.push(own); asked.add(claim.id);
+          if (forAi(own, tools)) batch.push(claim);
+        }
+        for (const a of list(o.answers)) { const id = ids.get(str(a.id)) ?? str(a.id); if (!answers.has(id) || answers.get(id)!.verdict === 'unknown') answers.set(id, a); }
+
+        const wanted = last ? [] : list(o.tools).slice(0, Math.min(4, LIMITS.toolCalls - toolCalls));
+        if (!wanted.length) break;
+        // It wants to read on: what it did not know may be open again.
+        for (const [id, a] of answers) if (a.verdict === 'unknown') answers.delete(id);
+        for (const w of wanted) await step('verify.tool', 'TOOL', async () => {
+          toolCalls++;
+          const used = useTool(w, tools, reading);
+          if (!used) reading.note('### That was no known tool.');
+          return { value: null, info: { tool: used?.tool ?? 'unknown', found: used?.found ?? false } };
+        });
       }
-      for (const a of list(o.answers)) { const id = ids.get(str(a.id)) ?? str(a.id); if (!answers.has(id) || answers.get(id)!.verdict === 'unknown') answers.set(id, a); }
-
-      const wanted = last ? [] : list(o.tools).slice(0, Math.min(4, LIMITS.toolCalls - toolCalls));
-      if (!wanted.length) break;
-      // It wants to read on: what it did not know may be open again.
-      for (const [id, a] of answers) if (a.verdict === 'unknown') answers.delete(id);
-      for (const w of wanted) await step('verify.tool', 'TOOL', async () => {
-        toolCalls++;
-        const used = useTool(w, tools, reading);
-        if (!used) reading.note('### That was no known tool.');
-        return { value: null, info: { tool: used?.tool ?? 'unknown', found: used?.found ?? false } };
-      });
+    } catch (e) {
+      if (!(e instanceof AiError)) throw e;
+      stopped = e.message;
     }
-  } catch (e) {
-    if (!(e instanceof AiError)) throw e;
-    stopped = e.message;
+    // What was answered before a stop still goes through the gate.
+    try { await decide(batch, answers, reading, input, put); } catch (e) {
+      if (!(e instanceof AiError)) throw e;
+      stopped ??= e.message;
+    }
   }
-  // What was answered before a stop still goes through the gate.
-  try { await decide(open(), answers, reading, input, r => { results[results.findIndex(x => x.claim.id === r.claim.id)] = r; }); } catch (e) {
-    if (!(e instanceof AiError)) throw e;
-    stopped ??= e.message;
-  }
+  if (!stopped) for (const c of results.filter(r => forAi(r, tools) && !asked.has(r.claim.id))) put({ ...c, reason: `${c.reason} (The answer is long. The AI did not look at this one.)` });
   return { results, toolCalls, stopped };
 }
 
 interface Waiting { claim: Claim; verdict: 'supported' | 'wrong'; why: string; proof: Proof }
 
-/** The code around all places, each line only once. Null when it is too much for one request. */
-function codeFor(waiting: Waiting[], tools: ProjectTools): string {
+/** The code for the second reader, each line only once: all that the first one saw of these files, or (when that is too long) the parts around the places. */
+function codeFor(waiting: Waiting[], tools: ProjectTools, shown?: ReadonlySet<string>): string {
   const want = new Map<string, Set<number>>();
   for (const w of waiting) {
     const lines = tools.codeLines(w.proof.file!)!, set = want.get(w.proof.file!) ?? new Set<number>(), at = w.proof.line;
+    if (shown) lines.forEach((l, i) => { if (l.trim() && shown.has(`${w.proof.file}:${i + 1}`)) set.add(i); });
     for (let i = at ? Math.max(0, at - 16) : 0; i < Math.min(lines.length, at ? at + 15 : 240); i++) if (lines[i].trim()) set.add(i);
     want.set(w.proof.file!, set);
   }
@@ -183,7 +205,7 @@ async function decide(claims: Claim[], answers: ReadonlyMap<string, Record<strin
       if (!o) continue;
       const why = redactSecrets(str(o.why, 160)).replace(/\s+/g, ' '), verdict = String(o.verdict ?? '') as VerdictKind;
       if (verdict !== 'supported' && verdict !== 'wrong') { put(aiResult(claim, 'unknown', `The AI read the code and could not decide${why ? `: ${why}` : '.'}`)); continue; }
-      const a: AiAnswer = { verdict, file: str(o.file) || claim.file, line: num(o.line), quote: str(o.quote, 400), absent: verdict === 'wrong' && o.absent === true };
+      const a: AiAnswer = { verdict, file: str(o.file) || claim.file || claim.hint, line: num(o.line), quote: str(o.quote, 400), absent: verdict === 'wrong' && o.absent === true };
       const place = confirmPlace(a, tools, reading.shown);
       if ('why' in place) { refused++; put(aiResult(claim, 'unknown', `Not accepted: ${place.why}`)); } else waiting.push({ claim, verdict, why, proof: place.proof });
     }
@@ -192,6 +214,7 @@ async function decide(claims: Claim[], answers: ReadonlyMap<string, Record<strin
 
   // Usually one request for all. Only when the code is too long, more.
   const groups: Waiting[][] = [];
+  const code = (g: Waiting[]) => { const all = codeFor(g, tools, reading.shown); return all.length <= LIMITS.judgeChars ? all : codeFor(g, tools).slice(0, LIMITS.judgeChars); };
   for (const w of waiting) { const g = groups[groups.length - 1]; if (g && codeFor([...g, w], tools).length <= LIMITS.judgeChars) g.push(w); else groups.push([w]); }
   const agreed = new Set<string>();
   try {
@@ -199,8 +222,10 @@ async function decide(claims: Claim[], answers: ReadonlyMap<string, Record<strin
       let ask = g;
       // A claim that it says nothing about was forgotten, not refused. It is asked once more.
       for (let round = 1; ask.length && round <= 2; round++) await step('verify.second', 'LLM', async () => {
-        const o = await ai.ask('second reader', JUDGE_SYSTEM, judgePrompt(ask.map(w => ({ id: w.claim.id, claim: labelsOnly(w.claim.text).slice(0, 300) + (w.claim.file ? `   (file: ${w.claim.file})` : ''), place: w.proof.line ? `${w.proof.file}:${w.proof.line}` : null })), codeFor(ask, tools).slice(0, LIMITS.judgeChars)), { maxTokens: 2000, second: true });
-        const said = new Map(list(o.answers).map(a => [(/C\d+/.exec(String(a.id)) ?? [''])[0], String(a.is).toLowerCase()]).filter(([, is]) => ['true', 'false', 'unclear'].includes(is)) as [string, string][]);
+        const o = await ai.ask('second reader', JUDGE_SYSTEM, judgePrompt(ask.map(w => ({ id: w.claim.id, claim: labelsOnly(w.claim.text).slice(0, 300) + (w.claim.file ? `   (file: ${w.claim.file})` : ''), place: w.proof.line ? `${w.proof.file}:${w.proof.line}` : null })), code(ask)), { maxTokens: 2000, second: true });
+        // Usually {"answers":[{"id","is"}]}, but models also write {"C1":"true"} or use another name for the list.
+        const pairs = [...Object.values(o).flatMap(v => list(v).map(a => [a.id ?? a.statement, a.is ?? a.answer ?? a.verdict])), ...Object.entries(o)];
+        const said = new Map(pairs.map(([id, is]) => [(/C\d+/.exec(String(id)) ?? [''])[0], String(is).toLowerCase()] as const).filter(([id, is]) => id && ['true', 'false', 'unclear'].includes(is)));
         const yes = ask.filter(w => said.get(w.claim.id) === (w.verdict === 'supported' ? 'true' : 'false'));
         for (const w of yes) agreed.add(w.claim.id);
         const silent = ask.filter(w => !said.has(w.claim.id)), asked = ask.length;

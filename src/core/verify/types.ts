@@ -9,6 +9,8 @@ export interface Claim {
   text: string;
   kind: ClaimKind;
   file?: string;
+  /** The file that this part of the answer is about (from a line such as "auth.js (new)"). Only a hint where to look, never proof. */
+  hint?: string;
   /** Symbol, package or route path. */
   name?: string;
   /** HTTP method of a route. */

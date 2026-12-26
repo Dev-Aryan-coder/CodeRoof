@@ -306,8 +306,8 @@ describe('privacy: default settings make no network calls', () => {
         if (!/^https?:\/\/(localhost|127\.0\.0\.1)[:/]/.test(m[0])) outside.push(`${path.basename(f)}: ${m[0]}`);
       }
     }
-    // The only one: the Verifier's AI. It needs the user's own key AND a yes for this project (see verifyAgent.test.ts).
-    expect(outside.filter(o => o !== 'ai.ts: https://api.groq.com/openai/v1')).toEqual([]);
+    // The only ones: the Verifier's AI services. They need the user's own key AND a yes for this project (see verifyAgent.test.ts).
+    expect(outside.filter(o => !['ai.ts: https://api.groq.com/openai/v1', 'ai.ts: https://openrouter.ai/api/v1'].includes(o))).toEqual([]);
     const props = pkg.contributes.configuration.properties;
     for (const [k, v] of Object.entries(props) as [string, { default?: unknown }][]) {
       if (typeof v.default === 'string' && /^https?:/.test(v.default)) expect(v.default, k).toMatch(/^https?:\/\/(localhost|127\.0\.0\.1)[:/]/);

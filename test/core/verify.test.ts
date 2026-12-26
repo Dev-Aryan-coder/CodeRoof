@@ -70,7 +70,7 @@ describe('claims', () => {
   });
   it('stays fast and bounded on a huge or hostile answer', () => {
     const t = Date.now();
-    expect(extractClaims('I added `a` and '.repeat(20_000)).length).toBeLessThanOrEqual(12);
+    expect(extractClaims('I added `a` and '.repeat(20_000)).length).toBeLessThanOrEqual(40);
     extractClaims('`'.repeat(50_000)); extractClaims('/'.repeat(50_000)); extractClaims('[a](file:'.repeat(8000)); extractClaims('[a](file:' + '('.repeat(50_000)); extractClaims('a.b/'.repeat(12_000));
     expect(Date.now() - t).toBeLessThan(3000);
   });
@@ -123,6 +123,22 @@ describe('gate: a verdict needs proof', () => {
     const l = withoutComments('a // x\n"// no" + `/* no */` /* yes\nyes */ b', '.js');
     expect(l.map(x => x.trimEnd())).toEqual(['a', '"// no" + `/* no */`', '       b']);
     expect(withoutComments('x = "#no" # yes\n"""doc"""\ny', '.py').map(x => x.trim())).toEqual(['x = "#no"', '', 'y']);
+  });
+});
+
+describe('true sentences of a real Antigravity answer never get ❌', () => {
+  const files = { 'package.json': '{"dependencies":{}}', 'src/validation.js': 'function isValidCalendarDate(d) {}\nfunction validateTodoInput(b) { return isValidTitle(b); }\n', 'src/utils/format.js': 'function isValidTitle(t) {}\n', 'src/app.js': 'function createApp() {}\nconst p = process.env.PORT || 3000;\n' };
+  it.each([
+    '`isValidCalendarDate()` validates `YYYY-MM-DD` dates including leap years (rejects dates like `2025-02-29` or `2026-13-01`).',
+    '`validateTodoInput()` reuses `isValidTitle` from `src/utils/format.js` (1–200 chars) and `done` boolean.',
+    'Exports `{ createApp, createServer }` (so tests can bind port `0`) and listens on `process.env.PORT || 3000` when run directly.',
+    'It uses Node.js built-in modules (`node:http`, `node:test`), so nothing has to be installed.',
+    'It sends errors with `res.json` and uses the value `no-referrer` for the header.', 'Added a dark mode that is saved as `todo-theme` in `localStorage`.',
+    'Trimmed the title with the helper from `format.js`.',
+  ])('%s', text => { for (const v of verdicts(project(files), text)) expect(v).not.toMatch(/=wrong$/); });
+  it('a file name as a title gives the place for what follows', () => {
+    const c = extractClaims('1. **[validation.js](file:///C:/p/src/validation.js)** *(new)*\n\n- `isValidCalendarDate()` validates dates.\n\n2. **[app.js](file:///C:/p/src/app.js)** *(updated)*\n\n- `createApp()` now starts the server.', { root: 'C:/p' });
+    expect(c.map(x => [x.kind, x.file ?? '', x.hint ?? '', x.name ?? ''])).toEqual([['file', 'src/validation.js', '', ''], ['symbol', '', 'src/validation.js', 'isValidCalendarDate'], ['symbol', '', 'src/app.js', 'createApp']]);
   });
 });
 

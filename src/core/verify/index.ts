@@ -82,7 +82,7 @@ export async function verifyAnswer(root: string, turn: Turn, opts: VerifyOptions
 
     let model: string | null = null, aiRequests = 0, toolCalls = 0, stopped: string | null = null;
     if (opts.ai) {
-      const ai = new AiClient(opts.ai, Date.now() + (opts.maxMs ?? (isLocal(opts.ai) ? 600_000 : 90_000)), opts.onSend, opts.fetchFn);
+      const ai = new AiClient(opts.ai, Date.now() + (opts.maxMs ?? (isLocal(opts.ai) ? 600_000 : 150_000)), opts.onSend, opts.fetchFn);
       const out = await runAgent({ answer: turn.answer, results, tools, ai, step });
       ({ results, toolCalls, stopped } = out);
       aiRequests = ai.requests; model = [...ai.used].join(' + ') || ai.model || null;

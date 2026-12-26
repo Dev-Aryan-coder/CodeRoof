@@ -39,6 +39,8 @@ export interface Turn {
   kind?: CodeKind | null;
   /** Files the code command was about (from the command or the answer's "**Files:**" line). */
   files?: string[];
+  /** Project files the AI wrote or edited while it answered (from its own tool calls in the transcript). */
+  wrote?: string[];
   /** NEEDS_REVIEW only: which way the AI leaned (not sure enough to decide). The user can accept it in one click. */
   suggestion?: 'AGREED' | 'DISAGREED' | null;
   /** The user set (or cleared) the topic by hand — the AI and the guesser never change it again. */

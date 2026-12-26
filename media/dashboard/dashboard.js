@@ -136,10 +136,12 @@
   function countFor(/** @type {string} */ view) {
     const ts = counted();
     if (view === 'ALL') return ts.length;
-    if (view === 'CODE') return ts.filter((/** @type {any} */ t) => t.kind).length;
+    if (view === 'CODE') return ts.filter(isCode).length;
     if (view === 'NEEDS_REVIEW') return ts.filter(needsYou).length;
     return ts.filter((/** @type {any} */ t) => t.status === view).length;
   }
+  /** "Code answers": CodeRoof's code commands + every answer for which the AI wrote or edited project files. */
+  const isCode = (/** @type {any} */ t) => !!t.kind || !!t.wrote?.length;
   /** "To decide": answers the labeller wasn't sure about + agreed answers that may replace an older decision. */
   // Older copies of a re-asked code answer never need a decision (the newest one counts).
   const needsYou = (/** @type {any} */ t) => (t.status === 'NEEDS_REVIEW' && !t.newerId) || !!t.replaces;
@@ -154,9 +156,9 @@
   function visibleTurns() {
     const q = ui.query.trim().toLowerCase();
     return counted().filter((/** @type {any} */ t) => {
-      if (ui.view === 'NEEDS_REVIEW' ? !needsYou(t) : ui.view === 'CODE' ? !t.kind : ui.view !== 'ALL' && t.status !== ui.view) return false;
+      if (ui.view === 'NEEDS_REVIEW' ? !needsYou(t) : ui.view === 'CODE' ? !isCode(t) : ui.view !== 'ALL' && t.status !== ui.view) return false;
       if (!q) return true;
-      return (t.prompt + '\n' + t.answer + '\n' + (t.note || '') + '\n' + (t.files || []).join(' ') + '\n' + (t.topic || '') + '\n' + (state.chats[t.sessionId] || '')).toLowerCase().includes(q);
+      return (t.prompt + '\n' + t.answer + '\n' + (t.note || '') + '\n' + (t.files || []).join(' ') + '\n' + (t.wrote || []).join(' ') + '\n' + (t.topic || '') + '\n' + (state.chats[t.sessionId] || '')).toLowerCase().includes(q);
     });
   }
   /** Groups by day + chat, newest first. */
@@ -204,7 +206,7 @@
       ${item('DISAGREED', ICON.x, 'Disagreed', 'Rejected or corrected')}
       ${item('OPEN', ICON.circle, 'Open', 'No decision — not in the report')}
       ${countFor('SUPERSEDED') ? item('SUPERSEDED', ICON.history, 'Replaced', 'Earlier decisions replaced by newer ones') : ''}
-      ${item('CODE', ICON.code, 'Code answers', '/codeunderstand, /codereview, /codetest, /codereport')}
+      ${item('CODE', ICON.code, 'Code answers', 'Answers where the AI wrote or changed files, and /codeunderstand, /codereview, /codetest, /codereport')}
       <label class="nav-toggle" title="Short 'hi' / 'thanks' exchanges">
         <input type="checkbox" id="smalltalk" ${ui.smallTalk ? 'checked' : ''}> Show small talk <span class="nc">${state.chatterCount}</span></label>
       <div class="nav-sec">Export · 0 AI tokens</div>
@@ -249,6 +251,22 @@
       ${t.reason && t.source !== 'manual' ? `<span title="Why">“${esc(t.reason)}”</span>` : ''}${t.model ? `<span>${esc(t.model)}</span>` : ''}</div>`;
   }
 
+  /** What the Verifier found. A click opens the details. */
+  function verifiedBox(/** @type {any} */ t) {
+    const v = t.verified;
+    if (!v) return '';
+    const none = !v.wrong && !v.supported && !v.unknown;
+    return `<div class="${v.wrong ? 'stale-box' : 'ev-box'} verified"><span><b>Verified:</b> ${none ? 'nothing to check in this answer' : `❌ ${v.wrong} wrong · ✅ ${v.supported} supported · ❓ ${v.unknown} cannot check`}</span>${none ? '' : '<button class="act link" data-action="view">See the proof</button>'}</div>`;
+  }
+
+  /** The files the AI wrote or edited for this answer. */
+  function wroteBox(/** @type {any} */ t) {
+    const w = t.wrote || [];
+    if (!w.length) return '';
+    const list = w.map((/** @type {string} */ f) => `<code>${esc(f)}</code>`).join(' ');
+    return `<details class="wrote" ${w.length <= 12 ? 'open' : ''}><summary>The AI wrote or changed ${w.length} file${w.length === 1 ? '' : 's'}</summary><div>${list}</div></details>`;
+  }
+
   function suggestionChip(/** @type {any} */ t) {
     if (!t.suggestion || t.newerId) return '';
     const s = STATUS[t.suggestion];
@@ -287,7 +305,7 @@
             <button class="act agree ${f.verdict === 'AGREED' ? 'on' : ''}" data-action="file-verdict" data-file="${esc(f.path)}" data-verdict="AGREED" title="Agree with this file's summary">${ICON.check}</button>
             <button class="act reject ${f.verdict === 'DISAGREED' ? 'on' : ''}" data-action="file-verdict" data-file="${esc(f.path)}" data-verdict="DISAGREED" title="Disagree with this file's summary">${ICON.x}</button></div>`;
         }).join('')}</div>`;
-    return `${replaceBox}${replacedBy}${olderBox}${staleBox}${evBox}${metaLine(t)}
+    return `${replaceBox}${replacedBy}${olderBox}${staleBox}${evBox}${verifiedBox(t)}${wroteBox(t)}${metaLine(t)}
       <div class="answer ${clampLong && long && !expanded ? 'clamped' : ''}">${markdown(t.answer)}${t.answerTruncated ? '<p class="trunc">Very long answer — open it in the editor to see all of it.</p>' : ''}</div>
       ${fileBox}
       ${t.note && !editing ? `<div class="note"><b>Your note:</b> ${esc(t.note)}</div>` : ''}
@@ -297,6 +315,7 @@
         <button class="act agree ${t.status === 'AGREED' ? 'on' : ''}" data-action="status" data-status="AGREED" title="Agree (Ctrl+Alt+A)">${ICON.check} Agree</button>
         <button class="act reject ${t.status === 'DISAGREED' ? 'on' : ''}" data-action="status" data-status="DISAGREED" title="Disagree (Ctrl+Alt+R)">${ICON.x} Disagree</button>
         <button class="act open ${t.status === 'OPEN' ? 'on' : ''}" data-action="status" data-status="OPEN" title="Keep open (Ctrl+Alt+O)">${ICON.circle} Open</button>
+        <button class="act verify" data-action="verify" title="Are the claims of this answer true in your project?">${ICON.search || ICON.spark} ${t.verified ? 'Verify again' : 'Verify'}</button>
         ${suggestionChip(t)}
         <span class="foot-spacer"></span>
         ${clampLong && long ? `<button class="act link" data-action="toggle">${expanded ? 'Show less' : 'Show full answer'}</button>` : ''}
@@ -316,6 +335,7 @@
         ${checkbox(t)}
         <span class="status">${s.sym} ${s.label}</span>
         ${t.kind ? `<span class="tag code">${esc(KIND[t.kind] || t.kind)}</span>` : ''}
+        ${t.wrote?.length ? `<span class="tag code" title="${esc(t.wrote.join(', '))}">${t.wrote.length} file${t.wrote.length === 1 ? '' : 's'}</span>` : ''}
         <span class="row-prompt">${esc(t.prompt) || '<i>(empty message)</i>'}</span>
         ${t.note ? `<span class="has-note" title="${esc(t.note)}">${ICON.note}</span>` : ''}
         ${open ? '' : suggestionChip(t)}
@@ -352,7 +372,7 @@
         ${o ? `${o} answer${o === 1 ? ' is' : 's are'} Open (no reaction yet) — that's fine, Open answers simply stay out of your report.` : ''}<br><br>
         <button class="btn" data-view="ALL">See all answers</button> <button class="btn primary" data-cmd="exportReport">${ICON.pdf} Export report</button></div>`;
     }
-    return `<div class="empty"><h2>Nothing here</h2>${ui.query.trim() ? 'No answer matches your search.' : 'No answers in this view yet.'}</div>`;
+    return `<div class="empty"><h2>Nothing here</h2>${ui.query.trim() ? 'No answer matches your search.' : ui.view === 'CODE' ? 'Answers appear here when the AI writes or changes files, or when you use /codereview, /codeunderstand or /codetest.' : 'No answers in this view yet.'}</div>`;
   }
 
   function renderList() {
@@ -421,8 +441,8 @@
 
     const sent = state.sentToday;
     $('#privacy').innerHTML = `<h3>Privacy</h3>
-      <div class="kv"><span class="k">Data sent today</span><span class="v">${sent.length ? `${sent.length} request${sent.length === 1 ? '' : 's'} to CodeRoof AI` : '<b style="color:var(--agreed)">nothing</b>'}</span></div>
-      <p class="muted" style="margin:6px 0 0">Code blocks and secrets are removed before anything is sent. Rules and local AI never leave this PC.</p>
+      <div class="kv"><span class="k">Data sent today</span><span class="v">${sent.length ? `${sent.length} request${sent.length === 1 ? '' : 's'}` : '<b style="color:var(--agreed)">nothing</b>'}</span></div>
+      <p class="muted" style="margin:6px 0 0">Labels: code blocks and secrets are removed before anything is sent. Verifier with AI: sends the answer and small pieces of your code, only after you allowed it for this project. Secrets are masked. Rules and local AI never leave this PC.</p>
       ${sent.length ? `<ul class="sent">${sent.slice(0, 30).map((/** @type {any} */ e) => `<li><b>${esc(new Date(e.ts).toLocaleTimeString())}</b> ${esc(e.preview)}</li>`).join('')}</ul>` : ''}
       <div class="btns"><button class="btn small" data-cmd="toggleRecording">${state.recording ? 'Pause recording' : 'Resume recording'}</button></div>`;
 
@@ -510,6 +530,7 @@
         break;
       }
       case 'toggle': ui.expanded.has(id) ? ui.expanded.delete(id) : ui.expanded.add(id); renderList(); break;
+      case 'verify': send({ type: 'verify', id }); break;
       case 'view': send({ type: 'view', id }); break;
       case 'open-evidence': send({ type: 'openEvidence', id }); break;
       case 'file-verdict': {

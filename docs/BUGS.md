@@ -2,6 +2,15 @@
 
 Newest first. Each entry says how the mistake was really found.
 
+## 2026-12-26 Four wrong ❌ on a real, correct answer
+- **Seen:** Antigravity built a whole todo app correctly. CodeRoof called 4 of 12 claims wrong, and looked at only 12 of more than 30.
+- **Cause:** our examples were too small. `2025-02-29` looked like a package, `process.env.PORT` like a file, "reuses `x` from file" like "x was added to file".
+- **Repair:** packages only when the sentence talks about packages. A name that is not in a file is wrong only when the sentence says that it was added there. Up to 40 claims, read file by file.
+- **Test:** "true sentences of a real Antigravity answer never get ❌"
+- **Found by:** **trying it in real life**, by the project owner. No eval had shown it.
+- **Lesson:** a wrong ❌ destroys trust as fast as a wrong ✅. Every real answer teaches more than ten invented ones.
+- **Kind:** wrong assumption
+
 ## 2026-12-26 Nineteen holes found by attacking ourselves
 - **Seen:** see the result of Phase 5 in PLAN. Worst: a project could read our AI key from its tests, and could start a program through its git settings.
 - **Cause:** we trusted the project, because it is usually the user's own. A downloaded one is not.
@@ -60,3 +69,11 @@ Newest first. Each entry says how the mistake was really found.
 - **Test:** gate: "`start()` now checks the password"
 - **Found by:** trying it on CodeRoof itself
 - **Kind:** wrong assumption
+
+## 2026-12-27 A whole new app was not a "code answer"
+- **Seen:** Antigravity built a todo app with 10 files, but "Code answers" showed 0.
+- **Cause:** the view only knew the four code commands.
+- **Repair:** the files the AI wrote are read from its own tool calls (`writtenFiles` in `transcript.ts`), and such answers are listed. No guessing from the text.
+- **Test:** `test/core/wrote.test.ts`
+- **Found by:** a real test by the user
+- **Kind:** missing case

@@ -32,6 +32,8 @@ export interface RawTurn {
   codeKind: CodeKind | null;
   /** Files the code command was about. */
   files: string[];
+  /** Files the AI wrote or edited with its tools, as written in the tool call (absolute paths). */
+  wrote: string[];
 }
 
 export function parseTranscript(text: string): TranscriptStep[] {
@@ -77,6 +79,31 @@ export function codeFiles(prompt: string, answer: string): string[] {
   return [...new Set([...fromPrompt, ...fromAnswer].map(f => f.replace(/\\/g, '/').replace(/^\.\//, '')))].slice(0, 30);
 }
 
+/** Antigravity's tools that write a file (newer and older names). Files made by a terminal command are not seen. */
+const WRITE_TOOLS = new Set(['write_file', 'edit_file', 'write_to_file', 'replace_file_content', 'multi_replace_file_content']);
+
+/** Files written in one turn. A failed write does not count. */
+export function writtenFiles(group: readonly TranscriptStep[]): string[] {
+  const out = new Map<string, string>();
+  group.forEach((s, i) => {
+    if (s.source !== 'MODEL' || !Array.isArray(s.tool_calls)) return;
+    const next = group.findIndex((x, j) => j > i && x.type === 'PLANNER_RESPONSE');
+    const results = group.slice(i + 1, next === -1 ? undefined : next).filter(x => x.source === 'MODEL');
+    const failed = (x?: TranscriptStep) => x?.status === 'ERROR';
+    s.tool_calls.forEach((c, k) => {
+      const call = c as { name?: unknown; args?: Record<string, unknown> } | null;
+      if (!call || typeof call.name !== 'string' || !WRITE_TOOLS.has(call.name)) return;
+      const raw = call.args?.Path ?? call.args?.TargetFile;
+      if (typeof raw !== 'string') return;
+      // Results come in the order of the calls. When one is missing, an error could belong to any call: count none.
+      const ok = results.length === s.tool_calls!.length ? !failed(results[k]) : results.length > 0 && !results.some(failed);
+      const file = raw.trim().replace(/^"|"$/g, '');
+      if (ok && file) out.set(file.replace(/\\/g, '/').toLowerCase(), file);
+    });
+  });
+  return [...out.values()];
+}
+
 const isUserInput = (s: TranscriptStep) => s.type === 'USER_INPUT' && s.source === 'USER_EXPLICIT';
 const isAnswer = (s: TranscriptStep) =>
   s.source === 'MODEL' && s.type === 'PLANNER_RESPONSE' && typeof s.content === 'string' && s.content.trim() !== '';
@@ -117,6 +144,7 @@ export function extractTurns(steps: TranscriptStep[], fromStepIndex = 0): RawTur
       isCoderoofCommand: isCoderoofCommand(prompt),
       codeKind: codeCommandKind(prompt),
       files: codeCommandKind(prompt) ? codeFiles(prompt, final.content!) : [],
+      wrote: writtenFiles(group),
     });
   });
 

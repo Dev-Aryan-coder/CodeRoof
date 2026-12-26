@@ -44,6 +44,7 @@ export function checkClaim(claim: Claim, tools: ProjectTools, tests?: TestRun): 
       return found.length ? result(claim, 'wrong', 'The file is still there.', [{ file: found[0], text: 'file exists' }])
         : tools.list().complete ? result(claim, 'supported', 'The file is not in the project.', [{ text: `${claim.file} does not exist` }]) : result(claim, 'unknown', 'The project is too big to be sure.');
     }
+    if (!found.length && kind !== 'file' && !claim.file.includes('/')) return result(claim, 'unknown', `No file with the name ${claim.file} was found. Maybe it is not a file.`);
     if (!found.length) {
       return tools.list().complete ? result(claim, 'wrong', 'There is no such file in the project.', [{ text: `${claim.file} does not exist` }]) : result(claim, 'unknown', 'File not found, but the project is too big to be sure.');
     }
@@ -90,6 +91,8 @@ export function checkClaim(claim: Claim, tools: ProjectTools, tests?: TestRun): 
     if (def) return result(claim, 'supported', defines(last, def.text) ? `\`${name}\` is defined here. What it does was not judged.` : `\`${name}\` is used here. What it does was not judged.`, [hitProof(def)]);
     const inText = tools.search(what, { file, limit: 1 })[0];
     if (inText) return result(claim, 'unknown', `\`${name}\` stands only in a text in quotation marks.`, [hitProof(inText)]);
+    // "`a` reuses `b` in x.js": the sentence does not say that `a` was put there.
+    if (file && !onlyExistence(claim.text)) return result(claim, 'unknown', `\`${name}\` is not in ${file}. The sentence may mean something else.`);
     if (file) {
       const other = tools.search(last, { limit: 1, bare: true })[0];
       return result(claim, 'wrong', other ? `\`${name}\` is not in ${file}. It is somewhere else.` : `\`${name}\` is not in ${file}.`, [{ file, text: `read ${tools.codeLines(file)?.length ?? 0} lines, no match` }, ...(other ? [hitProof(other)] : [])]);
@@ -97,7 +100,7 @@ export function checkClaim(claim: Claim, tools: ProjectTools, tests?: TestRun): 
     return result(claim, 'unknown', `\`${name}\` was not found in the code. It may have another form.`);
   }
 
-  if (kind === 'code') return result(claim, 'unknown', 'The file exists, but somebody has to read whether the code really does this.', [{ file, text: 'file exists' }]);
+  if (kind === 'code' && file) return result(claim, 'unknown', 'The file exists, but somebody has to read whether the code really does this.', [{ file, text: 'file exists' }]);
   return result(claim, 'unknown', 'No tool can prove this sentence.');
 }
 

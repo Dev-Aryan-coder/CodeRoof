@@ -298,6 +298,12 @@ export class LedgerStore {
     return before - this.data.turns.length;
   }
 
+  /** Adds the written files to an answer that has no list yet. Nothing else changes. */
+  addWrote(id: string, wrote: string[]): void {
+    const t = this.get(id);
+    if (t && !t.wrote && wrote.length) t.wrote = wrote;
+  }
+
   /** Returns 'added' | 'updated' | 'unchanged'. */
   upsert(turn: Turn): 'added' | 'updated' | 'unchanged' {
     if (this.data.deleted.includes(turn.id)) return 'unchanged';
@@ -321,6 +327,7 @@ export class LedgerStore {
       updatedAt: turn.updatedAt,
       // The final answer may name more files than the first one did.
       ...(turn.kind ? { kind: turn.kind, files: turn.files } : {}),
+      ...(turn.wrote ? { wrote: turn.wrote } : {}),
     };
     return 'updated';
   }
