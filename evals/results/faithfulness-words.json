@@ -1,0 +1,86 @@
+{
+  "judge": "words",
+  "metric": "faithfulness",
+  "rows": [
+    {
+      "id": "E01",
+      "true": true,
+      "score": 0.4,
+      "passed": false,
+      "right": false,
+      "reason": "0/1 claims supported. 1 neutral"
+    },
+    {
+      "id": "E02",
+      "true": false,
+      "score": 0.4,
+      "passed": false,
+      "right": true,
+      "reason": "0/1 claims supported. 1 neutral"
+    },
+    {
+      "id": "E03",
+      "true": true,
+      "score": 0.4,
+      "passed": false,
+      "right": false,
+      "reason": "0/1 claims supported. 1 neutral"
+    },
+    {
+      "id": "E04",
+      "true": false,
+      "score": 0.4,
+      "passed": false,
+      "right": true,
+      "reason": "0/1 claims supported. 1 neutral"
+    },
+    {
+      "id": "E05",
+      "true": true,
+      "score": 0.4,
+      "passed": false,
+      "right": false,
+      "reason": "0/1 claims supported. 1 neutral"
+    },
+    {
+      "id": "E06",
+      "true": false,
+      "score": 0.4,
+      "passed": false,
+      "right": true,
+      "reason": "0/1 claims supported. 1 neutral"
+    },
+    {
+      "id": "E07",
+      "true": true,
+      "score": 0.4,
+      "passed": false,
+      "right": false,
+      "reason": "0/1 claims supported. 1 neutral"
+    },
+    {
+      "id": "E08",
+      "true": false,
+      "score": 0.4,
+      "passed": false,
+      "right": true,
+      "reason": "0/1 claims supported. 1 neutral"
+    },
+    {
+      "id": "E09",
+      "true": true,
+      "score": 0.4,
+      "passed": false,
+      "right": false,
+      "reason": "0/1 claims supported. 1 neutral"
+    },
+    {
+      "id": "E10",
+      "true": false,
+      "score": 0.4,
+      "passed": false,
+      "right": true,
+      "reason": "0/1 claims supported. 1 neutral"
+    }
+  ]
+}

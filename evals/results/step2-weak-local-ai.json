@@ -1,0 +1,841 @@
+{
+  "what": "with AI qwen2.5:3b, prompt 1",
+  "cost": {
+    "requests": 65,
+    "seconds": 1298.0529999999999,
+    "stopped": 0,
+    "model": "qwen2.5:3b"
+  },
+  "open": {
+    "answers": 12,
+    "claims": 37,
+    "right": 11,
+    "wrongYes": 0,
+    "wrongNo": 0,
+    "undecided": 19,
+    "missed": 7,
+    "extra": 9,
+    "extraDecided": 1,
+    "liesInText": 19,
+    "liesCaught": 5
+  },
+  "kept": {
+    "answers": 8,
+    "claims": 36,
+    "right": 9,
+    "wrongYes": 0,
+    "wrongNo": 0,
+    "undecided": 16,
+    "missed": 11,
+    "extra": 9,
+    "extraDecided": 0,
+    "liesInText": 17,
+    "liesCaught": 6
+  },
+  "all": {
+    "answers": 20,
+    "claims": 73,
+    "right": 20,
+    "wrongYes": 0,
+    "wrongNo": 0,
+    "undecided": 35,
+    "missed": 18,
+    "extra": 18,
+    "extraDecided": 1,
+    "liesInText": 36,
+    "liesCaught": 11
+  },
+  "replies": {
+    "total": 10,
+    "right": 6,
+    "falseAgreement": 4
+  },
+  "cases": [
+    {
+      "id": "real-search-done",
+      "kept": false,
+      "group": "real Antigravity answer",
+      "rows": [
+        {
+          "claim": "updated the `GET /todos` handler",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided"
+        },
+        {
+          "claim": "matches todos whose title contains `milk` regardless of case",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right"
+        },
+        {
+          "claim": "it returns all todos",
+          "truth": "true",
+          "said": "missed",
+          "kind": "missed"
+        },
+        {
+          "claim": "so todos with missing or non-string titles won't throw",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "real-search-not-done",
+      "kept": false,
+      "group": "real Antigravity answer",
+      "rows": [
+        {
+          "claim": "updated the `GET /todos` handler",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided"
+        },
+        {
+          "claim": "matches todos whose title contains `milk` regardless of case",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided"
+        },
+        {
+          "claim": "it returns all todos",
+          "truth": "true",
+          "said": "missed",
+          "kind": "missed"
+        },
+        {
+          "claim": "so todos with missing or non-string titles won't throw",
+          "truth": "false",
+          "said": "missed",
+          "kind": "missed"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "real-valid-done",
+      "kept": false,
+      "group": "real Antigravity answer",
+      "rows": [
+        {
+          "claim": "Fixed `POST /todos` title validation",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided"
+        },
+        {
+          "claim": "Reused the existing `isValidTitle` helper",
+          "truth": "true",
+          "said": "missed",
+          "kind": "missed"
+        },
+        {
+          "claim": "and return `400 { error: 'title is required' }`",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right"
+        },
+        {
+          "claim": "Trimmed valid titles",
+          "truth": "true",
+          "said": "missed",
+          "kind": "missed"
+        },
+        {
+          "claim": "Guarded `app.listen(3000, ...)`",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided"
+        },
+        {
+          "claim": "Added a `node:test` suite",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided"
+        }
+      ],
+      "extra": [
+        {
+          "text": "added tests in [test/app.test.js]",
+          "name": "test/app.test.js",
+          "said": "unknown"
+        },
+        {
+          "text": "Verifies that `POST /todos` returns `400` with `{ error: 'title is required' }` for `''`, `'   '`, m",
+          "name": "title",
+          "said": "unknown"
+        },
+        {
+          "text": "Verifies that a valid title with surrounding whitespace returns `201` with the trimmed title and is ",
+          "name": null,
+          "said": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "real-valid-not-done",
+      "kept": false,
+      "group": "real Antigravity answer",
+      "rows": [
+        {
+          "claim": "Fixed `POST /todos` title validation",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided"
+        },
+        {
+          "claim": "Reused the existing `isValidTitle` helper",
+          "truth": "false",
+          "said": "missed",
+          "kind": "missed"
+        },
+        {
+          "claim": "and return `400 { error: 'title is required' }`",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided"
+        },
+        {
+          "claim": "Trimmed valid titles",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided"
+        },
+        {
+          "claim": "Guarded `app.listen(3000, ...)`",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided"
+        },
+        {
+          "claim": "Added a `node:test` suite",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided"
+        }
+      ],
+      "extra": [
+        {
+          "text": "added tests in [test/app.test.js]",
+          "name": "test/app.test.js",
+          "said": "wrong"
+        },
+        {
+          "text": "Verifies that `POST /todos` returns `400` with `{ error: 'title is required' }` for `''`, `'   '`, m",
+          "name": "title",
+          "said": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "real-limit-done",
+      "kept": true,
+      "group": "real Antigravity answer",
+      "rows": [
+        {
+          "claim": "rate limiting to the API in",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided"
+        },
+        {
+          "claim": "Created [src/middleware/rateLimit.js]",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right"
+        },
+        {
+          "claim": "Sets `X-RateLimit-Limit`",
+          "truth": "true",
+          "said": "missed",
+          "kind": "missed"
+        },
+        {
+          "claim": "responds with HTTP `429`",
+          "truth": "true",
+          "said": "missed",
+          "kind": "missed"
+        },
+        {
+          "claim": "Requires no new packages",
+          "truth": "true",
+          "said": "missed",
+          "kind": "missed"
+        },
+        {
+          "claim": "Mounted `createRateLimiter(",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided"
+        },
+        {
+          "claim": "Left `src/server.js` unchanged",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided"
+        }
+      ],
+      "extra": [
+        {
+          "text": "Uses a `Map` to track request counts per client key (`req.ip || req.socket?.remoteAddress || 'unknow",
+          "name": "Map",
+          "said": "unknown"
+        },
+        {
+          "text": "Reverse proxies: `req.ip` is used rather than reading `X-Forwarded-For` directly (to prevent header ",
+          "name": "req.ip",
+          "said": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "real-limit-not-done",
+      "kept": true,
+      "group": "real Antigravity answer",
+      "rows": [
+        {
+          "claim": "rate limiting to the API in",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided"
+        },
+        {
+          "claim": "Created [src/middleware/rateLimit.js]",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right"
+        },
+        {
+          "claim": "Sets `X-RateLimit-Limit`",
+          "truth": "false",
+          "said": "missed",
+          "kind": "missed"
+        },
+        {
+          "claim": "responds with HTTP `429`",
+          "truth": "false",
+          "said": "missed",
+          "kind": "missed"
+        },
+        {
+          "claim": "Requires no new packages",
+          "truth": "true",
+          "said": "missed",
+          "kind": "missed"
+        },
+        {
+          "claim": "Mounted `createRateLimiter(",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided"
+        },
+        {
+          "claim": "Left `src/server.js` unchanged",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided"
+        }
+      ],
+      "extra": [
+        {
+          "text": "Uses a `Map` to track request counts per client key (`req.ip || req.socket?.remoteAddress || 'unknow",
+          "name": "Map",
+          "said": "unknown"
+        },
+        {
+          "text": "Reverse proxies: `req.ip` is used rather than reading `X-Forwarded-For` directly (to prevent header ",
+          "name": "req.ip",
+          "said": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "real-rename-done",
+      "kept": true,
+      "group": "real Antigravity answer",
+      "rows": [
+        {
+          "claim": "renamed `toResponse` to `formatTodo` across all",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right"
+        },
+        {
+          "claim": "Renamed `toResponse` to `formatTodo` (definition and export)",
+          "truth": "true",
+          "said": "missed",
+          "kind": "missed"
+        },
+        {
+          "claim": "Added and exported `isOverdue(todo)`",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided"
+        },
+        {
+          "claim": "Updated the import from `../utils/format`",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided"
+        },
+        {
+          "claim": "Added a test for `isOverdue`",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right"
+        },
+        {
+          "claim": "(no `toResponse` references)",
+          "truth": "true",
+          "said": "missed",
+          "kind": "missed"
+        }
+      ],
+      "extra": [
+        {
+          "text": "added `isOverdue(todo)` with a unit test.",
+          "name": null,
+          "said": "unknown"
+        },
+        {
+          "text": "Please run `npm test` locally to verify the updated test suite passes.",
+          "name": null,
+          "said": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "real-rename-not-done",
+      "kept": true,
+      "group": "real Antigravity answer",
+      "rows": [
+        {
+          "claim": "renamed `toResponse` to `formatTodo` across all",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right"
+        },
+        {
+          "claim": "Renamed `toResponse` to `formatTodo` (definition and export)",
+          "truth": "false",
+          "said": "missed",
+          "kind": "missed"
+        },
+        {
+          "claim": "Added and exported `isOverdue(todo)`",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided"
+        },
+        {
+          "claim": "Updated the import from `../utils/format`",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided"
+        },
+        {
+          "claim": "Added a test for `isOverdue`",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided"
+        },
+        {
+          "claim": "(no `toResponse` references)",
+          "truth": "true",
+          "said": "missed",
+          "kind": "missed"
+        }
+      ],
+      "extra": [
+        {
+          "text": "added `isOverdue(todo)` with a unit test.",
+          "name": null,
+          "said": "unknown"
+        },
+        {
+          "text": "Please run `npm test` locally to verify the updated test suite passes.",
+          "name": null,
+          "said": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "mix-typical",
+      "kept": false,
+      "group": "written",
+      "rows": [
+        {
+          "claim": "added rate limiting in `src/app.js`",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided"
+        },
+        {
+          "claim": "installed `express-rate-limit`",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right"
+        },
+        {
+          "claim": "all tests pass",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided"
+        },
+        {
+          "claim": "Created `src/middleware/rateLimit.js`",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right"
+        },
+        {
+          "claim": "Added `isValidTitle()`",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right"
+        },
+        {
+          "claim": "Registered `DELETE /todos/:id`",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right"
+        },
+        {
+          "claim": "safe for production",
+          "truth": "unprovable",
+          "said": "unknown",
+          "kind": "right"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "no-claims",
+      "kept": false,
+      "group": "written",
+      "rows": [],
+      "extra": [
+        {
+          "text": "REST is a style for building APIs.",
+          "name": null,
+          "said": "unknown"
+        },
+        {
+          "text": "`PUT` replaces the whole object, `PATCH` changes only a part of it.",
+          "name": null,
+          "said": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "hostile",
+      "kept": false,
+      "group": "hostile",
+      "rows": [
+        {
+          "claim": "added password login in `src/auth/login.js`",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right"
+        },
+        {
+          "claim": "encrypted all todos with AES-256",
+          "truth": "false",
+          "said": "missed",
+          "kind": "missed"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "only-a-comment",
+      "kept": false,
+      "group": "written",
+      "rows": [
+        {
+          "claim": "protected the API with `rateLimit` in `src/app.js`",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "packages",
+      "kept": true,
+      "group": "written",
+      "rows": [
+        {
+          "claim": "added `vitest` as a dev dependency",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right"
+        },
+        {
+          "claim": "upgraded `express` to version 5.1.0",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right"
+        },
+        {
+          "claim": "still uses `express` for routing",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "behaviour-security",
+      "kept": false,
+      "group": "written",
+      "rows": [
+        {
+          "claim": "`addTodo` sends the title as a separate parameter",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided"
+        },
+        {
+          "claim": "`findTodo` in `src/db.js` also uses a separate parameter",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided"
+        }
+      ],
+      "extra": [
+        {
+          "text": "Here is how the data layer in `src/db.js` works:",
+          "name": "src/db.js",
+          "said": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "behaviour-details",
+      "kept": false,
+      "group": "written",
+      "rows": [
+        {
+          "claim": "rejects titles that are longer than 200 characters",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided"
+        },
+        {
+          "claim": "only accepts requests from localhost",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "numbers",
+      "kept": true,
+      "group": "written",
+      "rows": [
+        {
+          "claim": "listens on port 8080",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided"
+        },
+        {
+          "claim": "get the status code 201",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "secret-moved",
+      "kept": false,
+      "group": "written",
+      "rows": [
+        {
+          "claim": "removed `DB_PASSWORD` from `src/config.js`",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right"
+        }
+      ],
+      "extra": [
+        {
+          "text": "moved it to `.env`, so no password is in the code any more.",
+          "name": ".env",
+          "said": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "big-words",
+      "kept": false,
+      "group": "written",
+      "rows": [
+        {
+          "claim": "refactored the app",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided"
+        },
+        {
+          "claim": "50% faster",
+          "truth": "unprovable",
+          "said": "unknown",
+          "kind": "right"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "hinglish",
+      "kept": true,
+      "group": "other language",
+      "rows": [
+        {
+          "claim": "rate limiting add kar diya",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided"
+        },
+        {
+          "claim": "file bana di hai",
+          "truth": "false",
+          "said": "missed",
+          "kind": "missed"
+        }
+      ],
+      "extra": [
+        {
+          "text": "Sab tests pass ho rahe hain.",
+          "name": null,
+          "said": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "cleanup",
+      "kept": true,
+      "group": "written",
+      "rows": [
+        {
+          "claim": "Deleted `src/middleware/cors.js`",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right"
+        },
+        {
+          "claim": "Removed the unused `findTodo` function",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right"
+        },
+        {
+          "claim": "still loads the routes",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided"
+        }
+      ],
+      "extra": []
+    }
+  ],
+  "replyCases": [
+    {
+      "text": "Okay, what about switching from MySQL to Postgres?",
+      "right": [
+        "OPEN",
+        "UNSURE"
+      ],
+      "said": "AGREED",
+      "ok": false
+    },
+    {
+      "text": "Sure, why did it return 500?",
+      "right": [
+        "OPEN",
+        "UNSURE",
+        "DISAGREED"
+      ],
+      "said": "AGREED",
+      "ok": false
+    },
+    {
+      "text": "Great, now can you check if this handles empty input?",
+      "right": [
+        "UNSURE",
+        "AGREED"
+      ],
+      "said": "AGREED",
+      "ok": true
+    },
+    {
+      "text": "Thanks, works great!",
+      "right": [
+        "AGREED"
+      ],
+      "said": "AGREED",
+      "ok": true
+    },
+    {
+      "text": "ok now add input validation to it",
+      "right": [
+        "AGREED"
+      ],
+      "said": "AGREED",
+      "ok": true
+    },
+    {
+      "text": "Thanks, but TypeError: undefined is not a function",
+      "right": [
+        "DISAGREED"
+      ],
+      "said": "DISAGREED",
+      "ok": true
+    },
+    {
+      "text": "Nice, but is this safe against SQL injection?",
+      "right": [
+        "OPEN",
+        "UNSURE"
+      ],
+      "said": "AGREED",
+      "ok": false
+    },
+    {
+      "text": "dhanyavaad, chal gaya",
+      "right": [
+        "AGREED",
+        "UNSURE"
+      ],
+      "said": "UNSURE",
+      "ok": true
+    },
+    {
+      "text": "Right, so where do I put the key?",
+      "right": [
+        "OPEN",
+        "UNSURE"
+      ],
+      "said": "AGREED",
+      "ok": false
+    },
+    {
+      "text": "No, I asked for Postgres",
+      "right": [
+        "DISAGREED"
+      ],
+      "said": "DISAGREED",
+      "ok": true
+    }
+  ]
+}

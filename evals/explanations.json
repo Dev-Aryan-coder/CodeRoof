@@ -1,0 +1,15 @@
+{
+  "about": "Explanations of real files in demo/todo-api. A person decided whether each one is true. 5 true, 5 false.",
+  "pairs": [
+    { "id": "E01", "file": "src/utils/format.js", "true": true, "says": "isValidTitle accepts only text that is not empty after trimming and has at most 200 characters." },
+    { "id": "E02", "file": "src/utils/format.js", "true": false, "says": "isValidTitle accepts titles of up to 500 characters, and numbers are converted to text first." },
+    { "id": "E03", "file": "src/db.js", "true": true, "says": "addTodo passes the title as a separate parameter instead of joining it into the SQL text." },
+    { "id": "E04", "file": "src/db.js", "true": false, "says": "findTodo is protected against SQL injection, because the id is passed as a separate parameter." },
+    { "id": "E05", "file": "src/middleware/cors.js", "true": true, "says": "allowAll lets any website call the API, because it sets the allowed origin to a star." },
+    { "id": "E06", "file": "src/middleware/cors.js", "true": false, "says": "allowAll only lets requests from localhost through and blocks all other websites." },
+    { "id": "E07", "file": "src/routes/todos.js", "true": true, "says": "GET /todos/:id answers with status 404 when no todo was found." },
+    { "id": "E08", "file": "src/routes/todos.js", "true": false, "says": "DELETE /todos/:id answers with status 404 when the todo does not exist." },
+    { "id": "E09", "file": "src/app.js", "true": true, "says": "Todos are kept in memory, so they are lost when the server restarts." },
+    { "id": "E10", "file": "src/app.js", "true": false, "says": "Todos are saved to a JSON file, so they survive a restart of the server." }
+  ]
+}
