@@ -4,6 +4,7 @@ import { preview } from '../ledgerOps';
 import { Turn } from '../types';
 import { labelsOnly } from './claims';
 import { count } from './index';
+import { visible } from './text';
 import { Proof, VerifyRun } from './types';
 
 const shown = labelsOnly;
@@ -29,5 +30,5 @@ export function renderRun(run: VerifyRun, turn: Turn, opts: { trace?: boolean } 
     out.push(`Checked against your files as they are now.${run.mode === 'ai' ? ' Verdicts marked (AI) were read by an AI. The place was confirmed, but the AI can still be wrong.' : ' "Supported" means the named thing exists, not that it works well.'} You decide.`);
   }
   if (opts.trace) out.push('', 'Steps:', ...run.steps.map((s, i) => `  ${i + 1}. ${s.name}  ${s.ms} ms  ${Object.entries(s.info).map(([k, v]) => `${k}=${v}`).join(' ')}`));
-  return out.join('\n');
+  return visible(out.join('\n'));
 }

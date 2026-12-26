@@ -2,6 +2,15 @@
 
 Newest first. Each entry says how the mistake was really found.
 
+## 2026-12-26 Nineteen holes found by attacking ourselves
+- **Seen:** see the result of Phase 5 in PLAN. Worst: a project could read our AI key from its tests, and could start a program through its git settings.
+- **Cause:** we trusted the project, because it is usually the user's own. A downloaded one is not.
+- **Repair:** `verify/text.ts` (visible text only), `SAFE_GIT`, keys taken out of the environment, more kinds of keys masked, second names of files refused, long texts cut.
+- **Test:** `verifyAttack.test.ts`, 35 attacks
+- **Found by:** attack tests written on purpose
+- **Lesson:** everything that comes from a project, an answer or an AI is foreign text. Also when it is only shown.
+- **Kind:** permission
+
 ## 2026-12-26 Code that the AI had not seen counted as read
 - **Seen:** nothing yet, found while rebuilding the agent.
 - **Cause:** long requests drop the oldest code, but the gate still counted it as read. "It is missing" could be proven with code that the AI never saw.

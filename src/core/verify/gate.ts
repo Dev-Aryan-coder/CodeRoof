@@ -79,7 +79,8 @@ export function checkClaim(claim: Claim, tools: ProjectTools, tests?: TestRun): 
 
   if (kind === 'symbol' || kind === 'removed') {
     const name = claim.name!, parts = name.split('.'), last = parts[parts.length - 1];
-    const here = tools.search(parts.length > 1 ? name : last, { file, limit: 60 });
+    if (last.length < 2) return result(claim, 'unknown', `The name \`${name}\` is too short to look for.`);
+    const what = parts.length > 1 ? name : last, here = tools.search(what, { file, limit: 60, bare: true });
     if (kind === 'removed') {
       if (here.length) return result(claim, 'wrong', `\`${name}\` is still in the code.`, here.slice(0, 2).map(hitProof));
       return file || tools.list().complete ? result(claim, 'supported', `\`${name}\` is not in ${file ?? 'the code'} any more.`, [{ file, text: `searched ${file ?? tools.list().files.length + ' files'}, no match` }]) : result(claim, 'unknown', 'The project is too big to be sure.');
@@ -87,8 +88,10 @@ export function checkClaim(claim: Claim, tools: ProjectTools, tests?: TestRun): 
     const def = here.find(h => defines(last, h.text)) ?? here[0];
     if (def && !onlyExistence(claim.text)) return result(claim, 'unknown', `\`${name}\` exists, but somebody has to read whether it does this.`, [hitProof(def)]);
     if (def) return result(claim, 'supported', defines(last, def.text) ? `\`${name}\` is defined here. What it does was not judged.` : `\`${name}\` is used here. What it does was not judged.`, [hitProof(def)]);
+    const inText = tools.search(what, { file, limit: 1 })[0];
+    if (inText) return result(claim, 'unknown', `\`${name}\` stands only in a text in quotation marks.`, [hitProof(inText)]);
     if (file) {
-      const other = tools.search(last, { limit: 1 })[0];
+      const other = tools.search(last, { limit: 1, bare: true })[0];
       return result(claim, 'wrong', other ? `\`${name}\` is not in ${file}. It is somewhere else.` : `\`${name}\` is not in ${file}.`, [{ file, text: `read ${tools.codeLines(file)?.length ?? 0} lines, no match` }, ...(other ? [hitProof(other)] : [])]);
     }
     return result(claim, 'unknown', `\`${name}\` was not found in the code. It may have another form.`);

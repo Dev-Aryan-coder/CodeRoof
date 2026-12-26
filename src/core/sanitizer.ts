@@ -2,6 +2,12 @@
 
 const SECRET_PATTERNS: [RegExp, string][] = [
   [/\b(sk|pk|rk)-[A-Za-z0-9_-]{16,}\b/g, '[REDACTED_KEY]'],          // OpenAI / Stripe style
+  [/\b(?:sk|pk|rk|whsec|rzp)_(?:live_|test_)?[A-Za-z0-9]{12,}\b/g, '[REDACTED_KEY]'],  // Stripe, Razorpay
+  [/\bgithub_pat_[A-Za-z0-9_]{20,}\b/g, '[REDACTED_KEY]'],
+  [/\bnpm_[A-Za-z0-9]{30,}\b/g, '[REDACTED_KEY]'],
+  [/\bglpat-[A-Za-z0-9_-]{16,}/g, '[REDACTED_KEY]'],
+  [/\bhf_[A-Za-z0-9]{25,}\b/g, '[REDACTED_KEY]'],
+  [/\bSG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}/g, '[REDACTED_KEY]'],
   [/\bgsk_[A-Za-z0-9]{20,}\b/g, '[REDACTED_KEY]'],                     // Groq
   [/\bAIza[0-9A-Za-z_-]{30,}\b/g, '[REDACTED_KEY]'],                   // Google
   [/\bAKIA[0-9A-Z]{16}\b/g, '[REDACTED_KEY]'],                         // AWS

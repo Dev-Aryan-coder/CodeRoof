@@ -119,7 +119,7 @@ describe('size and speed', () => {
 
 describe('two windows at once', () => {
   it('a decision made while the check runs is not lost', async () => {
-    const root = project({ 'a.js': 'function a() {}' }), mine = new LedgerStore(root).load(); mine.upsert(turn('Added `a()` in `a.js`.')); mine.save();
+    const root = project({ 'a.js': 'function add() {}' }), mine = new LedgerStore(root).load(); mine.upsert(turn('Added `add()` in `a.js`.')); mine.save();
     const other = new LedgerStore(root).load(), run = await verifyAnswer(root, mine.get('x:1')!);
     const o = other.get('x:1')!; o.status = 'DISAGREED'; o.source = 'manual'; other.upsert(turn('new', { id: 'x:2' })); other.save();
     mine.reloadIfChanged(); mine.get('x:1')!.verification = summarize(run); mine.save();

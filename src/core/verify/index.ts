@@ -10,6 +10,7 @@ import { RunStep, runAgent } from './agent';
 import { extractClaims, labelsOnly } from './claims';
 import { checkClaim } from './gate';
 import { PROMPT_VERSION } from './prompt';
+import { oneLine } from './text';
 import { ProjectTools, TestRun, checkDecisions } from './tools';
 import { ClaimResult, Step, Verification, VerifyRun } from './types';
 
@@ -100,6 +101,6 @@ export async function verifyAnswer(root: string, turn: Turn, opts: VerifyOptions
 export function summarize(run: VerifyRun): Verification {
   return {
     at: run.at, mode: run.mode, ...count(run.results),
-    results: run.results.map(r => ({ text: preview(labelsOnly(r.claim.text), 200), verdict: r.verdict, reason: preview(r.reason, 200), proof: r.proof[0] ? preview(`${r.proof[0].file ? r.proof[0].file + (r.proof[0].line ? `:${r.proof[0].line}` : '') + '  ' : ''}${r.proof[0].text}`, 200) : null, by: r.by })),
+    results: run.results.map(r => ({ text: preview(oneLine(labelsOnly(r.claim.text)), 200), verdict: r.verdict, reason: preview(oneLine(r.reason), 200), proof: r.proof[0] ? preview(oneLine(`${r.proof[0].file ? r.proof[0].file + (r.proof[0].line ? `:${r.proof[0].line}` : '') + '  ' : ''}${r.proof[0].text}`), 200) : null, by: r.by })),
   };
 }

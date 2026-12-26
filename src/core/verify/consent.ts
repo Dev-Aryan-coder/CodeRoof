@@ -4,6 +4,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { coderoofPaths } from '../paths';
+import { oneLine } from './text';
 import { AiConfig, AiSent, hostOf, isLocal, isLocalHost } from './ai';
 
 const file = (root: string) => path.join(coderoofPaths(root).dir, 'verify.json');
@@ -19,7 +20,7 @@ export function allowSend(root: string, cfg: AiConfig): void {
 }
 
 export const consentText = (cfg: AiConfig) =>
-  `To check more claims, CodeRoof sends this answer and small pieces of your code (at most 40 lines each) to ${hostOf(cfg)} (${cfg.model || 'its model'}). ` +
+  `To check more claims, CodeRoof sends this answer and small pieces of your code (at most 40 lines each) to ${oneLine(hostOf(cfg))} (${oneLine(cfg.model || 'its model', 80)}). ` +
   'Passwords, keys and emails are masked. .env and key files are never read. Every request is listed in .coderoof/sent-log.jsonl.';
 
 export function logSent(root: string, s: AiSent): void {

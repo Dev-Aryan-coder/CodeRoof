@@ -52,7 +52,7 @@ The files and lines above are an example. Phase 1 replaces them with the real on
 | R3 | A full run is visible in Future AGI, step by step | 1, 3 | open |
 | R4 | `coderoof verify` splits an answer into claims, chooses tools, and gives each claim one verdict with proof | 1, 3 | works |
 | R5 | At least one mistake that **an eval or trace showed** is repaired, with before and after numbers | 4 | open |
-| R6 | All old tests (210 passed on 26 Dec) and all new ones pass | 5 | open |
+| R6 | All old tests (210 passed on 26 Dec) and all new ones pass | 5 | done, 366 |
 | R7 | 3 to 5 **real people** tried it. Their problems are repaired or listed | 6 | open |
 | R8 | README, setup, 2–3 minute video, screenshots, and the paragraph about hallucination are ready | 7 | open |
 | R9 | README says openly what existed before the event and what is new | 7 | open |
@@ -292,13 +292,18 @@ Checked by running the code on 26 Dec:
 ## Phase 5: Try to break it (4 Jan)
 - **Covers:** R6, N1–N8
 - **Tasks:**
-  - [ ] All cases with score 6 or 9 in [TEST-PLAN.md](./TEST-PLAN.md)
-  - [ ] Break four protections on purpose in a copy. Do the tests notice?
-  - [ ] All checks and `npm run smoke`
+  - [x] All cases with score 6 or 9 in [TEST-PLAN.md](./TEST-PLAN.md)
+  - [x] Break four protections on purpose in a copy. Do the tests notice?
+  - [x] All checks and `npm run smoke`
   - [ ] `kit-tester` looks for missing cases
 - **Done when:** all tests pass, and no serious finding is open
 - **Not in this phase:** testing the website and server
-- **Result:** *(fill in)*
+- **Result (26 Dec):** 35 attacks written (`test/core/verifyAttack.test.ts`). **19 got through at first, all are closed now.** 366 tests pass, also the smoke test in the editor.
+  - **Never got through:** a lying or mad AI. No ✅ or ❌ without a real place.
+  - **Had got through:** second names of secret files on Windows (`server.key::$DATA`, `CREDEN~1.JSO`), seven kinds of keys were not masked, `pretest` was not shown before running tests, control characters could hide the real command, the tests of a project could read our AI keys, the git settings of a project could start a program (also in the older `/codereview`), a long text could freeze the check, a name inside a text in quotation marks counted as code.
+  - Seven protections were broken on purpose in copies. The tests noticed every one.
+  - **Limits that stay:** `run_tests` is not a sandbox. Masking knows the usual kinds of keys, not every possible one. A prompt injection was tested with a fake AI and one eval case, not widely with the real one.
+  - Not done: the look at the dashboard at different widths. It was not changed. It belongs to Phase 6.
 
 ## Phase 6: Real users (4–5 Jan)
 - **Covers:** R7

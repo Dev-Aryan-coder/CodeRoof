@@ -4,11 +4,12 @@
 import { execFileSync, spawn } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
-import { CODE_EXT, MAX_BYTES, isSecretFile, walkProject } from '../codecheck/files';
+import { CODE_EXT, MAX_BYTES, SAFE_GIT, isSecretFile, walkProject } from '../codecheck/files';
 import { gist } from '../decisions';
 import { redactSecrets } from '../sanitizer';
 import { isDecisionTurn } from '../topics';
 import { Turn } from '../types';
+import { oneLine } from './text';
 import { Conflict, Proof } from './types';
 
 export const MAX_LINES = 40;
@@ -16,17 +17,19 @@ const WALK_LIMIT = 5000;
 const posix = (p: string) => p.split(path.sep).join('/');
 
 /** Blanks out comments but keeps strings and line numbers. A comment is never proof that code exists. */
-export function withoutComments(src: string, ext: string): string[] {
+export function withoutComments(src: string, ext: string, blankStrings = false): string[] {
   const hash = ['.py', '.rb', '.sh', '.yml', '.yaml', '.toml', '.properties', '.php'].includes(ext);
   const slash = !['.py', '.rb', '.sh', '.yml', '.yaml', '.toml', '.properties', '.html', '.htm', '.md', '.txt', '.json'].includes(ext);
   const html = ['.html', '.htm', '.vue', '.svelte', '.xml', '.md'].includes(ext);
   const sql = ext === '.sql';
+  const js = /^\.(?:[cm]?[jt]sx?|vue|svelte)$/.test(ext);
   let out = '', i = 0, quote = '';
   while (i < src.length) {
     const c = src[i], two = src.slice(i, i + 2);
     if (quote) {
-      out += c;
-      if (c === '\\' && i + 1 < src.length) { out += src[i + 1]; i += 2; continue; }
+      const keep = !blankStrings || c === '\n' || c === quote;
+      if (c === '\\' && i + 1 < src.length) { out += blankStrings ? (src[i + 1] === '\n' ? ' \n' : '  ') : c + src[i + 1]; i += 2; continue; }
+      out += keep ? c : ' ';
       if (c === quote || (c === '\n' && quote !== '`')) quote = '';
       i++; continue;
     }
@@ -36,6 +39,12 @@ export function withoutComments(src: string, ext: string): string[] {
       const stop = end === -1 ? src.length : end + block.length;
       out += src.slice(i, stop).replace(/[^\n]/g, ' ');
       i = stop; continue;
+    }
+    // A pattern such as /[/*]/ is code, not the start of a comment.
+    if (js && c === '/' && two !== '//' && two !== '/*' && /(?:^|[(,=:[!&|?{};+\n]|\breturn|=>)\s*$/.test(out.slice(-12))) {
+      let k = i + 1, cls = false;
+      while (k < src.length && src[k] !== '\n' && (cls || src[k] !== '/')) { if (src[k] === '\\') k++; else if (src[k] === '[') cls = true; else if (src[k] === ']') cls = false; k++; }
+      if (src[k] === '/') { out += src.slice(i, k + 1); i = k + 1; continue; }
     }
     if ((slash && two === '//' && src[i - 1] !== ':') || (hash && c === '#') || (sql && two === '--')) {
       while (i < src.length && src[i] !== '\n') { out += ' '; i++; }
@@ -50,6 +59,9 @@ export function withoutComments(src: string, ext: string): string[] {
 export interface Hit { file: string; line: number; text: string }
 export type TestRun = { ran: false; why: string } | { ran: true; ok: boolean; command: string; summary: string; timedOut: boolean; /** The tests could not start (packages missing). Says nothing about the claim. */ notReady: boolean };
 
+/** Our keys are none of the project's business. */
+const withoutOurKeys = (env: NodeJS.ProcessEnv) => Object.fromEntries(Object.entries(env).filter(([k]) => !/^(?:GROQ_API_KEY|FI_API_KEY|FI_SECRET_KEY|CODEROOF_\w+)$/i.test(k)));
+
 const reEsc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export class ProjectTools {
@@ -57,10 +69,11 @@ export class ProjectTools {
   private readonly real: string;
   private files?: string[];
   private readonly code = new Map<string, string[] | null>();
+  private readonly bare = new Map<string, string[] | null>();
 
   constructor(root: string) {
     this.root = path.resolve(root);
-    this.real = fs.realpathSync(this.root);
+    this.real = fs.realpathSync.native(this.root); // native: also resolves short names such as CREDEN~1.JSO
   }
 
   /** All files we may look at (not only code), and whether the list is complete. */
@@ -72,13 +85,15 @@ export class ProjectTools {
   /** Is this path allowed? Checked for every single read. */
   safe(rel: string): { rel: string; abs: string } | { why: string; missing?: boolean } {
     if (!rel || rel.includes('\0')) return { why: 'not a file name' };
+    // "a.key::$DATA" is a second name for a.key on Windows.
+    if (rel.replace(/^[A-Za-z]:(?=[\\/])/, '').includes(':')) return { why: 'not a file name' };
     const abs = path.resolve(this.root, rel);
     const r = posix(path.relative(this.root, abs));
     if (r.startsWith('..') || path.isAbsolute(r)) return { why: 'outside the project' };
     if (r.split('/').some(part => part === '.git' || part === '.coderoof' || part === 'node_modules')) return { why: 'folder is not read' };
     if (isSecretFile(r)) return { why: 'secret file, never read' };
     let real: string;
-    try { real = fs.realpathSync(abs); } catch { return { why: 'not found', missing: true }; }
+    try { real = fs.realpathSync.native(abs); } catch { return { why: 'not found', missing: true }; }
     const inside = posix(path.relative(this.real, real));
     if (inside.startsWith('..') || path.isAbsolute(inside)) return { why: 'a link that leads outside the project' };
     if (isSecretFile(inside)) return { why: 'secret file, never read' };
@@ -106,6 +121,15 @@ export class ProjectTools {
     return this.code.get(rel)!;
   }
 
+  /** Like codeLines, but texts in quotation marks are blank too: "rateLimit() later" is no function. */
+  bareLines(rel: string): string[] | null {
+    if (!this.bare.has(rel)) {
+      const s = this.safe(rel);
+      this.bare.set(rel, 'why' in s ? null : withoutComments(fs.readFileSync(s.abs, 'utf8'), path.extname(s.rel).toLowerCase(), true));
+    }
+    return this.bare.get(rel)!;
+  }
+
   /** At most 40 lines, secrets masked. This is what an AI may see. */
   readLines(rel: string, from = 1, to = from + MAX_LINES - 1): { file: string; from: number; lines: string[]; total: number } | { why: string } {
     const s = this.safe(rel);
@@ -117,7 +141,7 @@ export class ProjectTools {
   }
 
   /** Finds a word or a piece of text in code files. Comments do not count. */
-  search(text: string, opts: { file?: string; limit?: number } = {}): Hit[] {
+  search(text: string, opts: { file?: string; limit?: number; bare?: boolean } = {}): Hit[] {
     const q = text.trim();
     if (q.length < 2) return [];
     const word = /^[\w$]+$/.test(q);
@@ -125,10 +149,10 @@ export class ProjectTools {
     const files = opts.file ? [opts.file] : this.list().files.filter(f => CODE_EXT.has(path.extname(f).toLowerCase()));
     const hits: Hit[] = [];
     for (const file of files) {
-      const lines = this.codeLines(file);
-      if (!lines) continue;
+      const lines = this.codeLines(file), look = opts.bare ? this.bareLines(file) : lines;
+      if (!lines || !look) continue;
       for (let i = 0; i < lines.length; i++) {
-        if (!re.test(lines[i])) continue;
+        if (!re.test(look[i])) continue;
         hits.push({ file, line: i + 1, text: redactSecrets(lines[i]).trim().slice(0, 200) });
         if (hits.length >= (opts.limit ?? 12)) return hits;
       }
@@ -171,7 +195,7 @@ export class ProjectTools {
   /** Files changed since the last commit, or null without git. */
   gitChanges(): string[] | null {
     try {
-      return execFileSync('git', ['-C', this.root, 'status', '--porcelain', '--untracked-files=all', '--', '.'], { encoding: 'utf8', timeout: 5000, stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true })
+      return execFileSync('git', [...SAFE_GIT, '-C', this.root, 'status', '--porcelain', '--untracked-files=all', '--', '.'], { encoding: 'utf8', timeout: 5000, stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true })
         .split(/\r?\n/).filter(l => l.length > 3).map(l => l.slice(3).replace(/^"|"$/g, '')).filter(f => !isSecretFile(f)).slice(0, 60);
     } catch { return null; }
   }
@@ -179,9 +203,11 @@ export class ProjectTools {
   /** The `test` script of package.json, shown to the user before it runs. */
   testCommand(): { shown: string; script: string } | null {
     try {
-      const script = JSON.parse(fs.readFileSync(path.join(this.root, 'package.json'), 'utf8')).scripts?.test;
+      const scripts = JSON.parse(fs.readFileSync(path.join(this.root, 'package.json'), 'utf8')).scripts, script = scripts?.test;
       if (typeof script !== 'string' || !script.trim() || /no test specified/.test(script)) return null;
-      return { shown: `npm test   (runs: ${script})`, script };
+      // npm also runs pretest and posttest. The user must see everything that starts.
+      const all = ['pretest', 'test', 'posttest'].filter(k => typeof scripts[k] === 'string' && scripts[k].trim()).map(k => oneLine(scripts[k]));
+      return { shown: `npm test   (runs: ${all.join('  THEN  ')})`, script };
     } catch { return null; }
   }
 
@@ -193,7 +219,7 @@ export class ProjectTools {
     return new Promise(done => {
       const win = process.platform === 'win32';
       // Fixed command, so a shell is safe here (npm is a .cmd file on Windows).
-      const p = spawn('npm test', { cwd: this.root, shell: true, windowsHide: true, detached: !win, env: { ...process.env, CI: '1', NO_COLOR: '1', FORCE_COLOR: '0' }, stdio: ['ignore', 'pipe', 'pipe'] });
+      const p = spawn('npm test', { cwd: this.root, shell: true, windowsHide: true, detached: !win, env: { ...withoutOurKeys(process.env), CI: '1', NO_COLOR: '1', FORCE_COLOR: '0' }, stdio: ['ignore', 'pipe', 'pipe'] });
       let out = '', timedOut = false, finished = false;
       const keep = (d: Buffer) => { out = (out + d.toString('utf8')).slice(-20_000); };
       p.stdout.on('data', keep); p.stderr.on('data', keep);

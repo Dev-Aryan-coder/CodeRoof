@@ -23,7 +23,8 @@ const DEFAULT_PICK = 15;
 
 /** Secret files: never read, even when named explicitly. */
 export function isSecretFile(rel: string): boolean {
-  const b = path.basename(rel).toLowerCase();
+  // Windows opens "server.key::$DATA" and "credentials.json." as the same file.
+  const b = path.basename(rel.replace(/\\/g, '/')).toLowerCase().replace(/(?!^):.*$/, '').replace(/[. ]+$/, '');
   return b.startsWith('.env') || /\.(pem|key|p12|pfx|jks|keystore|crt|cer|der)$/.test(b) ||
     /^id_(rsa|dsa|ecdsa|ed25519)/.test(b) || b === 'credentials.json' || b.endsWith('.secrets') || b === '.npmrc';
 }
@@ -63,13 +64,16 @@ export interface PickedFiles {
   more: number;
 }
 
+/** The settings of a project may name programs that git starts by itself. We only want to read. */
+export const SAFE_GIT = ['-c', 'core.fsmonitor=false', '-c', 'core.hooksPath=/dev/null', '-c', 'core.untrackedCache=false'];
+
 /** Files changed according to git (modified + new), or null when git/repo is not available. */
 function gitChanged(root: string): string[] | null {
   try {
-    const out = execFileSync('git', ['-C', root, 'status', '--porcelain', '--untracked-files=all'], {
+    const out = execFileSync('git', [...SAFE_GIT, '-C', root, 'status', '--porcelain', '--untracked-files=all'], {
       encoding: 'utf8', timeout: 5000, stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true,
     });
-    const top = execFileSync('git', ['-C', root, 'rev-parse', '--show-toplevel'], {
+    const top = execFileSync('git', [...SAFE_GIT, '-C', root, 'rev-parse', '--show-toplevel'], {
       encoding: 'utf8', timeout: 5000, stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true,
     }).trim();
     return out.split(/\r?\n/).filter(l => l.length > 3 && l[0] !== 'D' && l[1] !== 'D').map(l => {

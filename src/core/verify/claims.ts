@@ -30,14 +30,15 @@ const PLAIN = new Set(['true', 'false', 'null', 'undefined', 'string', 'number',
 
 /** Sentences outside of code blocks, headings and tables, without list marks. */
 export function sentences(answer: string): string[] {
-  return answer
+  return answer.slice(0, 200_000)
     .replace(/```[\s\S]*?(?:```|$)/g, '\n')
     .split(/\r?\n/)
     .filter(l => !/^\s*(?:#|\|)/.test(l))
     .map(l => l.replace(/^\s*(?:[-*+]|\d+[.)]|>)\s+/, '').replace(/^\[[ xX]\]\s+/, '').replace(/^[✅✔☑•]\uFE0F?\s*/u, '').replace(/\*\*|__/g, '').trim())
     .flatMap(l => l.split(/(?<=[.!?])\s+(?=[A-Z`"'\d])/))
     .map(s => s.trim())
-    .filter(s => s.length > 5);
+    // Nobody writes a sentence of 1500 characters. Longer ones only cost time.
+    .filter(s => s.length > 5).map(s => s.slice(0, 1500)).slice(0, 1000);
 }
 
 /** "I added A, installed B, and all tests pass" → three parts. */
@@ -94,6 +95,7 @@ export function extractClaims(answer: string, opts: { max?: number; root?: strin
   };
 
   for (const sentence of sentences(links.marked)) {
+    if (out.length >= max) break;
     if (NOT_A_CLAIM.test(sentence) || NEGATED.test(sentence)) continue;
     for (const part of clauses(sentence)) {
       source = part;

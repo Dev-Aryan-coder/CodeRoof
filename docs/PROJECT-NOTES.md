@@ -26,10 +26,11 @@
 - Future AGI score: `uv run --no-project --python 3.12 --with agent-learning-kit==0.3.9 evals/run_evals.py`
 
 ## Status
-- **Done:** Phases 1 to 3. Phase 4: all repairs. **Open in Phase 4:** one measurement with the big model, when its daily limit is free again: `node --env-file=.env evals/run_evals.mjs --ai --save after --show`
-- **Not committed yet.** The team decides when.
+- **Done:** Phases 1, 2, 3 and 5. Phase 4: all repairs.
+- **Open:** one measurement with the big model, when its daily limit is free again: `node --env-file=.env evals/run_evals.mjs --ai --save after --show`
+- Saved in git on the branch `verifier` (only on this computer). Not on GitHub yet.
 - **Waiting:** access to Future AGI. Registration (G1), questions to the organisers (G2).
-- **Next:** Phase 5, try to break it.
+- **Next:** Phase 6, 3 to 5 real people. Needs the team.
 
 ## Traps
 - The work happens in `Nexolve/coderoof-extension`. No website and no server are needed for the Verifier.

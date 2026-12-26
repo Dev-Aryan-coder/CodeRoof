@@ -60,11 +60,13 @@ export function turnTooltip(t: Turn): vscode.MarkdownString {
 function verificationLines(t: Turn): string[] {
   const v = t.verification;
   if (!v) return [];
-  const mark = { wrong: '❌ Wrong', unknown: '❓ Cannot check', supported: '✅ Supported' } as const, cell = (s: string) => s.replace(/\|/g, '\\|').replace(/\s+/g, ' ');
+  const mark = { wrong: '❌ Wrong', unknown: '❓ Cannot check', supported: '✅ Supported' } as const;
+  // A list, not a table: the editor shows this page as plain text.
+  const item = (r: (typeof v.results)[number]) => [`- ${mark[r.verdict]}${r.by === 'ai' && r.verdict !== 'unknown' ? ' (AI)' : ''}: ${r.text}`, `  - Why: ${r.reason}`, ...(r.proof && r.verdict !== 'unknown' ? [`  - Proof: ${r.proof}`] : [])];
   return [
     '', '## CodeRoof Verifier', '',
     `${v.wrong} wrong · ${v.supported} supported · ${v.unknown} cannot check · checked ${new Date(v.at).toLocaleString()}${v.mode === 'ai' ? ' with AI' : ' without AI'}`, '',
-    ...(v.results.length ? ['| Verdict | Claim | Why | Proof |', '|---|---|---|---|', ...(['wrong', 'unknown', 'supported'] as const).flatMap(k => v.results.filter(r => r.verdict === k).map(r => `| ${mark[k]}${r.by === 'ai' && k !== 'unknown' ? ' (AI)' : ''} | ${cell(r.text)} | ${cell(r.reason)} | ${r.proof && k !== 'unknown' ? cell(r.proof) : ''} |`))] : ['Nothing to check in this answer.']),
+    ...(v.results.length ? (['wrong', 'unknown', 'supported'] as const).flatMap(k => v.results.filter(r => r.verdict === k).flatMap(item)) : ['Nothing to check in this answer.']),
     '', '"Supported" is not a promise that the code works well. You decide.',
   ];
 }
