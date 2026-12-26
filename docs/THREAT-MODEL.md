@@ -1,0 +1,55 @@
+# Threat model: CodeRoof × Future AGI Hacks
+
+**Date:** 2026-12-26  **Covers:** `CodeRoof` extension, CLI (`coderoof.js`), `verify` agent, `telemetry.ts`, `evals/`  **Does not cover:** separate `CodeRoof_web_front` / `CodeRoof_web_backend` repos.
+
+## What we protect
+| Thing | Harm if stolen, changed or lost |
+|---|---|
+| User secrets (`.env`, API keys, `FI_SECRET_KEY`, LLM keys, code tokens) | Account takeover, unexpected cloud bills, repo leak |
+| User source code & chat history | IP / private data leaked to cloud LLMs or observability traces |
+| `.coderoof/ledger.json` & `.agents/rules/coderoof-decisions.md` | Loss of project decision history; AI silently contradicting agreed architecture |
+| Developer machine (files & shell) | Malicious code/comments triggering unwanted edits or commands |
+| AI API quota / budget | Runaway loop or oversized file payloads burning credits |
+
+## Flow and trust lines
+```text
+[UNTRUSTED: Source code / Comments / Chat messages / LLM responses]
+   │  ◄── Trust boundary 1: File & input intake (secret filter, path check, size cap)
+   ▼
+[Local CodeRoof Core: sanitizer, codecheck, rules, evidence, store]
+   │  ◄── Trust boundary 2: Outbound LLM & Future AGI telemetry (opt-in, redact, timeout, see data rules)
+   ▼
+[External: Local Ollama / Cloud LLM / Future AGI OTEL endpoint]
+   │  ◄── Trust boundary 3: AI output (strict JSON parse, guardAgreement, gate.ts)
+   ▼
+[Human Approval Gate] ──► (explicit yes only) ──► [.agents/rules/coderoof-decisions.md / exports]
+```
+
+## Threats (STRIDE + AI-specific + misuse)
+| ID | Who does what | Likely 1–3 | Harm 1–3 | Score | Protection | Test | Status |
+|---|---|---|---|---|---|---|---|
+| TH1 | Secret in source code or chat leaks into **Future AGI trace** or **LLM prompt** | 3 | 3 | **9** | **Data rules in [PLAN.md](./PLAN.md)**: Groq gets small redacted pieces after a yes, normal traces get no text and no code | T11, T32, T33 | open |
+| TH2 | **Prompt injection** inside repo comment or chat reply forces Verifier to approve bad code or run commands | 3 | 3 | **9** | Tools only read. The one exception is `run_tests` (TH11); untrusted text fenced; human approval required | T19, N6 | open |
+| TH3 | **Hallucinated citation** in Verifier tricks developer into rejecting valid code or overwriting decisions | 3 | 2 | **6** | `gate.ts` opens the place again and compares the content; without proof → "cannot check" | T17, T18, T37 | open |
+| TH4 | **False agreement** marks a questioning reply (`"Okay, what about Postgres?"`) as `AGREED` in reports & AI rules | 3 | 2 | **6** | Question guard applied to **both** `rules.ts` and `llm.ts` verdicts; manual decisions immutable | T01–T03, T08, N5 | open |
+| TH5 | **Path traversal** (`../../.env`) or symlink passed to `verify` / `codecheck` / CLI | 2 | 3 | **6** | `path.resolve` containment check + `isSecretFile()` + `maxFileBytes` | T20, N6 | open |
+| TH6 | **Secret committed to git** (`.env`, `FI_API_KEY`, screenshot containing key) | 2 | 3 | **6** | `.env` git-ignored, `.env.example` empty only, `git diff` + secret pattern scan before release | Phase 7 scan, N8 | open |
+| TH7 | **Denial / huge bill:** gigantic repo or loop burns LLM/Future AGI quota | 2 | 2 | **4** | At most 8 tool calls and 90 seconds, 40 lines each, checks without AI first | T10, T31 | open |
+| TH8 | **Ledger corruption / race:** two windows or crash mid-write wipes `ledger.json` | 2 | 3 | **6** | Atomic temp-write + rename, `.bak` auto-restore, `mergeLedgers()` | T23, T24, N7 | open |
+| TH9 | **XSS / HTML injection** in dashboard webview from chat text or file path | 2 | 3 | **6** | Escape all dynamic text rendered in webview; no `innerHTML` with raw AI text (verify in Phase 5) | Phase 5 audit | open |
+| TH10 | **Supply chain:** wrong or harmful npm/pip package | 1 | 3 | **3** | Exact official names (see RESOURCES), lock file, few packages | Phase 0 check | open |
+| TH11 | `run_tests` starts **harmful code** from the project's own test script | 1 | 3 | **3** | Shows the exact command, asks every time, time limit, never starts a command that the AI or the answer suggests | T19, T29, T30 | open |
+| TH12 | **False ✅** makes the user trust broken code | 2 | 3 | **6** | Gate, "cannot check" when unsure, wrong ✅ is the most important eval number, README names the limits | T16–T18, T37, evals | open |
+
+## Accepted risks
+| Risk | Why accepted | By whom | Look again |
+|---|---|---|---|
+| This is not a security test by professionals | Hackathon tool that runs on the developer's own computer | Team, **to confirm** | Before a public launch |
+| `run_tests` is not in a sandbox | The developer runs the same command anyway, and is asked each time | Team, **to confirm** | Before a public launch |
+| `localhost` addresses in `accountService.ts` and `classifierService.ts` | Defaults for development. The demo does not use the server | Team, **to confirm** | Before the server is used live |
+
+## On a bad day
+- **Who is told, and how:** Developer sees non-blocking status/warning in VS Code notification or CLI stderr; errors logged to `CodeRoof` Output channel (without secret values).
+- **Lock / disable AI or tracing:** Set `coderoof.classifier.mode = "rules"` (or `"off"`), remove `FI_API_KEY` / `FI_SECRET_KEY` from env, or run `verify --no-llm`.
+- **Replace a leaked key:** Immediately revoke & regenerate `FI_API_KEY` / `FI_SECRET_KEY` / LLM key at the provider dashboard (deleting from git is never enough).
+- **Restore data:** CodeRoof keeps `.coderoof/ledger.json.bak` and moves reset data into `.coderoof/reset-<date>/` instead of deleting it.
