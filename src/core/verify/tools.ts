@@ -1,0 +1,252 @@
+// The Verifier's tools. They only read — except runTests, which asks the user first.
+// Every path goes through `safe()`: inside the project, no secret file, no link that leads outside.
+
+import { execFileSync, spawn } from 'child_process';
+import * as fs from 'fs';
+import * as path from 'path';
+import { CODE_EXT, MAX_BYTES, isSecretFile, walkProject } from '../codecheck/files';
+import { gist } from '../decisions';
+import { redactSecrets } from '../sanitizer';
+import { isDecisionTurn } from '../topics';
+import { Turn } from '../types';
+import { Conflict, Proof } from './types';
+
+export const MAX_LINES = 40;
+const WALK_LIMIT = 5000;
+const posix = (p: string) => p.split(path.sep).join('/');
+
+/** Blanks out comments but keeps strings and line numbers. A comment is never proof that code exists. */
+export function withoutComments(src: string, ext: string): string[] {
+  const hash = ['.py', '.rb', '.sh', '.yml', '.yaml', '.toml', '.properties', '.php'].includes(ext);
+  const slash = !['.py', '.rb', '.sh', '.yml', '.yaml', '.toml', '.properties', '.html', '.htm', '.md', '.txt', '.json'].includes(ext);
+  const html = ['.html', '.htm', '.vue', '.svelte', '.xml', '.md'].includes(ext);
+  const sql = ext === '.sql';
+  let out = '', i = 0, quote = '';
+  while (i < src.length) {
+    const c = src[i], two = src.slice(i, i + 2);
+    if (quote) {
+      out += c;
+      if (c === '\\' && i + 1 < src.length) { out += src[i + 1]; i += 2; continue; }
+      if (c === quote || (c === '\n' && quote !== '`')) quote = '';
+      i++; continue;
+    }
+    const block = slash && two === '/*' ? '*/' : html && src.startsWith('<!--', i) ? '-->' : ext === '.py' && (src.startsWith('"""', i) || src.startsWith("'''", i)) ? src.slice(i, i + 3) : '';
+    if (block) {
+      const end = src.indexOf(block, i + (block.length === 3 && block !== '-->' ? 3 : 2));
+      const stop = end === -1 ? src.length : end + block.length;
+      out += src.slice(i, stop).replace(/[^\n]/g, ' ');
+      i = stop; continue;
+    }
+    if ((slash && two === '//' && src[i - 1] !== ':') || (hash && c === '#') || (sql && two === '--')) {
+      while (i < src.length && src[i] !== '\n') { out += ' '; i++; }
+      continue;
+    }
+    if (c === '"' || c === "'" || c === '`') quote = c;
+    out += c; i++;
+  }
+  return out.split(/\r?\n/);
+}
+
+export interface Hit { file: string; line: number; text: string }
+export type TestRun = { ran: false; why: string } | { ran: true; ok: boolean; command: string; summary: string; timedOut: boolean; /** The tests could not start (packages missing). Says nothing about the claim. */ notReady: boolean };
+
+const reEsc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+export class ProjectTools {
+  readonly root: string;
+  private readonly real: string;
+  private files?: string[];
+  private readonly code = new Map<string, string[] | null>();
+
+  constructor(root: string) {
+    this.root = path.resolve(root);
+    this.real = fs.realpathSync(this.root);
+  }
+
+  /** All files we may look at (not only code), and whether the list is complete. */
+  list(): { files: string[]; complete: boolean } {
+    this.files ??= walkProject(this.root, WALK_LIMIT, rel => !isSecretFile(rel));
+    return { files: this.files, complete: this.files.length < WALK_LIMIT };
+  }
+
+  /** Is this path allowed? Checked for every single read. */
+  safe(rel: string): { rel: string; abs: string } | { why: string; missing?: boolean } {
+    if (!rel || rel.includes('\0')) return { why: 'not a file name' };
+    const abs = path.resolve(this.root, rel);
+    const r = posix(path.relative(this.root, abs));
+    if (r.startsWith('..') || path.isAbsolute(r)) return { why: 'outside the project' };
+    if (r.split('/').some(part => part === '.git' || part === '.coderoof' || part === 'node_modules')) return { why: 'folder is not read' };
+    if (isSecretFile(r)) return { why: 'secret file, never read' };
+    let real: string;
+    try { real = fs.realpathSync(abs); } catch { return { why: 'not found', missing: true }; }
+    const inside = posix(path.relative(this.real, real));
+    if (inside.startsWith('..') || path.isAbsolute(inside)) return { why: 'a link that leads outside the project' };
+    if (isSecretFile(inside)) return { why: 'secret file, never read' };
+    const st = fs.statSync(real);
+    if (!st.isFile()) return { why: 'not a file' };
+    if (st.size > MAX_BYTES) return { why: 'bigger than 500 KB' };
+    return { rel: r, abs: real };
+  }
+
+  /** Full path, or the end of one ("auth.js", "routes/auth.js"). */
+  findFile(name: string): string[] {
+    const n = posix(name).replace(/^\.?\//, '');
+    if (!n || n.includes('..')) return [];
+    const direct = this.safe(n);
+    if ('rel' in direct) return [direct.rel];
+    return this.list().files.filter(f => f === n || f.endsWith('/' + n)).slice(0, 10);
+  }
+
+  /** Lines without comments (what counts as proof), or null when the file may not be read. */
+  codeLines(rel: string): string[] | null {
+    if (!this.code.has(rel)) {
+      const s = this.safe(rel);
+      this.code.set(rel, 'why' in s ? null : withoutComments(fs.readFileSync(s.abs, 'utf8'), path.extname(s.rel).toLowerCase()));
+    }
+    return this.code.get(rel)!;
+  }
+
+  /** At most 40 lines, secrets masked. This is what an AI may see. */
+  readLines(rel: string, from = 1, to = from + MAX_LINES - 1): { file: string; from: number; lines: string[]; total: number } | { why: string } {
+    const s = this.safe(rel);
+    if ('why' in s) return { why: s.why };
+    const all = redactSecrets(fs.readFileSync(s.abs, 'utf8')).split(/\r?\n/);
+    const a = Math.max(1, Math.min(Math.floor(from) || 1, all.length));
+    const b = Math.min(all.length, Math.max(a, Math.floor(to) || a), a + MAX_LINES - 1);
+    return { file: s.rel, from: a, lines: all.slice(a - 1, b).map(l => l.slice(0, 300)), total: all.length };
+  }
+
+  /** Finds a word or a piece of text in code files. Comments do not count. */
+  search(text: string, opts: { file?: string; limit?: number } = {}): Hit[] {
+    const q = text.trim();
+    if (q.length < 2) return [];
+    const word = /^[\w$]+$/.test(q);
+    const re = word ? new RegExp(`(?<![\\w$])${reEsc(q)}(?![\\w$])`) : new RegExp(reEsc(q), 'i');
+    const files = opts.file ? [opts.file] : this.list().files.filter(f => CODE_EXT.has(path.extname(f).toLowerCase()));
+    const hits: Hit[] = [];
+    for (const file of files) {
+      const lines = this.codeLines(file);
+      if (!lines) continue;
+      for (let i = 0; i < lines.length; i++) {
+        if (!re.test(lines[i])) continue;
+        hits.push({ file, line: i + 1, text: redactSecrets(lines[i]).trim().slice(0, 200) });
+        if (hits.length >= (opts.limit ?? 12)) return hits;
+      }
+    }
+    return hits;
+  }
+
+  /** Looks into every package.json / requirements.txt of the project, and the lock file for the real version. */
+  checkPackage(name: string): { manifests: string[]; unreadable: string[]; found: { file: string; line: number; text: string; range: string; installed: string | null }[] } {
+    const manifests = this.list().files.filter(f => /(^|\/)(package\.json|requirements\.txt)$/.test(f));
+    const found = [], unreadable: string[] = [];
+    for (const file of manifests) {
+      const s = this.safe(file);
+      if ('why' in s) { unreadable.push(file); continue; }
+      const src = fs.readFileSync(s.abs, 'utf8'), lines = src.split(/\r?\n/);
+      if (file.endsWith('.txt')) {
+        const i = lines.findIndex(l => new RegExp(`^\\s*${reEsc(name)}\\s*(?:$|[=<>~!\\[;])`, 'i').test(l));
+        if (i >= 0) found.push({ file, line: i + 1, text: lines[i].trim(), range: lines[i].replace(/^[^=<>~!]*/, '').trim(), installed: null });
+        continue;
+      }
+      let pkg: Record<string, Record<string, string> | undefined>;
+      try { pkg = JSON.parse(src.replace(/^\uFEFF/, '')); } catch { unreadable.push(file); continue; }
+      for (const group of ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies']) {
+        const deps = pkg[group];
+        if (!deps || typeof deps !== 'object' || !Object.prototype.hasOwnProperty.call(deps, name)) continue;
+        const start = lines.findIndex(l => l.includes(`"${group}"`));
+        const i = lines.findIndex((l, k) => k >= start && l.includes(`"${name}"`));
+        found.push({ file, line: i + 1, text: `${group}: "${name}": "${deps[name]}"`, range: String(deps[name]), installed: this.lockedVersion(path.dirname(s.abs), name) });
+        break;
+      }
+    }
+    return { manifests, unreadable, found };
+  }
+
+  private lockedVersion(dir: string, name: string): string | null {
+    try { return String(JSON.parse(fs.readFileSync(path.join(dir, 'package-lock.json'), 'utf8')).packages?.[`node_modules/${name}`]?.version ?? '') || null; } catch { return null; }
+  }
+
+
+  /** Files changed since the last commit, or null without git. */
+  gitChanges(): string[] | null {
+    try {
+      return execFileSync('git', ['-C', this.root, 'status', '--porcelain', '--untracked-files=all', '--', '.'], { encoding: 'utf8', timeout: 5000, stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true })
+        .split(/\r?\n/).filter(l => l.length > 3).map(l => l.slice(3).replace(/^"|"$/g, '')).filter(f => !isSecretFile(f)).slice(0, 60);
+    } catch { return null; }
+  }
+
+  /** The `test` script of package.json, shown to the user before it runs. */
+  testCommand(): { shown: string; script: string } | null {
+    try {
+      const script = JSON.parse(fs.readFileSync(path.join(this.root, 'package.json'), 'utf8')).scripts?.test;
+      if (typeof script !== 'string' || !script.trim() || /no test specified/.test(script)) return null;
+      return { shown: `npm test   (runs: ${script})`, script };
+    } catch { return null; }
+  }
+
+  /** Runs the project's own tests — only after `approve` says yes. Never a command that comes from an answer or an AI. */
+  async runTests(approve: (command: string) => Promise<boolean>, timeoutMs = 120_000): Promise<TestRun> {
+    const cmd = this.testCommand();
+    if (!cmd) return { ran: false, why: 'the project has no test script' };
+    if (!(await approve(cmd.shown))) return { ran: false, why: 'you did not allow running the tests' };
+    return new Promise(done => {
+      const win = process.platform === 'win32';
+      // Fixed command, so a shell is safe here (npm is a .cmd file on Windows).
+      const p = spawn('npm test', { cwd: this.root, shell: true, windowsHide: true, detached: !win, env: { ...process.env, CI: '1', NO_COLOR: '1', FORCE_COLOR: '0' }, stdio: ['ignore', 'pipe', 'pipe'] });
+      let out = '', timedOut = false, finished = false;
+      const keep = (d: Buffer) => { out = (out + d.toString('utf8')).slice(-20_000); };
+      p.stdout.on('data', keep); p.stderr.on('data', keep);
+      const finish = (ok: boolean) => {
+        if (finished) return;
+        finished = true; clearTimeout(timer);
+        done({ ran: true, ok, command: 'npm test', summary: testSummary(out), timedOut, notReady: !ok && /is not recognized as|command not found|: not found|Cannot find (?:module|package)|ERR_MODULE_NOT_FOUND/i.test(out) && !fs.existsSync(path.join(this.root, 'node_modules')) });
+      };
+      const timer = setTimeout(() => {
+        timedOut = true;
+        try { if (win) execFileSync('taskkill', ['/pid', String(p.pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true }); else process.kill(-p.pid!, 'SIGKILL'); } catch { p.kill('SIGKILL'); }
+        setTimeout(() => finish(false), 1000);
+      }, timeoutMs);
+      p.on('error', () => finish(false));
+      p.on('close', code => finish(code === 0 && !timedOut));
+    });
+  }
+}
+
+/** The one or two lines a person wants to see from a test run. */
+export function testSummary(out: string): string {
+  const lines = redactSecrets(out.replace(/\u001b\[[0-9;]*m/g, '')).split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const counts = lines.filter(l => /^(?:[ℹ#*]\s*)?(?:tests|pass|fail|Tests|Test Files|Test Suites)\b[:\s]+.*\d/.test(l) || /\b\d+ (?:passed|failed|passing|failing)\b/.test(l));
+  const pick = counts.length ? counts.slice(-4) : lines.slice(-2);
+  return pick.map(l => l.replace(/^[ℹ#*]\s*/, '')).join(', ').slice(0, 240) || 'no output';
+}
+
+// ---- memory: decisions the user agreed with
+
+const CHOICES: Record<string, [string, RegExp][]> = {
+  database: [['PostgreSQL', /\bpostgres(?:ql)?\b|\bpg\b/i], ['MySQL', /\bmysql2?\b/i], ['SQLite', /\bsqlite3?\b/i], ['MongoDB', /\bmongo(?:db|ose)?\b/i], ['MariaDB', /\bmariadb\b/i]],
+  'test tool': [['Jest', /\bjest\b/i], ['Vitest', /\bvitest\b/i], ['Mocha', /\bmocha\b/i]],
+  'server framework': [['Express', /\bexpress\b(?!-)/i], ['Fastify', /\bfastify\b/i], ['NestJS', /\bnest\.?js\b/i], ['Koa', /\bkoa\b/i], ['Hono', /\bhono\b/i]],
+  'package manager': [['npm', /\bnpm (?:install|i|run)\b/i], ['Yarn', /\byarn\b/i], ['pnpm', /\bpnpm\b/i], ['Bun', /\bbun\b/i]],
+};
+
+/** Does this answer go against something the user agreed with earlier? Only clear either/or choices. */
+export function checkDecisions(claims: readonly { text: string }[], turns: readonly Turn[], current: Turn): Conflict[] {
+  const older = turns.filter(t => t.id !== current.id && t.status === 'AGREED' && isDecisionTurn(t) && t.timestamp <= current.timestamp).sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+  const out: Conflict[] = [];
+  for (const [about, options] of Object.entries(CHOICES)) {
+    const named = (s: string) => options.filter(([, re]) => re.test(s)).map(([n]) => n);
+    const last = older.find(t => named(gist(t.answer)).length === 1);
+    if (!last) continue;
+    const [agreed] = named(gist(last.answer));
+    for (const c of claims) {
+      const said = named(c.text);
+      if (said.length !== 1 || said[0] === agreed || /\b(?:removed|deleted|replaced|instead of|migrated)\b/i.test(c.text)) continue;
+      out.push({ about, said: said[0], agreed, turnId: last.id, claimText: c.text });
+      break;
+    }
+  }
+  return out;
+}
+
+export const hitProof = (h: Hit): Proof => ({ file: h.file, line: h.line, text: h.text });

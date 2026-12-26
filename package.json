@@ -92,6 +92,18 @@
         "icon": "$(checklist)"
       },
       {
+        "command": "coderoof.verifyAnswer",
+        "title": "Verify Answer",
+        "category": "CodeRoof",
+        "icon": "$(verified)"
+      },
+      {
+        "command": "coderoof.setVerifyKey",
+        "title": "Set AI Key for the Verifier…",
+        "category": "CodeRoof",
+        "icon": "$(key)"
+      },
+      {
         "command": "coderoof.viewTurn",
         "title": "View Full Answer",
         "category": "CodeRoof",
@@ -360,6 +372,11 @@
           "group": "1_status@4"
         },
         {
+          "command": "coderoof.verifyAnswer",
+          "when": "view == coderoof.ledger && viewItem == coderoof.turn",
+          "group": "2_view@0"
+        },
+        {
           "command": "coderoof.viewTurn",
           "when": "view == coderoof.ledger && viewItem == coderoof.turn",
           "group": "2_view@1"
@@ -400,6 +417,10 @@
         },
         {
           "command": "coderoof.resetProjectData",
+          "when": "coderoof.connected"
+        },
+        {
+          "command": "coderoof.verifyAnswer",
           "when": "coderoof.connected"
         },
         {
@@ -555,6 +576,7 @@
     "vitest": "^3.2.0"
   },
   "dependencies": {
+    "@traceai/fi-core": "1.4.2",
     "docx": "^9.18.0",
     "pdfkit": "^0.15.2"
   },

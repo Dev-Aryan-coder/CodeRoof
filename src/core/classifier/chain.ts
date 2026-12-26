@@ -10,7 +10,7 @@
 
 import { LedgerStore } from '../store';
 import { Turn } from '../types';
-import { classifyByRules, looksLikeQuestion } from './rules';
+import { asksAfterFriendlyWord, classifyByRules, looksLikeQuestion } from './rules';
 import { ClassifierMode, Verdict } from './types';
 import { normalizeTopic } from '../topics';
 
@@ -48,7 +48,7 @@ export async function runChain(prevAnswer: string, nextMsg: string, deps: ChainD
  * Unless the rules also saw agreement, such a verdict is capped below the threshold → Needs Review (you decide).
  */
 export function guardAgreement(verdict: Verdict, nextMsg: string, rules: Verdict | null): Verdict {
-  if (verdict.status !== 'AGREED' || rules?.status === 'AGREED' || !looksLikeQuestion(nextMsg)) return verdict;
+  if (verdict.status !== 'AGREED' || (rules?.status === 'AGREED' && !asksAfterFriendlyWord(nextMsg)) || !(looksLikeQuestion(nextMsg) || asksAfterFriendlyWord(nextMsg))) return verdict;
   return { ...verdict, confidence: Math.min(verdict.confidence, 0.5), reason: 'Your reply was a question — please check' };
 }
 

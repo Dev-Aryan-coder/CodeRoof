@@ -28,6 +28,8 @@ const configs = [
   { ...common, entryPoints: ['src/hook/hook.ts'], outfile: 'dist/hook.js', sourcemap: false },
   // Command-line tool used by chat slash commands (Phase 8): `node cli.js pdf|docx|md|summary [projectRoot]`
   { ...common, entryPoints: ['src/cli/coderoof.ts'], outfile: 'dist/cli.js', sourcemap: false },
+  // Future AGI tracing, loaded by the CLI only when both FI_* keys are set.
+  { ...common, entryPoints: ['src/trace/fi.ts'], outfile: 'dist/trace.js', sourcemap: false, minify: true },
 ];
 
 if (watch) {

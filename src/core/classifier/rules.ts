@@ -53,6 +53,21 @@ export function looksLikeQuestion(nextUserMessage: string): boolean {
     /^(what|how|why|when|where|which|who|whose|can|could|would|should|will|is|are|do|does|did|hmm+|what about)\b/i.test(msg);
 }
 
+/**
+ * "Okay, what about Postgres?", "Nice, but is this safe?" — the friendly word is only an opening, the user asks something.
+ * Not meant: "Thanks! What next?" (thanks is a sentence of its own) and "Thanks, can you also add tests?" (builds on the answer).
+ */
+export function asksAfterFriendlyWord(nextUserMessage: string): boolean {
+  const parts = nextUserMessage.trim().split(/(?<=[.!])\s+|\n+/);
+  if (AGREE_START.test(parts[0])) {
+    const rest = parts[0].replace(AGREE_START, '').replace(/^[\s,;:.!–-]+/, '').replace(/^(?:but|so|and|then)\b[\s,]*/i, '');
+    if (!rest || /^(?:do (?:it|that|this|so)|will do)\b/i.test(rest) || /^(?:can|could) (?:it|we) also\b/i.test(rest) || /^(?:can|could|would) you (?:please |also |now )*(?:add|make|create|write|implement|change|update|use|do|show)\b/i.test(rest)) return false;
+    return looksLikeQuestion(rest);
+  }
+  const said = parts.find(p => AGREE_ANYWHERE.some(a => a.test(p)));
+  return !!said && looksLikeQuestion(said);
+}
+
 export function classifyByRules(nextUserMessage: string): Verdict | null {
   const msg = nextUserMessage.trim();
   if (!msg) return null;
@@ -64,6 +79,7 @@ export function classifyByRules(nextUserMessage: string): Verdict | null {
   if (dis) return v('DISAGREED', 0.85, 'User asked for a correction');
 
   if (BUILDS_ON.test(msg)) return v('AGREED', 0.85, 'User built on the answer');
+  if (asksAfterFriendlyWord(msg)) return v('AGREED', 0.5, 'Your reply was a question — please check');
   if (AGREE_START.test(msg)) {
     // A short "thanks!" is very clear; a long message starting with "ok" is less so.
     return msg.length <= 80 ? v('AGREED', 0.9, 'User accepted the answer') : v('AGREED', 0.7, 'User seems to accept it');

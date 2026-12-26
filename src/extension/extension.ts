@@ -15,6 +15,7 @@ import { MenuViewProvider } from './menuView';
 import { RecapScheduler } from './recapScheduler';
 import { registerClassifierCommands } from './classifierCommands';
 import { registerCommands } from './commands';
+import { registerVerifyCommands } from './verifyCommands';
 import { registerReportCommands } from './reportCommands';
 import { registerCodebaseCommands } from './codebaseCommands';
 import { InboxWatcher } from './inboxWatcher';
@@ -170,6 +171,7 @@ export function activate(context: vscode.ExtensionContext) {
   }
 
   registerCommands(context, { ledger: () => ledger, log });
+  registerVerifyCommands(context, () => ledger, log, distDir);
   registerDemoCommands(context, { ledger: () => ledger, log, hookJs: path.join(distDir, 'hook.js'), openDashboard: () => dashboard.show() });
   registerClassifierCommands(context, classifier, () => ledger, log, refreshClassifierInfo);
   registerReportCommands(context, () => ledger, log);

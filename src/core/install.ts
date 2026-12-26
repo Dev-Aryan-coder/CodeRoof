@@ -71,6 +71,8 @@ export function installTools(projectRoot: string, distDir: string): { cli: boole
   const data = path.join(distDir, 'data');
   if (!fs.existsSync(cli) || !fs.existsSync(data)) return { cli: false, skills };
   fs.copyFileSync(cli, p.cliScript);
+  const trace = path.join(distDir, 'trace.js');
+  if (fs.existsSync(trace)) fs.copyFileSync(trace, path.join(p.binDir, 'trace.js'));
   fs.mkdirSync(p.cliDataDir, { recursive: true });
   for (const f of fs.readdirSync(data)) fs.copyFileSync(path.join(data, f), path.join(p.cliDataDir, f));
   return { cli: true, skills };

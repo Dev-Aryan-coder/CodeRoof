@@ -1,5 +1,6 @@
 // Phase 10 — hardening: damaged ledger, two windows, huge / badly encoded answers, paths with spaces,
 // speed with 5,000 answers, no network with default settings, Reset Project Data.
+import { verifyAnswer } from '../../src/core/verify';
 import { execSync, spawn } from 'child_process';
 import * as esbuild from 'esbuild';
 import { unzipSync, strFromU8 } from 'fflate';
@@ -280,6 +281,9 @@ describe('privacy: default settings make no network calls', () => {
       reviewCodebase(root, idx);
       renderUnderstand(root, idx, s.all());
       await exportCodebaseGuide(root, s.all(), 'pdf');
+      // The Verifier without AI. An AI key in the environment alone must not change that.
+      const run = await verifyAnswer(root, { ...s.all()[0], answer: 'Installed `helmet`. Created `a.js`.' }, { turns: s.all() });
+      expect(run.results.map(r => r.verdict)).toEqual(expect.arrayContaining(['supported']));
     } finally {
       globalThis.fetch = saved.fetch;
       Object.assign(http, { request: saved.hr, get: saved.hg });
@@ -302,7 +306,8 @@ describe('privacy: default settings make no network calls', () => {
         if (!/^https?:\/\/(localhost|127\.0\.0\.1)[:/]/.test(m[0])) outside.push(`${path.basename(f)}: ${m[0]}`);
       }
     }
-    expect(outside).toEqual([]);
+    // The only one: the Verifier's AI. It needs the user's own key AND a yes for this project (see verifyAgent.test.ts).
+    expect(outside.filter(o => o !== 'ai.ts: https://api.groq.com/openai/v1')).toEqual([]);
     const props = pkg.contributes.configuration.properties;
     for (const [k, v] of Object.entries(props) as [string, { default?: unknown }][]) {
       if (typeof v.default === 'string' && /^https?:/.test(v.default)) expect(v.default, k).toMatch(/^https?:\/\/(localhost|127\.0\.0\.1)[:/]/);

@@ -206,3 +206,21 @@ describe('safety net: an AI "AGREED" to a plain question goes to review', () => 
     expect((await runChain('a', 'what? that is broken?', { mode: 'local', threshold: 0.8, local: async () => dis }))?.confidence).toBe(0.95);
   });
 });
+
+describe('a friendly word before a question is not agreement', () => {
+  it.each([
+    'Okay, what about switching from MySQL to Postgres?', 'Sure, why did it return 500?', 'Nice, but is this safe against SQL injection?',
+    'Right, so where do I put the key?', 'ok but how do I run it', 'Great, does it handle empty input?', 'Thanks, why is it so slow?', 'So it works?',
+  ])('unsure: %s', msg => {
+    const v = classifyByRules(msg);
+    expect(v === null || v.status !== 'AGREED' || v.confidence < 0.8).toBe(true);
+  });
+  it.each([
+    'Thanks, works great!', 'ok now add input validation to it', 'Thanks! What should we do next?', 'Perfect. How do I deploy it?', 'Thanks, can you also add tests?',
+    'It works now! Why was it broken?', 'yes', 'ok, understood what you mean', 'ok do it', 'ok will do',
+  ])('still agreed: %s', msg => { expect(classifyByRules(msg)).toMatchObject({ status: 'AGREED' }); expect(classifyByRules(msg)!.confidence).toBeGreaterThanOrEqual(0.8); });
+  it('an AI that says AGREED to such a question does not get through either', async () => {
+    const out = await runChain('Use MySQL.', 'Okay, what about switching to Postgres?', { mode: 'local', threshold: 0.8, local: async () => ({ status: 'AGREED', confidence: 0.95, reason: 'accepts', topic: null, source: 'local' }) });
+    expect(out!.confidence).toBeLessThan(0.8);
+  });
+});

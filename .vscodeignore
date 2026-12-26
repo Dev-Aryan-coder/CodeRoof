@@ -12,4 +12,8 @@ media/coderoof-logo.jpg
 *.vsix
 scripts/**
 coverage/**
+docs/**
+evals/**
 .vscode-test/**
+.env
+.env.*

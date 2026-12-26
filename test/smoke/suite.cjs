@@ -103,6 +103,14 @@ exports.run = async function run_() {
     await waitFor('a CodeRoof tab', () => vscode.window.tabGroups.all.some(g => g.tabs.some(t => t.label === 'CodeRoof')));
   });
 
+  await step('Verify Answer checks an answer and keeps its status', async () => {
+    const t = ledger().turns.find(x => !x.verification), before = t.status;
+    await run('coderoof.verifyAnswer', t.id);
+    const after = ledger().turns.find(x => x.id === t.id);
+    assert(after.verification && after.verification.mode === 'offline', 'no result was saved');
+    assert(after.status === before, 'the status changed by itself');
+  });
+
   await step('Agree / Disagree commands change the ledger', async () => {
     const t = ledger().turns.find(x => x.status === 'OPEN' || x.status === 'NEEDS_REVIEW');
     assert.ok(t, 'no undecided demo answer');

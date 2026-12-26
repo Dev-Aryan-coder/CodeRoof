@@ -1,0 +1,105 @@
+// One check from start to end: claims → own checks → (AI agent) → gate → verdicts.
+// Without an AI nothing leaves the computer, except the optional trace (names and numbers only).
+
+import * as crypto from 'crypto';
+import { Span, Tracer, nullTracer } from '../telemetry';
+import { preview } from '../ledgerOps';
+import { Turn } from '../types';
+import { AiClient, AiConfig, AiSent, isLocal } from './ai';
+import { RunStep, runAgent } from './agent';
+import { extractClaims, labelsOnly } from './claims';
+import { checkClaim } from './gate';
+import { PROMPT_VERSION } from './prompt';
+import { ProjectTools, TestRun, checkDecisions } from './tools';
+import { ClaimResult, Step, Verification, VerifyRun } from './types';
+
+export interface VerifyOptions {
+  tracer?: Tracer;
+  /** Without it, no AI is used. */
+  ai?: AiConfig | null;
+  /** Asked before the project's own tests are started. Without it they never run. */
+  approveTests?: (command: string) => Promise<boolean>;
+  /** Called for every request to the AI, before it is sent. */
+  onSend?: (s: AiSent) => void;
+  /** All recorded answers: the memory of earlier decisions. */
+  turns?: readonly Turn[];
+  maxMs?: number;
+  testTimeoutMs?: number;
+  fetchFn?: typeof fetch;
+}
+
+export const count = (r: readonly ClaimResult[]) => ({
+  supported: r.filter(x => x.verdict === 'supported').length,
+  wrong: r.filter(x => x.verdict === 'wrong').length,
+  unknown: r.filter(x => x.verdict === 'unknown').length,
+});
+
+export async function verifyAnswer(root: string, turn: Turn, opts: VerifyOptions = {}): Promise<VerifyRun> {
+  const started = Date.now(), steps: Step[] = [], tracer = opts.tracer ?? nullTracer;
+  const run = tracer.start('coderoof.verify', 'AGENT');
+  run.content(turn.answer);
+  const step: RunStep = async (name, kind, fn) => {
+    const span: Span = run.child(name, kind), t = Date.now();
+    try {
+      const { value, info } = await fn((i, o) => span.content(i, o));
+      span.set(info);
+      steps.push({ name, ms: Date.now() - t, info });
+      return value;
+    } catch (e) {
+      span.set({ failed: true });
+      steps.push({ name, ms: Date.now() - t, info: { failed: true } });
+      throw e;
+    } finally { span.end(); }
+  };
+
+  try {
+    const tools = new ProjectTools(root);
+    const claims = await step('verify.claims', 'CHAIN', async content => {
+      const value = extractClaims(turn.answer, { root: tools.root });
+      content(turn.answer, value.map(c => `${c.id} ${c.kind}: ${c.text}`).join('\n'));
+      return { value, info: { claims: value.length } };
+    });
+
+    let tests: TestRun | undefined;
+    if (opts.approveTests && claims.some(c => c.kind === 'tests')) {
+      tests = await step('verify.tests', 'TOOL', async () => {
+        const value = await tools.runTests(opts.approveTests!, opts.testTimeoutMs);
+        return { value, info: { ran: value.ran, passed: value.ran && value.ok } };
+      });
+    }
+
+    let results: ClaimResult[] = [];
+    for (const claim of claims) results.push(await step('verify.check', 'GUARDRAIL', async content => {
+      let value: ClaimResult;
+      try { value = checkClaim(claim, tools, tests); } catch (e) {
+        // A broken file must never turn into a verdict.
+        value = { claim, verdict: 'unknown', reason: `The check failed (${(e as NodeJS.ErrnoException).code ?? 'error'}).`, proof: [], by: 'program' };
+      }
+      content(claim.text, `${value.verdict}: ${value.reason}\n${value.proof.map(p => `${p.file ?? ''}:${p.line ?? ''} ${p.text}`).join('\n')}`);
+      return { value, info: { id: claim.id, kind: claim.kind, verdict: value.verdict, proofs: value.proof.length } };
+    }));
+
+    let model: string | null = null, aiRequests = 0, toolCalls = 0, stopped: string | null = null;
+    if (opts.ai) {
+      const ai = new AiClient(opts.ai, Date.now() + (opts.maxMs ?? (isLocal(opts.ai) ? 600_000 : 90_000)), opts.onSend, opts.fetchFn);
+      const out = await runAgent({ answer: turn.answer, results, tools, ai, step });
+      ({ results, toolCalls, stopped } = out);
+      aiRequests = ai.requests; model = [...ai.used].join(' + ') || ai.model || null;
+    }
+
+    const conflicts = opts.turns ? checkDecisions(results.map(r => r.claim), opts.turns, turn) : [];
+    const c = count(results);
+    await step('verify.decision', 'CHAIN', async () => ({ value: null, info: { ...c, conflicts: conflicts.length } }));
+    run.set({ mode: opts.ai ? 'ai' : 'offline', ...(model ? { model, prompt: PROMPT_VERSION } : {}), claims: results.length, ...c, aiRequests, toolCalls, finished: !stopped });
+    run.content(undefined, `${c.supported} supported, ${c.wrong} wrong, ${c.unknown} cannot check`);
+    return { id: crypto.randomUUID(), turnId: turn.id, at: new Date().toISOString(), results, steps, conflicts, mode: opts.ai ? 'ai' : 'offline', model, aiRequests, toolCalls, stopped, ms: Date.now() - started };
+  } finally { run.end(); }
+}
+
+/** What is kept with the answer in the ledger. The status of the answer is not touched: the user decides. */
+export function summarize(run: VerifyRun): Verification {
+  return {
+    at: run.at, mode: run.mode, ...count(run.results),
+    results: run.results.map(r => ({ text: preview(labelsOnly(r.claim.text), 200), verdict: r.verdict, reason: preview(r.reason, 200), proof: r.proof[0] ? preview(`${r.proof[0].file ? r.proof[0].file + (r.proof[0].line ? `:${r.proof[0].line}` : '') + '  ' : ''}${r.proof[0].text}`, 200) : null, by: r.by })),
+  };
+}

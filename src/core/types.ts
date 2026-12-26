@@ -1,5 +1,7 @@
 // Shared data model. No `vscode` imports anywhere in src/core.
 
+import type { Verification } from './verify/types';
+
 export type TurnStatus = 'AGREED' | 'DISAGREED' | 'OPEN' | 'NEEDS_REVIEW' | 'SUPERSEDED';
 // 'groq' = labelled by the old user-key Groq option (kept so older ledgers still load); 'cloud' = CodeRoof AI.
 export type Source = 'rules' | 'local' | 'cloud' | 'groq' | 'manual' | 'evidence' | 'pending';
@@ -47,6 +49,8 @@ export interface Turn {
   evidence?: Evidence | null;
   /** Phase 13: /codebase-understand answers — the user's ✓/✗ for single file summaries (wins over the answer's status). */
   fileVerdicts?: Record<string, 'AGREED' | 'DISAGREED'> | null;
+  /** CodeRoof Verifier: the last check of this answer's claims. Never changes the status, the user decides. */
+  verification?: Verification | null;
 }
 
 export interface Evidence {

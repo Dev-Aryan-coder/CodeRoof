@@ -4,3 +4,6 @@ dist/
 .coderoof/
 coverage/
 .vscode-test/
+.env
+.env.*
+!.env.example

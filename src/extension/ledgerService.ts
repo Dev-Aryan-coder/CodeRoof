@@ -14,6 +14,7 @@ import { isDemo, loadDemoData, removeDemoData } from '../core/demoData';
 import { writeSummary } from '../core/summary';
 import { acceptSupersede, keepBoth, refreshDerived, setTopic } from '../core/topics';
 import { Turn, TurnStatus } from '../core/types';
+import type { Verification } from '../core/verify/types';
 
 export class LedgerService implements vscode.Disposable {
   private store: LedgerStore;
@@ -154,6 +155,16 @@ export class LedgerService implements vscode.Disposable {
     this.store.save();
     this.changed.fire();
     return true;
+  }
+
+  /** Verifier: keeps the last check with the answer. Status and who decided it stay the same. */
+  setVerification(id: string, v: Verification): void {
+    this.store.reloadIfChanged();
+    const t = this.store.get(id);
+    if (!t) return;
+    t.verification = v;
+    this.store.save();
+    this.changed.fire();
   }
 
   /** Changes only the note (status and who decided it stay the same). */

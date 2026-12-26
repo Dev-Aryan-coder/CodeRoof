@@ -56,6 +56,19 @@ export function turnTooltip(t: Turn): vscode.MarkdownString {
 }
 
 /** Full turn as Markdown for the read-only viewer. Answer is shown verbatim. */
+/** The last check of the Verifier, worst first. */
+function verificationLines(t: Turn): string[] {
+  const v = t.verification;
+  if (!v) return [];
+  const mark = { wrong: '❌ Wrong', unknown: '❓ Cannot check', supported: '✅ Supported' } as const, cell = (s: string) => s.replace(/\|/g, '\\|').replace(/\s+/g, ' ');
+  return [
+    '', '## CodeRoof Verifier', '',
+    `${v.wrong} wrong · ${v.supported} supported · ${v.unknown} cannot check · checked ${new Date(v.at).toLocaleString()}${v.mode === 'ai' ? ' with AI' : ' without AI'}`, '',
+    ...(v.results.length ? ['| Verdict | Claim | Why | Proof |', '|---|---|---|---|', ...(['wrong', 'unknown', 'supported'] as const).flatMap(k => v.results.filter(r => r.verdict === k).map(r => `| ${mark[k]}${r.by === 'ai' && k !== 'unknown' ? ' (AI)' : ''} | ${cell(r.text)} | ${cell(r.reason)} | ${r.proof && k !== 'unknown' ? cell(r.proof) : ''} |`))] : ['Nothing to check in this answer.']),
+    '', '"Supported" is not a promise that the code works well. You decide.',
+  ];
+}
+
 export function turnMarkdown(t: Turn): string {
   return [
     `# ${STATUS_SYMBOL[t.status]} ${STATUS_LABEL[t.status]}`,
@@ -63,6 +76,7 @@ export function turnMarkdown(t: Turn): string {
     `- **Time:** ${new Date(t.timestamp).toLocaleString()}`,
     `- **Model:** ${t.model ?? 'unknown'} · **Tokens:** ${t.inputTokens} in / ${t.outputTokens} out · **Tool calls:** ${t.toolCalls}`,
     `- **Decided by:** ${t.source === 'evidence' && t.evidence ? `your code — found in ${t.evidence.file}${t.evidence.removedAt ? ', then removed' : ''}` : t.source}${t.note ? ` · **Note:** ${t.note}` : ''}`,
+    ...verificationLines(t),
     '',
     '## You asked',
     '',
