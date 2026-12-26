@@ -2,7 +2,7 @@
   "name": "coderoof",
   "displayName": "CodeRoof",
   "description": "Remembers what you agreed with in your AI chats — and exports only that, word for word, with 0 AI tokens. Made for Antigravity.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "coderoof",
   "license": "UNLICENSED",
   "private": true,

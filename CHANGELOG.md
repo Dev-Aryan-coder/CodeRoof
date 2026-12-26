@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0 — CodeRoof Verifier
+- **Verify Answer** (right-click an answer, or the command list): splits an AI answer into claims and checks each one in your project: ✅ Supported, ❌ Wrong or ❓ Cannot check, with the file and line as proof. Also as `node .coderoof/bin/coderoof.js verify`.
+- Works without AI and without internet. With your own Groq key (**Set AI Key for the Verifier…**) or a local AI it also reads what the code does. It asks once for each project before anything is sent, and each time before it runs your tests.
+- Every AI verdict needs a real place in the code and the agreement of a second AI. The decision stays yours.
+- "Okay, what about Postgres?" is no longer labelled as agreement.
+- More kinds of keys are masked before anything is sent.
+
 ### CodeRoof AI explains your files (Pro, W5)
 - New command **CodeRoof: Explain Files with CodeRoof AI (Pro)** (also in the Menu and after a codebase scan): the CodeRoof server explains every new or changed file in the same deep, simple format as `/codebase-understand`. 1 codebase credit per file (Pro 300 / month, Team 1,500); Free gets an upgrade prompt and can keep using the IDE's AI.
 - Asks every time, showing exactly what is sent (path, measured facts, code with passwords / keys / emails masked, first 12,000 characters) and how many credits it uses. `.env` and key files are never read. Every file sent is listed in "Data sent today".
