@@ -4,10 +4,12 @@
 import * as crypto from 'crypto';
 import { Span, Tracer, nullTracer } from '../telemetry';
 import { preview } from '../ledgerOps';
+import { TurnFile } from '../codeStore';
 import { Turn } from '../types';
 import { AiClient, AiConfig, AiSent, isLocal } from './ai';
 import { RunStep, runAgent } from './agent';
 import { extractClaims, labelsOnly } from './claims';
+import { Changes } from './changes';
 import { checkClaim } from './gate';
 import { PROMPT_VERSION } from './prompt';
 import { oneLine } from './text';
@@ -24,6 +26,8 @@ export interface VerifyOptions {
   onSend?: (s: AiSent) => void;
   /** All recorded answers: the memory of earlier decisions. */
   turns?: readonly Turn[];
+  /** Old and new code of the files that this answer changed. null = not known. */
+  files?: readonly TurnFile[] | null;
   maxMs?: number;
   testTimeoutMs?: number;
   fetchFn?: typeof fetch;
@@ -54,7 +58,7 @@ export async function verifyAnswer(root: string, turn: Turn, opts: VerifyOptions
   };
 
   try {
-    const tools = new ProjectTools(root);
+    const tools = new ProjectTools(root, opts.files ? new Changes(opts.files, Date.parse(turn.timestamp)) : null);
     const claims = await step('verify.claims', 'CHAIN', async content => {
       const value = extractClaims(turn.answer, { root: tools.root });
       content(turn.answer, value.map(c => `${c.id} ${c.kind}: ${c.text}`).join('\n'));
@@ -91,7 +95,7 @@ export async function verifyAnswer(root: string, turn: Turn, opts: VerifyOptions
     const conflicts = opts.turns ? checkDecisions(results.map(r => r.claim), opts.turns, turn) : [];
     const c = count(results);
     await step('verify.decision', 'CHAIN', async () => ({ value: null, info: { ...c, conflicts: conflicts.length } }));
-    run.set({ mode: opts.ai ? 'ai' : 'offline', ...(model ? { model, prompt: PROMPT_VERSION } : {}), claims: results.length, ...c, aiRequests, toolCalls, finished: !stopped });
+    run.set({ mode: opts.ai ? 'ai' : 'offline', ...(model ? { model, prompt: PROMPT_VERSION } : {}), claims: results.length, changed: opts.files?.length ?? 0, ...c, aiRequests, toolCalls, finished: !stopped });
     run.content(undefined, `${c.supported} supported, ${c.wrong} wrong, ${c.unknown} cannot check`);
     return { id: crypto.randomUUID(), turnId: turn.id, at: new Date().toISOString(), results, steps, conflicts, mode: opts.ai ? 'ai' : 'offline', model, aiRequests, toolCalls, stopped, ms: Date.now() - started };
   } finally { run.end(); }

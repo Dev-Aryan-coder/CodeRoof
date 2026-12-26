@@ -1,4 +1,4 @@
-// "Connect Project": sets up .coderoof/ and registers the Stop hook in .agents/hooks.json.
+// "Connect Project": sets up .coderoof/ and registers our hooks in .agents/hooks.json.
 
 import * as fs from 'fs';
 import * as path from 'path';
@@ -18,6 +18,25 @@ export interface ConnectResult {
 /** Command Antigravity runs. Absolute path + forward slashes, because the hook's cwd is .agents/. */
 export function hookCommand(hookScriptPath: string): string {
   return `node "${hookScriptPath.replace(/\\/g, '/')}"`;
+}
+
+/** Stop: the command stands directly in the list (verified in Phase 0). PreToolUse: with a matcher on the tool name. */
+const hookGroup = (script: string, enabled = true) => ({
+  enabled,
+  Stop: [{ type: 'command', command: hookCommand(script), timeout: 10 }],
+  PreToolUse: [{ matcher: 'write_file|edit_file', hooks: [{ type: 'command', command: hookCommand(script), timeout: 5 }] }],
+});
+
+/** Projects connected by an older version get the new hook too. Only our own group, and never when it is missing or broken. */
+export function updateHooks(projectRoot: string): boolean {
+  const p = coderoofPaths(projectRoot);
+  let hooks: Record<string, unknown>;
+  try { hooks = JSON.parse(fs.readFileSync(p.hooksJson, 'utf8')); } catch { return false; }
+  const own = hooks?.[HOOK_GROUP] as { enabled?: boolean; PreToolUse?: unknown } | undefined;
+  if (!own || typeof own !== 'object' || own.PreToolUse) return false;
+  hooks[HOOK_GROUP] = hookGroup(p.hookScript, own.enabled !== false);
+  fs.writeFileSync(p.hooksJson, JSON.stringify(hooks, null, 2) + '\n');
+  return true;
 }
 
 export function connectProject(projectRoot: string, bundledHookJs: string): ConnectResult {
@@ -46,11 +65,7 @@ export function connectProject(projectRoot: string, bundledHookJs: string): Conn
     }
   }
   for (const g of LEGACY_GROUPS) delete hooks[g];
-  // Format verified in Phase 0: the command goes directly on each event entry.
-  hooks[HOOK_GROUP] = {
-    enabled: true,
-    Stop: [{ type: 'command', command: hookCommand(p.hookScript), timeout: 10 }],
-  };
+  hooks[HOOK_GROUP] = hookGroup(p.hookScript);
   fs.writeFileSync(p.hooksJson, JSON.stringify(hooks, null, 2) + '\n');
 
   return { configCreated, hooksJsonCreated, hookScript: p.hookScript };

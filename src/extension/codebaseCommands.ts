@@ -12,6 +12,7 @@ import { exportCodebaseGuide } from '../core/codebase/guide';
 import { buildMap, writeMap } from '../core/codebase/map';
 import { scanProject } from '../core/codebase/scan';
 import { absorbSummaries, pendingFiles } from '../core/codebase/summaries';
+import { appendLog } from '../core/housekeeping';
 import { coderoofPaths } from '../core/paths';
 import { ReportFormat } from '../core/reports/export';
 import { AccountService } from './accountService';
@@ -199,9 +200,9 @@ async function explainWithCloud(l: LedgerService, account: AccountService, log: 
 /** Lists each file sent (never its content) in .coderoof/sent-log.jsonl — shown in the dashboard's "Data sent today". */
 function logSent(root: string, file: string, chars: number, masked: number) {
   try {
-    fs.appendFileSync(coderoofPaths(root).sentLog, JSON.stringify({
+    appendLog(coderoofPaths(root).sentLog, JSON.stringify({
       ts: new Date().toISOString(), provider: 'coderoof-ai',
       payload: { file: `Codebase file ${file} — ${chars.toLocaleString()} characters of code${masked ? `, ${masked} secret(s) masked` : ''}` },
-    }) + '\n');
+    }));
   } catch { /* logging must never stop the run */ }
 }

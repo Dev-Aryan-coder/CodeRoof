@@ -1,7 +1,9 @@
 // CodeRoof Verifier — checks whether the claims in an AI answer are true in the real project.
 // No vscode imports, no network here.
 
-export type ClaimKind = 'file' | 'symbol' | 'package' | 'route' | 'removed' | 'tests' | 'code' | 'other';
+export type ClaimKind = 'file' | 'symbol' | 'package' | 'route' | 'removed' | 'tests' | 'code' | 'other'
+  /** "I did not touch x.js", "I only changed x.js" */
+  | 'untouched' | 'only';
 
 export interface Claim {
   id: string;
@@ -16,6 +18,8 @@ export interface Claim {
   /** HTTP method of a route. */
   method?: string;
   version?: string;
+  /** 'only': all files that the answer names anywhere. */
+  named?: string[];
   /** Who found this claim: our own rules or an AI model. */
   foundBy: 'rules' | 'ai';
 }

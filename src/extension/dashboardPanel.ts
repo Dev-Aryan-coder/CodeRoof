@@ -175,6 +175,19 @@ export class DashboardPanel implements vscode.Disposable {
           }
           return;
         }
+        case 'code':
+          if (l && m.id && l.get(m.id)) {
+            let files: ReturnType<LedgerService['fileChanges']> = null;
+            try { files = l.fileChanges(m.id); } catch (err) { this.log(`Reading the code of an answer failed: ${String(err)}`); }
+            void this.panel?.webview.postMessage({ type: 'code', id: m.id, files });
+          }
+          return;
+        case 'openFile': {
+          // Only a file the AI wrote for this answer, never any other path from the webview.
+          const f = l && m.id ? l.get(m.id)?.wrote?.find(x => x === m.file) : undefined;
+          if (l && f) await vscode.window.showTextDocument(vscode.Uri.file(path.join(l.root, f)), { preview: true, viewColumn: vscode.ViewColumn.Beside });
+          return;
+        }
         case 'verify':
           await vscode.commands.executeCommand('coderoof.verifyAnswer', m.id);
           break;

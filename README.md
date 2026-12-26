@@ -215,5 +215,8 @@ If an AI answer's code ends up in one of your files, CodeRoof marks the answer *
 
 - Every save keeps the previous ledger as `.coderoof/ledger.json.bak`; a damaged ledger is restored from it automatically.
 - Two Antigravity windows on the same project can't overwrite each other's decisions.
-- **CodeRoof: Reset Project Data…** starts the project from zero — the old files are moved to `.coderoof/reset-<date>/`, not deleted.
+- **CodeRoof: Reset Project Data…** starts the project from zero. "Reset" moves the old files (also the stored code) to `.coderoof/reset-<date>/`; "Delete for good" deletes them.
+- **CodeRoof: Storage and Clean Up…** shows how much space CodeRoof uses in this project and deletes what you choose. Stored code is limited to 50 MB, logs to about 2 MB.
+- **Before you uninstall:** run **CodeRoof: Remove CodeRoof from This Project…** in each project. An editor cannot do this for you. If you forget it, our hook stops by itself after 30 days, and you can delete the folder `.coderoof` by hand.
+- **Needs:** Antigravity (or another editor based on VS Code 1.100+) and Node.js 20 or newer.
 - With default settings CodeRoof makes no network calls; CodeRoof AI is used only after you sign in and allow it.

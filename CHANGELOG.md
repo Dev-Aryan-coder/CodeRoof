@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.4.1
+- **Reset** now also moves the stored code. New choice: **Delete for good**.
+- New: **Storage and Clean Up…** shows the space used and deletes old answers, stored code or earlier resets.
+- New: **Remove CodeRoof from This Project…** takes out the hook, the chat commands and all data. Your own files stay.
+- Logs no longer grow forever. When CodeRoof was not used for 30 days (for example uninstalled), its hook stops by itself.
+- The message about Node.js names the right version (20 or newer) and also warns when it is too old.
+
+## 0.4.0
+- **Old code is kept**: right before the AI writes a file, CodeRoof saves the text it holds now (`.coderoof/history`, on this computer, at most 50 MB, ignored by git). Before and after can be shown even when the AI never read the file or the chat log is gone.
+- Key files such as `.env` are never stored. Deleting an answer deletes its code. Nothing is stored while recording is paused.
+- **Verify uses the real changes**: "I did not touch x", "I only changed x", "Added x" and "Removed x" are compared with what the answer really changed.
+- "Added ..." or "... now ..." is only ✅ when the proof is a line that this answer wrote.
+- The AI may now also get old lines that the answer took out, so CodeRoof asks for permission once more.
+
+## 0.3.2
+- **Code answers** shows the code: new files with all their code, and for files that existed the lines that went out (red) and came in (green).
+- It comes from the chat log of Antigravity on this computer. Nothing is sent. When the old text of a file is not in the log, CodeRoof says so. Key files such as `.env` are named, but their text is never shown.
+
 ## 0.3.1
 - **Code answers** now also lists every answer for which the AI wrote or changed files of your project, with the file names. Before, only `/codereview`, `/codeunderstand`, `/codetest` and `/codereport` were listed.
 - Answers recorded earlier get their file list at the next start. Failed edits do not count. Files made by a terminal command are not seen.

@@ -10,12 +10,13 @@ export interface ResetResult { folder: string | null; moved: string[] }
 
 export function resetProjectData(projectRoot: string, now = new Date()): ResetResult {
   const p = coderoofPaths(projectRoot);
-  const files = [p.ledger, `${p.ledger}.bak`, p.inbox, p.pending, p.summary, p.hookLog, p.sentLog]
+  const files = [p.ledger, `${p.ledger}.bak`, p.inbox, p.pending, p.summary, p.hookLog, p.sentLog, p.history]
     .filter(f => fs.existsSync(f));
   if (!files.length) return { folder: null, moved: [] };
   const stamp = now.toISOString().replace(/[:.]/g, '-').replace('T', '_').slice(0, 19);
   const folder = path.join(p.dir, `reset-${stamp}`);
   fs.mkdirSync(folder, { recursive: true });
+  fs.writeFileSync(path.join(folder, '.gitignore'), '*\n'); // old chats and code never belong in git
   const moved: string[] = [];
   for (const f of files) {
     fs.renameSync(f, path.join(folder, path.basename(f)));

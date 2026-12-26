@@ -20,6 +20,9 @@
     selected: new Set(),
     editing: /** @type {string|null} */ (null),
     shown: 80,
+    code: new Map(),                // answer → its files with code ('wait' while asked)
+    codeAsked: new Map(),           // answer id → key in `code`
+    filesOpen: new Map(),           // `answer|file` → opened or closed by the user
   };
   const persist = () => vscode.setState({ mode: ui.mode, smallTalk: ui.smallTalk });
 
@@ -259,12 +262,47 @@
     return `<div class="${v.wrong ? 'stale-box' : 'ev-box'} verified"><span><b>Verified:</b> ${none ? 'nothing to check in this answer' : `❌ ${v.wrong} wrong · ✅ ${v.supported} supported · ❓ ${v.unknown} cannot check`}</span>${none ? '' : '<button class="act link" data-action="view">See the proof</button>'}</div>`;
   }
 
-  /** The files the AI wrote or edited for this answer. */
+  /** Asked once per answer; asked again when the AI worked on. */
+  const codeKey = (/** @type {any} */ t) => `${t.id}|${t.wrote.length}|${t.answer.length}`;
+  const KINDS = { new: ['NEW', 'New file'], changed: ['CHANGED', 'The file existed, these lines changed'], written: ['WRITTEN', 'It is not known whether this file existed before'] };
+  const s1 = (/** @type {number} */ n, /** @type {string} */ w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+
+  /** Opening an answer again reads its files again (they may have changed since). */
+  const forgetCode = (/** @type {string} */ id) => { ui.code.delete(ui.codeAsked.get(id)); };
+
+  function codeRows(/** @type {any[]} */ rows) {
+    return rows.map(([k, a, b, text]) => k === '@' ? '<div class="dl gap"><i></i><i></i><b></b><span>⋯</span></div>'
+      : `<div class="dl ${k === '+' ? 'add' : k === '-' ? 'del' : ''}"><i>${a ?? ''}</i><i>${b ?? ''}</i><b>${k}</b><span>${esc(text) || ' '}</span></div>`).join('');
+  }
+
+  /** The files the AI wrote for this answer: new ones with their code, changed ones with the lines out and in. */
   function wroteBox(/** @type {any} */ t) {
     const w = t.wrote || [];
     if (!w.length) return '';
-    const list = w.map((/** @type {string} */ f) => `<code>${esc(f)}</code>`).join(' ');
-    return `<details class="wrote" ${w.length <= 12 ? 'open' : ''}><summary>The AI wrote or changed ${w.length} file${w.length === 1 ? '' : 's'}</summary><div>${list}</div></details>`;
+    const names = `<div class="names">${w.map((/** @type {string} */ f) => `<code>${esc(f)}</code>`).join(' ')}</div>`;
+    if (!ui.expanded.has(t.id)) return `<div class="wrote"><b>The AI wrote or changed ${s1(w.length, 'file')}</b> <button class="act link" data-action="toggle">Show the code</button>${names}</div>`;
+    const key = codeKey(t), files = ui.code.get(key);
+    if (files === undefined) { ui.code.set(key, 'wait'); ui.codeAsked.set(t.id, key); send({ type: 'code', id: t.id }); }
+    if (files === undefined || files === 'wait') return `<div class="wrote"><b>The AI wrote or changed ${s1(w.length, 'file')}</b> · reading the code…${names}</div>`;
+    if (!files || !files.length) return `<div class="wrote"><b>The AI wrote or changed ${s1(w.length, 'file')}</b>${names}<p>The code cannot be shown: there is no stored copy, and Antigravity's log of this chat is not there any more.</p></div>`;
+    const n = (/** @type {string} */ k) => files.filter((/** @type {any} */ f) => f.kind === k).length;
+    const head = [n('new') && s1(n('new'), 'new file'), n('changed') && s1(n('changed'), 'changed file'), n('written') && s1(n('written'), 'written file')].filter(Boolean).join(' · ');
+    return `<div class="wrote"><b>${head}</b>${files.map((/** @type {any} */ f) => {
+      const id = `${t.id}|${f.path}`;
+      const open = ui.filesOpen.has(id) ? ui.filesOpen.get(id) : f.kind === 'changed' || files.length === 1;
+      const notes = [
+        f.secret && 'This file can hold keys, so its text is not shown.',
+        f.oldUnknown && 'The old code is not known, so this is the whole new file.',
+        !f.secret && !f.rows.length && 'No line is different.',
+        f.now === 'different' && 'The file was changed again after this answer.',
+        f.now === 'missing' && 'This file is not in the project any more.',
+      ].filter(Boolean).join(' ');
+      return `<details class="file" data-file="${esc(id)}" ${open ? 'open' : ''}>
+        <summary><span class="k ${f.kind}" title="${KINDS[f.kind][1]}">${KINDS[f.kind][0]}</span><code>${esc(f.path)}</code><span class="pm"><em>+${f.added}</em>${f.kind === 'new' ? '' : ` <s>−${f.removed}</s>`}</span>
+          ${f.now === 'missing' ? '' : `<button class="act link" data-action="open-file" data-file="${esc(f.path)}">Open</button>`}</summary>
+        ${open ? `${notes ? `<p>${notes}</p>` : ''}${f.rows.length ? `<div class="diff" tabindex="0"><div>${codeRows(f.rows)}</div></div>` : ''}${f.cut ? `<p>${s1(f.cut, 'more line')}. Open the file to see all of it.</p>` : ''}` : ''}
+      </details>`;
+    }).join('')}</div>`;
   }
 
   function suggestionChip(/** @type {any} */ t) {
@@ -519,6 +557,7 @@
     switch (action) {
       case 'row':
         if (target.closest('button')) return;
+        forgetCode(id);
         ui.expanded.has(id) ? ui.expanded.delete(id) : ui.expanded.add(id);
         if (!ui.expanded.has(id) && ui.editing === id) ui.editing = null;
         renderList();
@@ -529,7 +568,8 @@
         toast(`${st.sym} ${st.label}`);
         break;
       }
-      case 'toggle': ui.expanded.has(id) ? ui.expanded.delete(id) : ui.expanded.add(id); renderList(); break;
+      case 'toggle': forgetCode(id); ui.expanded.has(id) ? ui.expanded.delete(id) : ui.expanded.add(id); renderList(); break;
+      case 'open-file': e.preventDefault(); send({ type: 'openFile', id, file: act.dataset.file }); break;
       case 'verify': send({ type: 'verify', id }); break;
       case 'view': send({ type: 'view', id }); break;
       case 'open-evidence': send({ type: 'openEvidence', id }); break;
@@ -588,8 +628,20 @@
     }
   });
 
+  // A file is opened or closed: its code is only built when it is open.
+  document.addEventListener('click', e => {
+    const sum = /** @type {HTMLElement} */ (e.target).closest?.('details.file > summary');
+    if (!sum || e.defaultPrevented) return;
+    e.preventDefault();
+    const d = /** @type {HTMLDetailsElement} */ (sum.parentElement);
+    ui.filesOpen.set(d.dataset.file, !d.open);
+    renderList();
+    /** @type {HTMLElement|null} */ (document.querySelector(`details.file[data-file="${CSS.escape(d.dataset.file || '')}"] > summary`))?.focus({ preventScroll: true });
+  });
+
   window.addEventListener('message', e => {
     const msg = e.data;
+    if (msg?.type === 'code' && ui.codeAsked.has(msg.id)) { ui.code.set(ui.codeAsked.get(msg.id), msg.files || null); if (state) renderList(); }
     if (msg?.type === 'state') { state = msg.state; render(); }
     if (msg?.type === 'setView' && typeof msg.view === 'string') { if (state) setView(msg.view); else { ui.view = msg.view; ui.viewChosen = true; } }
   });

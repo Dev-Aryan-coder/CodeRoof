@@ -156,6 +156,23 @@ exports.run = async function run_() {
     await run('coderoof.showLogs');
   });
 
+  await step('Clean up shows the space, Remove takes CodeRoof out and nothing comes back', async () => {
+    await run('coderoof.cleanUp');
+    const own = fs.readFileSync(p('src', 'app.js'), 'utf8');
+    await run('coderoof.removeFromProject');
+    assert.ok(fs.existsSync(p('.coderoof', 'ledger.json')), 'removed without a yes');
+    ANSWERS.push('Remove');
+    await run('coderoof.removeFromProject');
+    assert.ok(!fs.existsSync(p('.coderoof')), '.coderoof is still there');
+    await sleep(2500); // watchers and timers must not write it again
+    await run('coderoof.openDashboard');
+    assert.ok(!fs.existsSync(p('.coderoof')), '.coderoof came back');
+    assert.ok(!fs.existsSync(p('.agents', 'hooks.json')) || !fs.readFileSync(p('.agents', 'hooks.json'), 'utf8').includes('.coderoof'), 'the hook is still there');
+    assert.strictEqual(fs.readFileSync(p('src', 'app.js'), 'utf8'), own);
+    await run('coderoof.connect');
+    await waitFor('connected again', () => fs.existsSync(p('.coderoof', 'bin', 'hook.js')));
+  });
+
   await step('no error messages were shown', async () => {
     assert.deepStrictEqual(prompts.filter(m => m.startsWith('ERROR')), []);
   });

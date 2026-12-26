@@ -2,7 +2,10 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
+import { hasAnswerCode, saveAnswerCode, tidyCode } from './codeStore';
+import { turnFiles } from './fileChanges';
 import { coderoofPaths } from './paths';
+import { isSafeTranscriptPath, projectFiles } from './projectFiles';
 import { LedgerStore } from './store';
 import { extractTurns, parseTranscript } from './transcript';
 import { InboxEvent, Turn } from './types';
@@ -16,14 +19,13 @@ export interface IngestResult {
   /** Messages sent while recording was paused. */
   skippedPaused: number;
   badLines: number;
+  /** Answers whose old and new code was stored. */
+  savedCode: number;
   sessions: string[];
   errors: string[];
 }
 
-/** Only ever read Antigravity transcript files — never an arbitrary path from the inbox. */
-export function isSafeTranscriptPath(p: unknown): p is string {
-  return typeof p === 'string' && path.isAbsolute(p) && path.basename(p) === 'transcript_full.jsonl';
-}
+export { isSafeTranscriptPath, projectFiles };
 
 /** Reads new inbox lines since the stored byte offset. */
 function readNewInboxEvents(projectRoot: string, store: LedgerStore, result: IngestResult): InboxEvent[] {
@@ -61,17 +63,6 @@ function readNewInboxEvents(projectRoot: string, store: LedgerStore, result: Ing
   return events;
 }
 
-/** Written files inside this project, relative with forward slashes. CodeRoof's own folder does not count. */
-export function projectFiles(projectRoot: string, files: readonly string[]): string[] {
-  const out = new Set<string>();
-  for (const f of files) {
-    const rel = path.relative(projectRoot, path.resolve(projectRoot, f)).replace(/\\/g, '/');
-    if (!rel || rel === '..' || rel.startsWith('../') || path.isAbsolute(rel) || /^\.coderoof(\/|$)/i.test(rel)) continue;
-    out.add(rel);
-  }
-  return [...out].slice(0, 200);
-}
-
 /** Reads one conversation's transcript from its cursor and upserts the turns. */
 function ingestSession(projectRoot: string, sessionId: string, transcriptPath: string, store: LedgerStore, result: IngestResult, now: string) {
   if (!fs.existsSync(transcriptPath)) {
@@ -79,11 +70,19 @@ function ingestSession(projectRoot: string, sessionId: string, transcriptPath: s
     return;
   }
   const steps = parseTranscript(fs.readFileSync(transcriptPath, 'utf8'));
+  // The code of an answer is an extra. When it cannot be kept (disk full ...), the answer itself still is.
+  const keepCode = (id: string, stepIndex: number) => {
+    try { saveAnswerCode(projectRoot, id, turnFiles(projectRoot, steps, stepIndex, sessionId)); result.savedCode++; } catch (err) { result.errors.push(`Code of ${id} not kept: ${String(err)}`); }
+  };
   // Re-read from the last turn (inclusive) so a turn that was still running last time gets its final answer.
   const cursor = store.getCursor(sessionId);
   const all = extractTurns(steps);
   // Answers recorded before CodeRoof looked at written files get their list now.
-  for (const r of all) if (r.stepIndex < cursor) store.addWrote(`${sessionId}:${r.stepIndex}`, projectFiles(projectRoot, r.wrote));
+  for (const r of all) if (r.stepIndex < cursor) {
+    const id = `${sessionId}:${r.stepIndex}`;
+    store.addWrote(id, projectFiles(projectRoot, r.wrote));
+    if (store.get(id)?.wrote?.length && !hasAnswerCode(projectRoot, id)) keepCode(id, r.stepIndex);
+  }
   const raws = all.filter(r => r.stepIndex >= cursor);
 
   for (const r of raws) {
@@ -120,6 +119,7 @@ function ingestSession(projectRoot: string, sessionId: string, transcriptPath: s
       };
       const outcome = store.upsert(turn);
       if (outcome === 'unchanged') store.addWrote(turn.id, wrote);
+      if (wrote.length && store.get(turn.id) && (outcome !== 'unchanged' || !hasAnswerCode(projectRoot, turn.id))) keepCode(turn.id, r.stepIndex);
       if (outcome === 'added') {
         result.added++;
         result.addedIds.push(turn.id);
@@ -136,7 +136,7 @@ function ingestSession(projectRoot: string, sessionId: string, transcriptPath: s
  * (used on extension start, so chats that happened while the editor was closed are captured).
  */
 export function ingest(projectRoot: string, store: LedgerStore, opts: { catchUp?: boolean } = {}): IngestResult {
-  const result: IngestResult = { added: 0, addedIds: [], updated: 0, skippedCommands: 0, skippedPaused: 0, badLines: 0, sessions: [], errors: [] };
+  const result: IngestResult = { added: 0, addedIds: [], updated: 0, skippedCommands: 0, skippedPaused: 0, badLines: 0, savedCode: 0, sessions: [], errors: [] };
   const now = new Date().toISOString();
 
   const toRead = new Map<string, string>();
@@ -157,5 +157,6 @@ export function ingest(projectRoot: string, store: LedgerStore, opts: { catchUp?
   }
 
   store.save();
+  if (result.savedCode || opts.catchUp) { try { tidyCode(projectRoot); } catch (err) { result.errors.push(`Stored code not tidied: ${String(err)}`); } }
   return result;
 }

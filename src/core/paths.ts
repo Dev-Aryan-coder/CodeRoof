@@ -12,6 +12,10 @@ export function coderoofPaths(projectRoot: string) {
     hookLog: path.join(dir, 'hook.log'),
     sentLog: path.join(dir, 'sent-log.jsonl'),
     summary: path.join(dir, 'summary.md'),
+    /** Old and new code of the answers (codeStore.ts). */
+    history: path.join(dir, 'history'),
+    /** Written while the extension is in use. */
+    active: path.join(dir, 'active'),
     binDir: path.join(dir, 'bin'),
     hookScript: path.join(dir, 'bin', 'hook.js'),
     /** `node .coderoof/bin/coderoof.js pdf|docx|md|summary|status` */

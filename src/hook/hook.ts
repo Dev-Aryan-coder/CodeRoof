@@ -1,4 +1,5 @@
-// Entry point run by Antigravity: `node "<project>/.coderoof/bin/hook.js"` on the Stop event.
+// Entry point run by Antigravity: `node "<project>/.coderoof/bin/hook.js"` on the Stop and PreToolUse events.
+import * as fs from 'fs';
 import { handleHookPayload, HookPayload, logHookError } from './hookCore';
 
 let input = '';
@@ -14,6 +15,8 @@ function finish() {
   } catch (err) {
     logHookError(payload, err);
   }
+  // An empty answer: "no opinion". The AI goes on and Antigravity's own questions stay as they are.
+  if (payload?.hookEventName === 'PreToolUse') { try { fs.writeSync(1, '{}'); } catch { /* nobody listens */ } }
   process.exit(0);
 }
 

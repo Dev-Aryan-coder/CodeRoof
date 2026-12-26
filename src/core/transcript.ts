@@ -80,27 +80,40 @@ export function codeFiles(prompt: string, answer: string): string[] {
 }
 
 /** Antigravity's tools that write a file (newer and older names). Files made by a terminal command are not seen. */
-const WRITE_TOOLS = new Set(['write_file', 'edit_file', 'write_to_file', 'replace_file_content', 'multi_replace_file_content']);
+export const WRITE_TOOLS = new Set(['write_file', 'edit_file', 'write_to_file', 'replace_file_content', 'multi_replace_file_content']);
+
+export interface ToolCall { index: number; name: string; args: Record<string, unknown>; result?: TranscriptStep }
+
+/** Tool calls that worked, in order, each with its result (if that is certain). */
+export function okCalls(steps: readonly TranscriptStep[]): ToolCall[] {
+  const out: ToolCall[] = [];
+  steps.forEach((s, index) => {
+    if (s.source !== 'MODEL' || !Array.isArray(s.tool_calls)) return;
+    const results: TranscriptStep[] = [];
+    for (let j = index + 1; j < steps.length && steps[j].type !== 'PLANNER_RESPONSE'; j++) if (steps[j].source === 'MODEL') results.push(steps[j]);
+    const failed = (x: TranscriptStep) => x.status === 'ERROR';
+    // Results come in the order of the calls. When one is missing, an error could belong to any call: count none.
+    const paired = results.length === s.tool_calls.length;
+    if (!paired && (results.length === 0 || results.some(failed))) return;
+    s.tool_calls.forEach((c, k) => {
+      const call = c as { name?: unknown; args?: unknown } | null;
+      if (!call || typeof call.name !== 'string' || !call.args || typeof call.args !== 'object') return;
+      if (paired && failed(results[k])) return;
+      out.push({ index, name: call.name, args: call.args as Record<string, unknown>, result: paired ? results[k] : undefined });
+    });
+  });
+  return out;
+}
 
 /** Files written in one turn. A failed write does not count. */
 export function writtenFiles(group: readonly TranscriptStep[]): string[] {
   const out = new Map<string, string>();
-  group.forEach((s, i) => {
-    if (s.source !== 'MODEL' || !Array.isArray(s.tool_calls)) return;
-    const next = group.findIndex((x, j) => j > i && x.type === 'PLANNER_RESPONSE');
-    const results = group.slice(i + 1, next === -1 ? undefined : next).filter(x => x.source === 'MODEL');
-    const failed = (x?: TranscriptStep) => x?.status === 'ERROR';
-    s.tool_calls.forEach((c, k) => {
-      const call = c as { name?: unknown; args?: Record<string, unknown> } | null;
-      if (!call || typeof call.name !== 'string' || !WRITE_TOOLS.has(call.name)) return;
-      const raw = call.args?.Path ?? call.args?.TargetFile;
-      if (typeof raw !== 'string') return;
-      // Results come in the order of the calls. When one is missing, an error could belong to any call: count none.
-      const ok = results.length === s.tool_calls!.length ? !failed(results[k]) : results.length > 0 && !results.some(failed);
-      const file = raw.trim().replace(/^"|"$/g, '');
-      if (ok && file) out.set(file.replace(/\\/g, '/').toLowerCase(), file);
-    });
-  });
+  for (const { name, args } of okCalls(group)) {
+    const raw = args.Path ?? args.TargetFile;
+    if (!WRITE_TOOLS.has(name) || typeof raw !== 'string') continue;
+    const file = raw.trim().replace(/^"|"$/g, '');
+    if (file) out.set(file.replace(/\\/g, '/').toLowerCase(), file);
+  }
   return [...out.values()];
 }
 

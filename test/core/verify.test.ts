@@ -44,7 +44,7 @@ describe('claims', () => {
     expect(extractClaims('I added rate limiting in `src/app.js`, installed `express-rate-limit`, and all tests pass.').map(c => c.kind)).toEqual(['code', 'package', 'tests']);
   });
   it.each([
-    ['You could add `helmet` later.'], ['Want me to install `zod`?'], ['I will create `src/new.js` next.'], ["I didn't change `src/app.js`."],
+    ['You could add `helmet` later.'], ['Want me to install `zod`?'], ['I will create `src/new.js` next.'], ["I didn't change the port in `src/app.js`."],
     ["You're welcome!"], ['Next steps: add tests to `src/app.js`.'], [''], ['```js\nfunction added() {} // added `x`\n```'], ['# Added `foo`'],
     ['Please run `npm test` locally to verify the updated test suite passes.'],
     // general explanations, taken from real answers

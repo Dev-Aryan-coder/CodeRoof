@@ -77,3 +77,25 @@ Newest first. Each entry says how the mistake was really found.
 - **Test:** `test/core/wrote.test.ts`
 - **Found by:** a real test by the user
 - **Kind:** missing case
+
+## 2026-12-27 Old code was proof for "added"
+- **Seen:** in a live run, "Added a new `POST /todos` handler" got ✅ from the AI. The handler was there before.
+- **Cause:** both AI readers saw that the code exists and did not care when it came. The change list in the question was not enough.
+- **Repair:** a hard rule in `gate.ts` (`saysNew`, `oldCode`), not only a sentence in the prompt.
+- **Test:** `verifyChanges.test.ts`, "added and now cannot be proved with a line that was there before"
+- **Found by:** a live run with the real model. The fake model of the tests could not show it.
+- **Kind:** wrong assumption
+
+## 2026-12-27 A list of file names could hang the check
+- **Seen:** the first pattern for "did not touch a.js, b.js" never finished on hostile text.
+- **Cause:** nested repeats in one regular expression.
+- **Repair:** `namesFrom` walks one name at a time.
+- **Test:** "hostile text stays fast" (it existed already and caught this)
+- **Kind:** careless pattern
+
+## 2026-12-27 Reset kept the stored code, and the hook lived on after an uninstall
+- **Seen:** when we asked "what happens on the computer of a real user?", not in a test.
+- **Cause:** `reset.ts` has a fixed list of files, and the new history folder was not in it. The hook is a file in the project, so it does not know that the extension is gone.
+- **Repair:** history is part of the reset, "Delete for good", "Remove CodeRoof from This Project", and the hook stops after 30 days without a sign of the extension.
+- **Test:** `housekeeping.test.ts` and a step in the smoke test
+- **Kind:** missing case

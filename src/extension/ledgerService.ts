@@ -7,6 +7,9 @@ import { setFileVerdict } from '../core/codebase/summaries';
 import { applyEvidence, EvidenceChange } from '../core/evidence';
 import { Verdict } from '../core/classifier/types';
 import { readConfig, writeConfig } from '../core/config';
+import { answerFiles, FileChange, toChanges } from '../core/fileChanges';
+import { forgetAnswerCode, tidyCode, TurnFile } from '../core/codeStore';
+import { markActive } from '../core/housekeeping';
 import { ingest, IngestResult } from '../core/ingest';
 import { countByStatus, setManualStatus, StatusCounts } from '../core/ledgerOps';
 import { LedgerStore } from '../core/store';
@@ -57,11 +60,21 @@ export class LedgerService implements vscode.Disposable {
 
   turns(): readonly Turn[] { return this.store.all(); }
   get(id: string): Turn | undefined { return this.store.get(id); }
+  /** Files of one answer with old and new text. null = neither our copy nor the chat log is there. */
+  answerFiles(id: string): TurnFile[] | null {
+    const t = this.store.get(id);
+    return t ? answerFiles(this.root, t, this.store.getTranscriptPath(t.sessionId)) : null;
+  }
+  fileChanges(id: string): FileChange[] | null {
+    const f = this.answerFiles(id);
+    return f && toChanges(this.root, f);
+  }
   latest(): Turn | undefined { return this.store.latest(); }
   counts(): StatusCounts { return countByStatus(this.store.all()); }
 
   ingest(catchUp: boolean): IngestResult {
     const res = ingest(this.root, this.store, { catchUp });
+    markActive(this.root);
     if (res.added || res.updated) this.changed.fire();
     return res;
   }
@@ -179,9 +192,18 @@ export class LedgerService implements vscode.Disposable {
 
   delete(id: string): void {
     if (this.store.delete(id)) {
+      try { forgetAnswerCode(this.root, id); } catch { /* the answer itself is what matters */ }
       this.store.save();
       this.changed.fire();
     }
+  }
+
+  /** Deletes for good: also the backup of the ledger must not hold them any more. */
+  deleteMany(ids: readonly string[]): void {
+    for (const id of ids) if (this.store.delete(id)) forgetAnswerCode(this.root, id, false);
+    tidyCode(this.root, undefined, true);
+    this.store.save(); this.store.save();
+    this.changed.fire();
   }
 
   get recording(): boolean { return readConfig(this.root).recording; }

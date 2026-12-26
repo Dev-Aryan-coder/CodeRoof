@@ -8,7 +8,7 @@
 import { redactSecrets, stripCodeBlocks } from '../sanitizer';
 import { AiClient, AiError } from './ai';
 import { NEGATED, PROMISE, extractClaims, labelsOnly } from './claims';
-import { AiAnswer, aiResult, checkClaim, confirmPlace } from './gate';
+import { AiAnswer, aiResult, checkClaim, confirmPlace, oldCode } from './gate';
 import { CHECK_SYSTEM, JUDGE_SYSTEM, checkPrompt, judgePrompt } from './prompt';
 import { MAX_LINES, ProjectTools } from './tools';
 import { Claim, ClaimResult, Proof, Step, VerdictKind } from './types';
@@ -45,6 +45,12 @@ class Reading {
     this.parts.push({ text, lines });
     while (this.parts.length > 1 && this.size > this.max) this.parts.shift();
   }
+  /** Which lines are new and which are gone. */
+  change(file: string): boolean {
+    const c = this.tools.changeNote(file);
+    if (c) this.note(c.text, c.gone.map(n => `old:${this.tools.changes!.find(file)!.path}:${n}`));
+    return !!c;
+  }
   hits(q: string): boolean {
     const h = this.tools.search(q);
     this.note(`### search "${q}"\n${h.length ? h.map(x => `${x.file}:${x.line}: ${x.text}`).join('\n') : 'nothing found (comments are not searched)'}`, h.map(x => `${x.file}:${x.line}`));
@@ -65,6 +71,8 @@ export function keywords(text: string): string[] {
 /** The program looks first: small files completely, big ones around the words of the claim. Often this is already enough. */
 function firstLook(claims: Claim[], answer: string, tools: ProjectTools, reading: Reading): string[] {
   const looked: string[] = [];
+  const wrote = tools.changes?.files.filter(f => !('why' in tools.safe(f.path))) ?? [];
+  if (wrote.length) reading.note(`### Files that this answer wrote\n${wrote.slice(0, 25).map(f => `${f.path} (${f.existed === false ? 'new' : f.existed ? 'changed' : 'written'})`).join('\n')}`);
   const place = (c: Claim) => { const f = tools.findFile(c.file ?? c.hint ?? ''); return f.length === 1 ? f[0] : null; };
   const open = (file: string, words: string[]) => {
     if (looked.includes(file) || looked.length >= 5) return;
@@ -72,6 +80,7 @@ function firstLook(claims: Claim[], answer: string, tools: ProjectTools, reading
     // Never push out what was read before: the best places come first.
     if (!total || reading.full) return;
     looked.push(file);
+    reading.change(file);
     if (total <= MAX_LINES * 4 && new Set(claims.map(place)).size <= 2 || total <= MAX_LINES * 2) { for (let l = 1; l <= total; l += MAX_LINES) reading.read(file, l, l + MAX_LINES - 1); return; }
     const at = [...new Set(words.flatMap(w => tools.search(w, { file, limit: 2 })).map(h => Math.floor(h.line / 30)))].slice(0, 3);
     for (const block of at.length ? at : [0]) reading.read(file, block * 30 - 4, block * 30 + 35);
@@ -92,6 +101,7 @@ function useTool(o: Record<string, unknown>, tools: ProjectTools, reading: Readi
     case 'find_file': { const f = tools.findFile(str(o.name ?? o.file)); reading.note(`### find_file "${str(o.name ?? o.file)}"\n${f.join('\n') || 'no such file'}`); return { tool: 'find_file', found: f.length > 0 }; }
     case 'check_package': { const p = tools.checkPackage(str(o.name)); reading.note(`### package "${str(o.name)}"\n${p.found.map(x => `${x.file}:${x.line} ${x.text}`).join('\n') || 'not listed'}`); return { tool: 'check_package', found: p.found.length > 0 }; }
     case 'git_changes': { const g = tools.gitChanges(); reading.note(`### changed since the last commit\n${g ? g.join('\n') || 'nothing' : 'no git here'}`); return { tool: 'git_changes', found: !!g?.length }; }
+    case 'read_changes': { const f = tools.findFile(str(o.file))[0] ?? str(o.file), found = reading.change(f); if (!found) reading.note(`### ${f}: not changed by this answer, or not known`); return { tool: 'read_changes', found }; }
     default: return null;
   }
 }
@@ -108,7 +118,7 @@ function takeClaim(x: Record<string, unknown>, whole: string, results: readonly 
 }
 
 /** Test runs, files that may not be read, and big promises that no code can prove: never a question for the AI. */
-const forAi = (r: ClaimResult, tools: ProjectTools) => r.verdict === 'unknown' && r.claim.kind !== 'tests' && !PROMISE.test(r.claim.text) && !(r.claim.file && 'why' in tools.safe(r.claim.file) && !tools.findFile(r.claim.file).length);
+const forAi = (r: ClaimResult, tools: ProjectTools) => r.verdict === 'unknown' && !['tests', 'untouched', 'only'].includes(r.claim.kind) && !PROMISE.test(r.claim.text) && !(r.claim.file && 'why' in tools.safe(r.claim.file) && !tools.findFile(r.claim.file).length);
 
 export async function runAgent(input: AgentInput): Promise<AgentOutput> {
   const { tools, ai, step } = input;
@@ -139,7 +149,7 @@ export async function runAgent(input: AgentInput): Promise<AgentOutput> {
         const todo = batch.filter(c => !answers.has(c.id)), find = search && round === 1, last = round === LIMITS.rounds || toolCalls >= LIMITS.toolCalls;
         if (!todo.length && !find) break;
         const o = await step('verify.think', 'LLM', async content => {
-          const q = checkPrompt({ answer: find ? text : null, claims: todo.map(c => ({ id: c.id, text: labelsOnly(c.text).slice(0, 300), file: c.file ?? c.hint })), files: tools.list().files.slice(0, 60), seen: reading.text(), last });
+          const q = checkPrompt({ answer: find ? text : null, claims: todo.map(c => ({ id: c.id, text: labelsOnly(c.text).slice(0, 300), file: c.file ?? c.hint })), files: tools.list().files.slice(0, 60), seen: reading.text(), last, changes: !!tools.changes?.files.length });
           const value = await ai.ask('check claims', CHECK_SYSTEM, q, { maxTokens: 2400 });
           content(q, JSON.stringify(value));
           return { value, info: { batch: b, round, more: find ? list(value.more).length : 0, answers: list(value.answers).length, tools: last ? 0 : list(value.tools).length } };
@@ -205,16 +215,23 @@ async function decide(claims: Claim[], answers: ReadonlyMap<string, Record<strin
       if (!o) continue;
       const why = redactSecrets(str(o.why, 160)).replace(/\s+/g, ' '), verdict = String(o.verdict ?? '') as VerdictKind;
       if (verdict !== 'supported' && verdict !== 'wrong') { put(aiResult(claim, 'unknown', `The AI read the code and could not decide${why ? `: ${why}` : '.'}`)); continue; }
-      const a: AiAnswer = { verdict, file: str(o.file) || claim.file || claim.hint, line: num(o.line), quote: str(o.quote, 400), absent: verdict === 'wrong' && o.absent === true };
+      const a: AiAnswer = { verdict, file: str(o.file) || claim.file || claim.hint, line: num(o.line), quote: str(o.quote, 400), absent: verdict === 'wrong' && o.absent === true, old: o.old === true };
       const place = confirmPlace(a, tools, reading.shown);
-      if ('why' in place) { refused++; put(aiResult(claim, 'unknown', `Not accepted: ${place.why}`)); } else waiting.push({ claim, verdict, why, proof: place.proof });
+      const line = 'proof' in place ? place.proof.line : undefined, stale = verdict === 'supported' && 'proof' in place && line ? oldCode(claim, place.proof.file!, line, place.to ?? line, tools) : null;
+      if ('why' in place || stale) { refused++; put(aiResult(claim, 'unknown', `Not accepted: ${stale ?? ('why' in place ? place.why : '')}`, 'proof' in place ? [place.proof] : [])); } else waiting.push({ claim, verdict, why, proof: place.proof });
     }
     return { value: null, info: { confirmed: waiting.length, refused } };
   });
 
   // Usually one request for all. Only when the code is too long, more.
   const groups: Waiting[][] = [];
-  const code = (g: Waiting[]) => { const all = codeFor(g, tools, reading.shown); return all.length <= LIMITS.judgeChars ? all : codeFor(g, tools).slice(0, LIMITS.judgeChars); };
+  const notes = (g: Waiting[], room: number) => {
+    let out = '';
+    for (const f of new Set(g.map(w => w.proof.file!))) { const c = tools.changeNote(f)?.text; if (c && out.length + c.length + 2 <= room) out += `${c}\n\n`; }
+    return out;
+  };
+  const code = (g: Waiting[]) => { const c = codeOf(g); return notes(g, LIMITS.judgeChars - c.length) + c; };
+  const codeOf = (g: Waiting[]) => { const all = codeFor(g, tools, reading.shown); return all.length <= LIMITS.judgeChars ? all : codeFor(g, tools).slice(0, LIMITS.judgeChars); };
   for (const w of waiting) { const g = groups[groups.length - 1]; if (g && codeFor([...g, w], tools).length <= LIMITS.judgeChars) g.push(w); else groups.push([w]); }
   const agreed = new Set<string>();
   try {
@@ -222,7 +239,7 @@ async function decide(claims: Claim[], answers: ReadonlyMap<string, Record<strin
       let ask = g;
       // A claim that it says nothing about was forgotten, not refused. It is asked once more.
       for (let round = 1; ask.length && round <= 2; round++) await step('verify.second', 'LLM', async () => {
-        const o = await ai.ask('second reader', JUDGE_SYSTEM, judgePrompt(ask.map(w => ({ id: w.claim.id, claim: labelsOnly(w.claim.text).slice(0, 300) + (w.claim.file ? `   (file: ${w.claim.file})` : ''), place: w.proof.line ? `${w.proof.file}:${w.proof.line}` : null })), code(ask)), { maxTokens: 2000, second: true });
+        const o = await ai.ask('second reader', JUDGE_SYSTEM, judgePrompt(ask.map(w => ({ id: w.claim.id, claim: labelsOnly(w.claim.text).slice(0, 300) + (w.claim.file ? `   (file: ${w.claim.file})` : ''), place: w.proof.line ? `${w.proof.file}:${w.proof.line}` : null })), code(ask), !!tools.changes?.files.length), { maxTokens: 2000, second: true });
         // Usually {"answers":[{"id","is"}]}, but models also write {"C1":"true"} or use another name for the list.
         const pairs = [...Object.values(o).flatMap(v => list(v).map(a => [a.id ?? a.statement, a.is ?? a.answer ?? a.verdict])), ...Object.entries(o)];
         const said = new Map(pairs.map(([id, is]) => [(/C\d+/.exec(String(id)) ?? [''])[0], String(is).toLowerCase()] as const).filter(([id, is]) => id && ['true', 'false', 'unclear'].includes(is)));

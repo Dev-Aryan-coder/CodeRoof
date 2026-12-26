@@ -2,9 +2,10 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { execFile } from 'child_process';
+import { deleteResets, deleteStoredCode, markActive, mb, oldAnswers, removeFromProject, storage } from '../core/housekeeping';
 import { hookLogTail, resetProjectData } from '../core/reset';
 import { isConnected } from '../core/config';
-import { addGitignoreEntry, connectProject, gitignoreNeedsEntry, installTools } from '../core/install';
+import { addGitignoreEntry, connectProject, gitignoreNeedsEntry, installTools, updateHooks } from '../core/install';
 import { AccountService } from './accountService';
 import { ClassifierService } from './classifierService';
 import { DashboardPanel } from './dashboardPanel';
@@ -60,12 +61,14 @@ function startRecordingSession(root: string) {
   // Keep the project's hook + CLI copies in step with this extension version.
   try {
     const t = installTools(root, distDir);
+    if (updateHooks(root)) log('Hook updated: the old code of a file is now kept before the AI changes it.');
     log(t.cli ? 'CLI ready: node .coderoof/bin/coderoof.js summary|status|pdf|docx|md' : 'CLI not found in the extension build.');
     if (t.skills.installed.length) log(`Chat commands ready: ${t.skills.installed.map(n => '/' + n).join(' ')}`);
     if (t.skills.skipped.length) log(`Kept your own skills with the same name (CodeRoof's not installed): ${t.skills.skipped.join(', ')}`);
   } catch (err) {
     log(`Could not update .coderoof/bin: ${String(err)}`);
   }
+  markActive(root);
   const l = new LedgerService(root);
   ledger = l;
   const problem = l.loadProblem();
@@ -93,18 +96,24 @@ function startRecordingSession(root: string) {
   // Every capture or status change → judge any answer that now has a follow-up message.
   l.onDidChange(() => { void classifier.run(l); });
   vscode.commands.executeCommand('setContext', 'coderoof.connected', true);
+  // Our own files should never surprise anybody. Asked at most once in each window.
+  const used = storage(root).total;
+  if (used > 100 * 1024 * 1024) void vscode.window.showInformationMessage(`CodeRoof uses ${mb(used)} in this project.`, 'Clean up…').then(p => { if (p) void vscode.commands.executeCommand('coderoof.cleanUp'); });
   watcher.start();
   void classifier.run(l);
 }
 
 let nodeChecked = false;
 /** The capture hook is run by Antigravity as `node ...`. Without Node.js on PATH, live capture can't work. */
+/** Our bundles are built for this version (esbuild.mjs). */
+const NODE_MIN = 20;
 function checkNodeOnPath(): void {
   if (nodeChecked) return;
   nodeChecked = true;
   execFile('node', ['--version'], { timeout: 8000, windowsHide: true }, (err, stdout) => {
-    if (!err) { log(`Node.js ${String(stdout).trim()} found — live capture hook can run.`); return; }
-    const msg = 'Node.js was not found, so Antigravity cannot run CodeRoof\'s capture hook. Answers are still picked up from chat history on every start and when you click Sync chats. Install Node.js 18+ (nodejs.org) for live capture, then restart Antigravity.';
+    const version = String(stdout).trim(), old = !err && Number(/^v?(\d+)/.exec(version)?.[1] ?? NODE_MIN) < NODE_MIN;
+    if (!err && !old) { log(`Node.js ${version} found — live capture hook can run.`); return; }
+    const msg = `${old ? `Your Node.js (${version}) is too old` : 'Node.js was not found'}, so Antigravity cannot run CodeRoof's hook. Answers are still picked up from chat history on every start and when you click Sync chats. Install Node.js ${NODE_MIN} or newer (nodejs.org), then restart Antigravity.`;
     log(msg);
     void vscode.window.showWarningMessage(msg, 'Sync chats now').then(p => {
       if (p) void vscode.commands.executeCommand('coderoof.ingestNow');
@@ -254,23 +263,73 @@ export function activate(context: vscode.ExtensionContext) {
         {
           modal: true,
           detail: `All ${n} recorded answer(s), their Agreed/Disagreed decisions and notes are cleared, and recording starts again from your next chat.\n\n` +
-            'Nothing is deleted: the files are moved to .coderoof/reset-<date>/ — move them back to undo. Your settings and chat commands stay.',
+            '"Reset" deletes nothing: the files (also the stored code) are moved to .coderoof/reset-<date>/, so you can undo it.\n\n' +
+            '"Delete for good" deletes them, and the files of earlier resets too. This cannot be undone.\n\nYour settings and chat commands stay.',
         },
-        'Reset',
+        'Reset', 'Delete for good',
       );
-      if (pick !== 'Reset') return;
+      if (pick !== 'Reset' && pick !== 'Delete for good') return;
       stopRecordingSession();
       try {
         const res = resetProjectData(root);
+        if (pick === 'Delete for good') deleteResets(root);
         log(res.folder ? `Reset: moved ${res.moved.join(', ')} to ${res.folder}` : 'Reset: nothing to move.');
         startRecordingSession(root);
         await decisions.run(); // the "decisions the AI follows" file empties too
         void vscode.window.showInformationMessage(
-          res.folder ? `CodeRoof data reset. The old files are in .coderoof/${path.basename(res.folder)}.` : 'CodeRoof: there was no data to reset.');
+          pick === 'Delete for good' ? 'CodeRoof data deleted for good.' : res.folder ? `CodeRoof data reset. The old files are in .coderoof/${path.basename(res.folder)}.` : 'CodeRoof: there was no data to reset.');
       } catch (err) {
         log(`Reset failed: ${String(err)}`);
         startRecordingSession(root);
         void vscode.window.showErrorMessage(`CodeRoof: reset failed — ${String(err)}`);
+      }
+    }),
+
+    vscode.commands.registerCommand('coderoof.cleanUp', async () => {
+      const l = ledger;
+      if (!l) { void vscode.window.showInformationMessage('CodeRoof: connect a project first.'); return; }
+      const s = storage(l.root), old = oldAnswers(l.turns());
+      const pick = await vscode.window.showQuickPick([
+        { id: 'answers', label: `Old answers without a decision: ${old.length}`, detail: 'Older than 90 days, not agreed, not disagreed, no note' },
+        { id: 'code', label: `Stored old and new code: ${mb(s.code)}`, detail: 'Code answers then come from the chat log of Antigravity, as long as it is there' },
+        { id: 'resets', label: `Files of earlier resets: ${mb(s.resets)}`, detail: 'After this, those resets cannot be undone' },
+        { id: 'remove', label: 'Remove CodeRoof from this project…', detail: 'Hook, chat commands and all data' },
+      ], { title: `CodeRoof uses ${mb(s.total)} in this project (${mb(s.program)} program, ${mb(s.answers)} answers)`, placeHolder: 'What should be deleted?' });
+      if (!pick) return;
+      if (pick.id === 'remove') { await vscode.commands.executeCommand('coderoof.removeFromProject'); return; }
+      if (pick.id === 'answers' && !old.length) { void vscode.window.showInformationMessage('CodeRoof: there are no old answers to delete.'); return; }
+      const what = pick.id === 'answers' ? `${old.length} old answers without a decision` : pick.id === 'code' ? 'the stored code of all answers' : 'the files of earlier resets';
+      if (await vscode.window.showWarningMessage(`Delete ${what}?`, { modal: true, detail: 'This cannot be undone.' }, 'Delete') !== 'Delete') return;
+      try {
+        if (pick.id === 'answers') l.deleteMany(old); else if (pick.id === 'code') deleteStoredCode(l.root); else deleteResets(l.root);
+        log(`Clean up: deleted ${what}`);
+        void vscode.window.showInformationMessage(`CodeRoof: deleted ${what}. It now uses ${mb(storage(l.root).total)}.`);
+      } catch (err) {
+        log(`Clean up failed: ${String(err)}`);
+        void vscode.window.showErrorMessage('CodeRoof could not delete everything. See "CodeRoof: Show Logs".');
+      }
+    }),
+
+    vscode.commands.registerCommand('coderoof.removeFromProject', async () => {
+      const root = projectRoot();
+      if (!root || !isConnected(root)) { void vscode.window.showInformationMessage('CodeRoof is not connected in this project.'); return; }
+      const pick = await vscode.window.showWarningMessage('Remove CodeRoof from this project?', {
+        modal: true,
+        detail: `Deleted for good: all ${ledger?.turns().length ?? 0} recorded answers, your decisions and notes, the stored code, our hook and our chat commands.\n\n` +
+          'Your own code, your other hooks and skills, and exported reports stay. Do this in each project before you uninstall CodeRoof.',
+      }, 'Remove');
+      if (pick !== 'Remove') return;
+      stopRecordingSession();
+      for (const part of [tree, statusBar, viewer, dashboard, menu, recap, decisions, evidence]) part.setLedger(undefined);
+      vscode.commands.executeCommand('setContext', 'coderoof.connected', false);
+      try {
+        const res = removeFromProject(root);
+        log(`Removed from ${root}: ${res.removed.join(', ')}`);
+        if (res.kept.length) void vscode.window.showWarningMessage(`CodeRoof was removed, except: ${res.kept.join(', ')}`);
+        else void vscode.window.showInformationMessage('CodeRoof was removed from this project.');
+      } catch (err) {
+        log(`Remove failed: ${String(err)}`);
+        void vscode.window.showErrorMessage(`CodeRoof could not remove everything (${String(err)}). Close other windows of this project and delete the folder .coderoof by hand.`);
       }
     }),
   );

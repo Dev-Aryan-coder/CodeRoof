@@ -55,7 +55,11 @@ const state = {
   generatedAt: new Date().toISOString(),
 };
 const dark = ':root{--vscode-editor-background:#1f1f1f;--vscode-foreground:#cccccc;--vscode-descriptionForeground:#9d9d9d;--vscode-panel-border:#2b2b2b;--vscode-sideBar-background:#181818;--vscode-list-hoverBackground:#2a2d2e;--vscode-list-activeSelectionBackground:#04395e;--vscode-input-background:#313131;--vscode-input-border:#3c3c3c;--vscode-button-background:#0078d4;--vscode-button-foreground:#ffffff;--vscode-focusBorder:#0078d4;--vscode-textCodeBlock-background:#2b2b2b;--vscode-badge-background:#616161;--vscode-font-family:"Segoe UI",sans-serif;--vscode-editor-font-family:Consolas,monospace}';
-const fake = (reply) => `<script>window.__log=[];window.acquireVsCodeApi=()=>({postMessage:m=>{window.__log.push(m);if(m.type==='ready')setTimeout(()=>window.postMessage({type:'state',state:${reply}},'*'));},getState:()=>null,setState:()=>{}});</script>`;
+const files = [
+  { path: 'src/app.js', kind: 'changed', added: 2, removed: 1, cut: 0, oldUnknown: false, secret: false, now: 'same', rows: [[' ', 1, 1, "const express = require('express');"], ['-', 2, null, 'const todos = [];'], ['+', null, 2, "const store = require('./store');"], ['+', null, 3, "const auth = require('./auth');"], [' ', 3, 4, ''], ['@', null, null, '']] },
+  { path: 'src/auth.js', kind: 'new', added: 2, removed: 0, cut: 0, oldUnknown: false, secret: false, now: 'different', rows: [['+', null, 1, "const crypto = require('node:crypto');"], ['+', null, 2, 'module.exports = {};']] },
+];
+const fake = (reply) => `<script>window.__log=[];window.acquireVsCodeApi=()=>({postMessage:m=>{window.__log.push(m);if(m.type==='ready')setTimeout(()=>window.postMessage({type:'state',state:${reply}},'*'));if(m.type==='code')setTimeout(()=>window.postMessage({type:'code',id:m.id,files:window.__files||${JSON.stringify(files)}},'*'),50);},getState:()=>null,setState:()=>{}});</script>`;
 
 fs.writeFileSync(path.join(__dirname, 'dashboard.html'), `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CodeRoof dashboard preview</title>
 <style>${dark}</style><link rel="stylesheet" href="../../media/dashboard/dashboard.css"></head><body>${body}

@@ -6,10 +6,12 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { CODE_EXT, MAX_BYTES, SAFE_GIT, isSecretFile, walkProject } from '../codecheck/files';
 import { gist } from '../decisions';
+import { lineDiff } from '../lineDiff';
 import { redactSecrets } from '../sanitizer';
 import { isDecisionTurn } from '../topics';
 import { Turn } from '../types';
 import { oneLine } from './text';
+import { Changes, changeNote } from './changes';
 import { Conflict, Proof } from './types';
 
 export const MAX_LINES = 40;
@@ -69,9 +71,11 @@ export class ProjectTools {
   private readonly real: string;
   private files?: string[];
   private readonly code = new Map<string, string[] | null>();
+  private readonly fresh = new Map<string, Set<number>>();
   private readonly bare = new Map<string, string[] | null>();
 
-  constructor(root: string) {
+  /** `changes`: what the answer changed, when that is known. */
+  constructor(root: string, readonly changes: Changes | null = null) {
     this.root = path.resolve(root);
     this.real = fs.realpathSync.native(this.root); // native: also resolves short names such as CREDEN~1.JSO
   }
@@ -138,6 +142,32 @@ export class ProjectTools {
     const a = Math.max(1, Math.min(Math.floor(from) || 1, all.length));
     const b = Math.min(all.length, Math.max(a, Math.floor(to) || a), a + MAX_LINES - 1);
     return { file: s.rel, from: a, lines: all.slice(a - 1, b).map(l => l.slice(0, 300)), total: all.length };
+  }
+
+  /** What this answer did to a file, compared with the file as it is now. Null = not known, or not changed by it. */
+  changeNote(rel: string): { text: string; gone: number[] } | null {
+    const f = this.changes?.find(rel), s = this.safe(rel);
+    if (!f || 'why' in s || s.rel.toLowerCase() !== f.path.toLowerCase()) return null;
+    return changeNote(f, fs.readFileSync(s.abs, 'utf8'));
+  }
+
+  /** Lines of a file before this answer, without comments. */
+  oldLines(rel: string): string[] | null {
+    const f = this.changes?.find(rel);
+    return f && f.before !== null && !('why' in this.safe(rel)) ? withoutComments(f.before, path.extname(f.path).toLowerCase()) : null;
+  }
+
+  /** Line numbers (of the file as it is now) that this answer wrote. Null = not known. */
+  newLines(rel: string): ReadonlySet<number> | null {
+    const f = this.changes?.find(rel), s = this.safe(rel);
+    if (!f || 'why' in s || f.before === null || f.existed === false) return null;
+    if (!this.fresh.has(f.path)) this.fresh.set(f.path, new Set(lineDiff(f.before, fs.readFileSync(s.abs, 'utf8')).filter(r => r[0] === '+').map(r => r[2]!)));
+    return this.fresh.get(f.path)!;
+  }
+
+  /** Last change on the disk. Older than the question = the answer cannot have touched it. */
+  changedAt(rel: string): number | null {
+    try { return fs.statSync(path.join(this.root, rel)).mtimeMs; } catch { return null; }
   }
 
   /** Finds a word or a piece of text in code files. Comments do not count. */

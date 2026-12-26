@@ -7,6 +7,7 @@ import { classifyWithLlm, LlmConfig, listModels } from '../core/classifier/llm';
 import { ClassifierMode, normalizeMode, Verdict } from '../core/classifier/types';
 import { ClassifyResult, cloudPayload } from '../core/cloud/client';
 import { preview } from '../core/ledgerOps';
+import { appendLog } from '../core/housekeeping';
 import { coderoofPaths } from '../core/paths';
 import { AccountService } from './accountService';
 import { LedgerService } from './ledgerService';
@@ -83,9 +84,9 @@ export class ClassifierService {
   /** Logs exactly what was sent to the cloud (shown in the dashboard's "Data sent today" in Phase 7). */
   private logSent(root: string, payload: object) {
     try {
-      fs.appendFileSync(coderoofPaths(root).sentLog, JSON.stringify({
+      appendLog(coderoofPaths(root).sentLog, JSON.stringify({
         ts: new Date().toISOString(), provider: 'coderoof-ai', payload,
-      }) + '\n');
+      }));
     } catch { /* logging must never break classification */ }
   }
 

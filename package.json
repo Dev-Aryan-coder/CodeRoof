@@ -2,7 +2,7 @@
   "name": "coderoof",
   "displayName": "CodeRoof",
   "description": "Remembers what you agreed with in your AI chats — and exports only that, word for word, with 0 AI tokens. Made for Antigravity.",
-  "version": "0.3.1",
+  "version": "0.4.1",
   "publisher": "coderoof",
   "license": "UNLICENSED",
   "private": true,
@@ -53,6 +53,16 @@
       {
         "command": "coderoof.resetProjectData",
         "title": "Reset Project Data…",
+        "category": "CodeRoof"
+      },
+      {
+        "command": "coderoof.cleanUp",
+        "title": "Storage and Clean Up…",
+        "category": "CodeRoof"
+      },
+      {
+        "command": "coderoof.removeFromProject",
+        "title": "Remove CodeRoof from This Project…",
         "category": "CodeRoof"
       },
       {
@@ -330,6 +340,11 @@
           "group": "z@9"
         },
         {
+          "command": "coderoof.cleanUp",
+          "when": "view == coderoof.ledger && coderoof.connected",
+          "group": "z@8"
+        },
+        {
           "command": "coderoof.openDecisions",
           "when": "view == coderoof.ledger && coderoof.connected",
           "group": "y@2"
@@ -417,6 +432,14 @@
         },
         {
           "command": "coderoof.resetProjectData",
+          "when": "coderoof.connected"
+        },
+        {
+          "command": "coderoof.cleanUp",
+          "when": "coderoof.connected"
+        },
+        {
+          "command": "coderoof.removeFromProject",
           "when": "coderoof.connected"
         },
         {

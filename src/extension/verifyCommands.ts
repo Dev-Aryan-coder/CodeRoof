@@ -38,7 +38,7 @@ export function registerVerifyCommands(context: vscode.ExtensionContext, ledger:
       const { tracer, note } = openTracer(l.root, distDir);
       if (note) log(note);
       const run = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: ai ? `CodeRoof is checking the answer with ${hostOf(ai)}…` : 'CodeRoof is checking the answer…' }, () => verifyAnswer(l.root, turn, {
-        ai, tracer, turns: l.turns(), onSend: s => logSent(l.root, s),
+        ai, tracer, turns: l.turns(), files: l.answerFiles(turn.id), onSend: s => logSent(l.root, s),
         approveTests: async cmd => (await vscode.window.showWarningMessage('The answer says that tests pass. Run them now?', { modal: true, detail: `${cmd}\n\nin ${l.root}\n\nThis starts code of this project.` }, 'Run tests')) === 'Run tests',
       }));
       await tracer.finish();

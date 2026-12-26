@@ -49,6 +49,41 @@ export function clauses(sentence: string): string[] {
   return sentence.split(cut).map(s => s.trim()).filter(s => s.length > 5);
 }
 
+const SAME = '(?:intact|unchanged|untouched)';
+/** "did not touch …", "no changes to …" — not "did not change the port in a.js": that is about a part. */
+const NO_TOUCH = /\b(?:(?:did not|didn't|have not|haven't|without) (?:touch|chang|modif|edit|alter)[a-z]*|no changes? (?:(?:were |was )?made )?(?:to|in)) (?:(?:the|any|existing|files?) ){0,3}/i;
+/** "left …" + files + "unchanged", and "left intact: …" */
+const LEFT = /\b(?:left|kept|keeps?) (?:the )?(?:files? )?/i, LEFT_LIST = new RegExp(`\\b(?:left|kept|remain(?:s|ed)?|stay(?:s|ed)?) (?:fully |completely )?${SAME} ?: ?`, 'i');
+const AFTER_LEFT = new RegExp(`^ ?(?:${SAME}|as (?:is|it was|they were))\\b`, 'i');
+const AFTER_START = new RegExp(`^ ?(?:is|are|was|were|remains?|remained|stays?|stayed) (?:left )?(?:${SAME}|not (?:changed|touched|modified|edited))\\b`, 'i');
+const A_PART = /^ ?(?:\w{1,30} )?(?:route|function|port|test|part|api)s?\b/i;
+
+/** The file names that stand in a row from here: "`a.js`, `b.js` and c.js". One step at a time, so no text can make it slow. */
+function namesFrom(text: string, at: number): { files: string[]; rest: string } {
+  const files: string[] = [], one = /`?([\w@./:-]{1,200})`?/y, gap = / ?(?:, ?(?:and )?|and |& ?)/y;
+  let end = at;
+  for (let pos = at; files.length < 30;) {
+    one.lastIndex = pos;
+    const m = one.exec(text), name = m?.[1].replace(/[.:]+$/, '');
+    if (!m || !name || !/\.\w{1,10}$/.test(name) || NO_FILE.test(name)) break;
+    files.push(name.replace(/^\.\//, '')); end = one.lastIndex;
+    gap.lastIndex = end;
+    if (!gap.exec(text)) break;
+    pos = gap.lastIndex;
+  }
+  return { files, rest: text.slice(end) };
+}
+
+function untouchedFiles(text: string): string[] {
+  const from = (re: RegExp) => { const m = re.exec(text); return m ? namesFrom(text, m.index + m[0].length) : null; };
+  const no = from(NO_TOUCH), list = from(LEFT_LIST), left = from(LEFT), start = namesFrom(text, 0);
+  if (no?.files.length && !A_PART.test(no.rest)) return no.files;
+  if (list?.files.length) return list.files;
+  if (left?.files.length && AFTER_LEFT.test(left.rest)) return left.files;
+  return start.files.length && AFTER_START.test(start.rest) ? start.files : [];
+}
+const ONLY = /\bno other files? (?:(?:was|were|has been|have been) )?(?:changed|touched|modified|edited)\b|\b(?:did not|didn't) (?:touch|change|modify|edit) (?:any other files?|anything else)\b|^(?:I(?:'ve| have)? )?only (?:changed|modified|touched|edited|updated)\b(?=.{0,300}\.\w{1,10}\b)/i;
+
 /** A Markdown link. Folder names may hold spaces and brackets: [app.js](file:///C:/My Files (x86)/app.js). */
 const URL_PART = '(?:file:(?:[^()\\n]|\\([^()\\n]*\\)){1,600}|[^()\\s]{1,600})';
 /** Only the label. The address holds the folders (and the name) of the user, so it is never sent or saved. */
@@ -104,6 +139,15 @@ export function extractClaims(answer: string, opts: { max?: number; root?: strin
       hint = title[1].replace(/^\.\//, ''); source = sentence;
       if (/^(?:new|created|added)$/i.test(title[2] ?? '')) add({ kind: 'file', text: sentence, file: hint });
       continue;
+    }
+    if (!/\?\s*$|\b(?:you|if|will|would|could|should|might)\b/i.test(sentence)) {
+      const text = links.readable(sentence).slice(0, 600).replace(/\s+/g, ' ');
+      const names = (s: string) => [...s.matchAll(FILE)].filter(m => !NO_FILE.test(m[1])).map(m => m[1].replace(/^\.\//, ''));
+      const left = untouchedFiles(text), only = ONLY.test(text);
+      source = sentence;
+      for (const file of left) add({ kind: 'untouched', text, file });
+      if (only) add({ kind: 'only', text, named: [...new Set(names(links.readable(links.marked).slice(0, 200_000)))].slice(0, 300) });
+      if ((left.length && !/\bwithout\b/i.test(text)) || (only && !names(text).length)) continue;
     }
     if (NOT_A_CLAIM.test(sentence) || NEGATED.test(sentence)) continue;
     for (const part of clauses(sentence)) {

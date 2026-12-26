@@ -56,3 +56,9 @@
 - **Lock / disable AI or tracing:** Set `coderoof.classifier.mode = "rules"` (or `"off"`), remove `FI_API_KEY` / `FI_SECRET_KEY` from env, or run `verify --no-llm`.
 - **Replace a leaked key:** Immediately revoke & regenerate `FI_API_KEY` / `FI_SECRET_KEY` / LLM key at the provider dashboard (deleting from git is never enough).
 - **Restore data:** CodeRoof keeps `.coderoof/ledger.json.bak` and moves reset data into `.coderoof/reset-<date>/` instead of deleting it.
+
+## Stored code (0.4.0)
+- `.coderoof/history` holds copies of files that the AI changed. A password written into normal code is in the copy too, as it is in the file itself. Key files are never copied.
+- The folder has its own `.gitignore` with `*`. It is never sent. The Verifier may send old lines with secrets masked, after a new yes.
+- The hook only reads and answers `{}`. When it fails or is slow, Antigravity goes on without it. Tested live on 2026-12-27 with agy 1.6.4, not yet by hand in the IDE.
+- Files that a terminal command changes are not seen by the hook. The Verifier then says "cannot check", never ✅.
