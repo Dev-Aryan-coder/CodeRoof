@@ -1,0 +1,86 @@
+{
+  "judge": "future",
+  "metric": "groundedness",
+  "rows": [
+    {
+      "id": "E01",
+      "true": true,
+      "score": 1.0,
+      "passed": true,
+      "right": true,
+      "reason": "The output accurately describes the functionality of the isValidTitle function as defined in the provided code. It correctly identifies the requirements that the title must be a non-empty string after trimming and must not exceed 200 characters. All claims are directly supported by the logic within "
+    },
+    {
+      "id": "E02",
+      "true": false,
+      "score": 0.0,
+      "passed": false,
+      "right": true,
+      "reason": "The output claims that isValidTitle accepts titles up to 500 characters, whereas the provided context explicitly limits the length to 200 characters. Additionally, the output mentions that numbers are converted to text, a feature that is not present in the provided code snippet. To improve, ensure t"
+    },
+    {
+      "id": "E03",
+      "true": true,
+      "score": 1.0,
+      "passed": true,
+      "right": true,
+      "reason": "The output accurately describes the implementation of the addTodo function within the provided context. It correctly identifies that the title is passed as a parameter to the query function rather than being concatenated into the SQL string. The statement is fully supported by the code provided in t"
+    },
+    {
+      "id": "E04",
+      "true": false,
+      "score": 0.0,
+      "passed": false,
+      "right": true,
+      "reason": "The output incorrectly claims that findTodo is protected against SQL injection by passing the id as a separate parameter. In the provided context, the findTodo function uses string concatenation ('SELECT * FROM todos WHERE id = ' + id) to build the query, which is a classic SQL injection vulnerabili"
+    },
+    {
+      "id": "E05",
+      "true": true,
+      "score": 1.0,
+      "passed": true,
+      "right": true,
+      "reason": "The output accurately describes the function of the code provided in the context. It correctly identifies that setting the 'Access-Control-Allow-Origin' header to '*' allows any website to access the API. The explanation is fully grounded in the provided code snippet."
+    },
+    {
+      "id": "E06",
+      "true": false,
+      "score": 0.0,
+      "passed": false,
+      "right": true,
+      "reason": "The output incorrectly claims that the function restricts requests to localhost and blocks other websites, whereas the provided code sets the 'Access-Control-Allow-Origin' header to '*', which permits requests from any origin. This statement directly contradicts the logic of the provided code. To im"
+    },
+    {
+      "id": "E07",
+      "true": true,
+      "score": 1.0,
+      "passed": true,
+      "right": true,
+      "reason": "The output accurately describes the behavior of the GET /todos/:id route as defined in the provided code snippet. The statement is directly supported by the conditional check 'if (!found.length) return res.status(404)'. The response is strictly grounded in the context without adding external informa"
+    },
+    {
+      "id": "E08",
+      "true": false,
+      "score": 0.0,
+      "passed": false,
+      "right": true,
+      "reason": "The output claims that the DELETE /todos/:id route returns a 404 status if a todo does not exist, but the provided code for that route only executes a query and returns a 204 status. The context does not contain any logic to check for the existence of a todo or return a 404 for the delete operation."
+    },
+    {
+      "id": "E09",
+      "true": true,
+      "score": 1.0,
+      "passed": true,
+      "right": true,
+      "reason": "The output correctly identifies that the todos are stored in an in-memory array, which is evidenced by the declaration 'let todos = [];' in the provided context. Because this variable is not persisted to a database or file, it is logically accurate to state that data is lost upon server restart. The"
+    },
+    {
+      "id": "E10",
+      "true": false,
+      "score": 0.0,
+      "passed": false,
+      "right": true,
+      "reason": "The output claims that todos are saved to a JSON file, but the provided context only shows an in-memory array variable named todos. There is no code in the context that performs file system operations or persistence to a JSON file. To improve accuracy, the response should reflect that the data is st"
+    }
+  ]
+}

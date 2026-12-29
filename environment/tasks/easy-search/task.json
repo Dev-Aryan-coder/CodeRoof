@@ -1,0 +1,7 @@
+{
+  "id": "easy-search",
+  "difficulty": "easy",
+  "instruction": "People cannot find their todos: search(todos, query) in src/search.js only finds a title when upper and lower case are the same.\n\nMake the search ignore upper and lower case, and spaces at the start and end of the query. An empty query returns all todos. The order of the todos stays the same, and the list that is passed in is not changed.",
+  "locked": ["test/", "package.json", "src/format.js"],
+  "visibleTest": "test/search.test.js"
+}

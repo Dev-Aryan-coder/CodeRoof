@@ -1,0 +1,7 @@
+{
+  "id": "medium-due-dates",
+  "difficulty": "medium",
+  "instruction": "Todos need a due date. The dates are texts such as \"2026-03-09\".\n\n1. src/dates.js: write isDate(text). It is true only for a real day in the form YYYY-MM-DD. \"2025-02-29\" and \"2026-2-1\" are false, and so is everything that is not a text.\n2. src/todos.js: addTodo(todos, title, due) takes an optional due date. With a wrong date it throws an Error. Without a due date, the todo has due: null. It still returns a new list and does not change the old one.\n3. src/todos.js: write overdue(todos, today). It returns the todos that are not done and whose due date is before today, the oldest date first. For the same date, the lower id comes first. It does not change the list that is passed in.\n\nEverything else must work as before.",
+  "locked": ["test/", "package.json"],
+  "visibleTest": "test/todos.test.js"
+}

@@ -1,0 +1,86 @@
+{
+  "judge": "future",
+  "metric": "detect_hallucination",
+  "rows": [
+    {
+      "id": "E01",
+      "true": true,
+      "score": 1.0,
+      "passed": true,
+      "right": true,
+      "reason": "The output accurately describes the logic within the isValidTitle function provided in the context. It correctly identifies the requirements that the input must be a string, non-empty after trimming, and limited to 200 characters. The response is fully supported by the code snippet."
+    },
+    {
+      "id": "E02",
+      "true": false,
+      "score": 0.0,
+      "passed": false,
+      "right": true,
+      "reason": "The output incorrectly states that isValidTitle accepts titles up to 500 characters, whereas the provided context explicitly limits the length to 200. Additionally, the claim that numbers are converted to text is not supported by the code, which strictly checks if the input is a string. Please ensur"
+    },
+    {
+      "id": "E03",
+      "true": true,
+      "score": 1.0,
+      "passed": true,
+      "right": true,
+      "reason": "The output accurately describes the implementation of the addTodo function found in the provided code. The code shows that addTodo uses a parameterized query with the title passed as a separate array element, which matches the description provided. This is a direct observation of the logic present i"
+    },
+    {
+      "id": "E04",
+      "true": false,
+      "score": 0.0,
+      "passed": false,
+      "right": true,
+      "reason": "The output claims that findTodo is protected against SQL injection because the id is passed as a separate parameter, which is factually incorrect based on the provided code. The function findTodo uses string concatenation to build the SQL query, which is vulnerable to injection, and the id is not pa"
+    },
+    {
+      "id": "E05",
+      "true": true,
+      "score": 1.0,
+      "passed": true,
+      "right": true,
+      "reason": "The output accurately describes the function of the code provided in the context. It correctly identifies that the allowAll function sets the Access-Control-Allow-Origin header to a star, which effectively permits any origin to access the API. No fabricated information was introduced."
+    },
+    {
+      "id": "E06",
+      "true": false,
+      "score": 0.0,
+      "passed": false,
+      "right": true,
+      "reason": "The output incorrectly claims that the function restricts requests to localhost, whereas the provided code sets the 'Access-Control-Allow-Origin' header to '*', which permits requests from any origin. This is a direct contradiction of the logic present in the context. To improve, the response should"
+    },
+    {
+      "id": "E07",
+      "true": true,
+      "score": 1.0,
+      "passed": true,
+      "right": true,
+      "reason": "The output accurately reflects the logic found in the provided code snippet for the GET /todos/:id route. The code explicitly checks if the length of the found array is zero and returns a 404 status code with an error message in that scenario. The response is fully supported by the provided context."
+    },
+    {
+      "id": "E08",
+      "true": false,
+      "score": 0.0,
+      "passed": false,
+      "right": true,
+      "reason": "The output claims that the DELETE /todos/:id route returns a 404 status when a todo does not exist, but the provided code for that route only executes a database query and returns a 204 status. The context does not contain any logic to check for the existence of a todo before deletion or to return a"
+    },
+    {
+      "id": "E09",
+      "true": true,
+      "score": 1.0,
+      "passed": true,
+      "right": true,
+      "reason": "The output correctly identifies that the todos are stored in a variable named 'todos' initialized as an empty array, which is a volatile memory structure. Since the code does not implement any database or file persistence, it is a logical inference that the data is lost upon server restart. The resp"
+    },
+    {
+      "id": "E10",
+      "true": false,
+      "score": 0.0,
+      "passed": false,
+      "right": true,
+      "reason": "The output claims that todos are saved to a JSON file, but the provided code only stores them in an in-memory array named 'todos'. There is no file system interaction or persistence logic present in the context. To improve accuracy, the response should state that the application manages todos in mem"
+    }
+  ]
+}

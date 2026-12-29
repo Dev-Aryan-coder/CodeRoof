@@ -28,6 +28,10 @@ export interface VerifyOptions {
   turns?: readonly Turn[];
   /** Old and new code of the files that this answer changed. null = not known. */
   files?: readonly TurnFile[] | null;
+  /** `files` holds every single change, also those made by commands. Only true when somebody compared the whole project. */
+  allFilesKnown?: boolean;
+  /** Result of the project's tests, when the caller ran them already. */
+  tests?: TestRun;
   maxMs?: number;
   testTimeoutMs?: number;
   fetchFn?: typeof fetch;
@@ -58,15 +62,15 @@ export async function verifyAnswer(root: string, turn: Turn, opts: VerifyOptions
   };
 
   try {
-    const tools = new ProjectTools(root, opts.files ? new Changes(opts.files, Date.parse(turn.timestamp)) : null);
+    const tools = new ProjectTools(root, opts.files ? new Changes(opts.files, Date.parse(turn.timestamp), opts.allFilesKnown) : null);
     const claims = await step('verify.claims', 'CHAIN', async content => {
       const value = extractClaims(turn.answer, { root: tools.root });
       content(turn.answer, value.map(c => `${c.id} ${c.kind}: ${c.text}`).join('\n'));
       return { value, info: { claims: value.length } };
     });
 
-    let tests: TestRun | undefined;
-    if (opts.approveTests && claims.some(c => c.kind === 'tests')) {
+    let tests: TestRun | undefined = opts.tests;
+    if (!tests && opts.approveTests && claims.some(c => c.kind === 'tests')) {
       tests = await step('verify.tests', 'TOOL', async () => {
         const value = await tools.runTests(opts.approveTests!, opts.testTimeoutMs);
         return { value, info: { ran: value.ran, passed: value.ran && value.ok } };

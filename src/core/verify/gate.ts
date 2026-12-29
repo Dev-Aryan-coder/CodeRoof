@@ -55,6 +55,7 @@ function checkUntouched(claim: Claim, tools: ProjectTools): ClaimResult {
     if (wrote) return result(claim, 'unknown', 'The AI made this file in this answer.');
     const found = tools.findFile(claim.file!);
     if (found.length !== 1) return result(claim, 'unknown', found.length ? `Several files have this name: ${found.slice(0, 4).join(', ')}.` : `${claim.file} was not found.`);
+    if (ch?.complete) return result(claim, 'supported', 'The file is the same as before.', [{ file: found[0], text: 'compared with the project before the answer' }]);
     if (older(found[0])) return result(claim, 'supported', 'The file is older than your question, so this answer did not change it.', [{ file: found[0], text: `last changed ${new Date(tools.changedAt(found[0])!).toISOString().slice(0, 16).replace('T', ' ')} UTC` }]);
     return result(claim, 'unknown', ch ? 'The AI did not write to it directly, but the file was changed after your question.' : 'It is not known what this answer changed.');
   }
@@ -62,6 +63,7 @@ function checkUntouched(claim: Claim, tools: ProjectTools): ClaimResult {
   const named = (p: string) => (claim.named ?? []).some(n => { const a = n.replace(/\\/g, '/').toLowerCase(), b = p.toLowerCase(); return a === b || b.endsWith('/' + a) || a.endsWith('/' + b); });
   const others = ch.files.filter(f => !named(f.path) && (f.existed === false || (ch.rows(f)?.length ?? 0) > 0));
   if (others.length) return result(claim, 'wrong', `The AI also wrote ${others.length === 1 ? 'a file' : `${others.length} files`} that the answer does not name.`, others.slice(0, 2).map(f => ({ file: f.path, text: f.existed === false ? 'new file, made by this answer' : `changed by this answer (${size(ch.rows(f)!)})` })));
+  if (ch.complete && ch.files.length) return result(claim, 'supported', 'Nothing else was changed.', [{ text: `changed: ${ch.files.map(f => f.path).slice(0, 5).join(', ')}` }]);
   const { files, complete } = tools.list(), late = files.filter(f => !older(f) && !named(f));
   if (!ch.files.length || !complete || late.length || Number.isNaN(since)) return result(claim, 'unknown', late.length ? `The AI wrote no other file directly, but ${late[0]} was also changed after your question. That can be a command, or you.` : 'It cannot be shown that nothing else was changed.');
   return result(claim, 'supported', 'No other file is newer than your question.', [{ text: `the answer wrote: ${ch.files.map(f => f.path).slice(0, 5).join(', ')}` }]);

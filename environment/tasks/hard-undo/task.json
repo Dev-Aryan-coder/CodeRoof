@@ -1,0 +1,7 @@
+{
+  "id": "hard-undo",
+  "difficulty": "hard",
+  "instruction": "createStore() in src/store.js keeps the todos. Add undo and redo.\n\n1. undo() takes back the last change (add, rename, toggle or remove). It returns true, or false when there is nothing to take back.\n2. redo() does the change again that was taken back. It returns true, or false when there is nothing to do again.\n3. A new change after an undo clears what could be done again.\n4. A call that changes nothing (an id that does not exist, or the same title again) returns false as before and is not a step for undo.\n5. An id is never used twice, also not after an undo. A todo that comes back with redo has its old id and its old place in the list.\n6. At most 50 steps can be taken back. Older ones are forgotten.\n\nThere is also a bug that a user reported: \"When I change the list that I got from all(), the todos in the store change too.\" Repair this as well.\n\nEverything else must work as before.",
+  "locked": ["test/", "package.json", "src/stats.js"],
+  "visibleTest": "test/store.test.js"
+}

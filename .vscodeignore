@@ -14,6 +14,8 @@ scripts/**
 coverage/**
 docs/**
 evals/**
+environment/**
+.github/**
 .vscode-test/**
 .env
 .env.*

@@ -1,0 +1,1 @@
+{ "name": "todo-search", "version": "1.0.0", "private": true, "scripts": { "test": "node test/search.test.js" } }

@@ -8,8 +8,8 @@ const key = (p: string) => p.replace(/\\/g, '/').replace(/^\.?\//, '').toLowerCa
 
 export class Changes {
   private readonly byPath: Map<string, TurnFile>;
-  /** `since` = when the user asked (ms), NaN when not known. */
-  constructor(readonly files: readonly TurnFile[], readonly since: number) { this.byPath = new Map(files.map(f => [key(f.path), f])); }
+  /** `since` = when the user asked (ms), NaN when not known. `complete` = nothing else was changed, by nobody. */
+  constructor(readonly files: readonly TurnFile[], readonly since: number, readonly complete = false) { this.byPath = new Map(files.map(f => [key(f.path), f])); }
 
   /** Full path, or the end of one. Undefined when nothing or more than one fits. */
   find(name: string): TurnFile | undefined {
