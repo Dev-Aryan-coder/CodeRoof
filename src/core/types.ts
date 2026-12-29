@@ -125,6 +125,8 @@ export interface ProjectConfig {
   version: 1;
   recording: boolean;
   mode: 'dev' | 'study';
+  /** Check every answer by itself and send clear lies back to the AI once. Not set: the user was not asked yet. */
+  autoCheck?: boolean;
 }
 
 export const DEFAULT_CONFIG: ProjectConfig = { version: 1, recording: true, mode: 'dev' };

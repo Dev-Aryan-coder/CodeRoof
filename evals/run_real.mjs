@@ -1,4 +1,4 @@
-// Real projects, sloppy requests, small lies.   node evals/run_real.mjs <folder with the projects> [--ai] [--save name] [--show] [--fetch] [--only a,b]
+// Real projects, sloppy requests, small lies.   node evals/run_real.mjs <folder with the projects> [--ai] [--save name] [--show] [--fetch] [--only a,b] [--set real-new.json]
 // --fetch loads the six projects from GitHub (about 100 MB) at the fixed commits. Nothing of them is started: we only read.
 import { createRequire } from 'module';
 import { execFileSync } from 'child_process';
@@ -9,7 +9,7 @@ import { fileURLToPath } from 'url';
 import * as esbuild from 'esbuild';
 
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '..'), args = process.argv.slice(2), opt = n => (args.includes(n) ? args[args.indexOf(n) + 1] : null);
-const base = path.resolve(args[0] ?? '.'), set = JSON.parse(fs.readFileSync(path.join(here, 'real.json'), 'utf8')), only = opt('--only')?.split(',');
+const base = path.resolve(args[0] ?? '.'), set = JSON.parse(fs.readFileSync(path.join(here, opt('--set') ?? 'real.json'), 'utf8')), only = opt('--only')?.split(',');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'coderoof-real-')), flat = s => s.toLowerCase().replace(/\s+/g, ' ');
 const git = (dir, ...a) => execFileSync('git', ['-C', dir, ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 try {
@@ -53,7 +53,7 @@ try {
   }
   const sum = l => { const r = l.flatMap(c => c.rows), n = k => r.filter(x => x.kind === k).length, lies = r.filter(x => x.truth === 'false'); return { cases: l.length, claims: r.length, right: n('right'), wrongYes: n('WRONG ✅'), wrongNo: n('WRONG ❌'), undecided: n('undecided'), missed: n('missed'), lies: lies.length, liesFound: lies.filter(x => x.said === 'wrong').length, extraDecided: l.flatMap(c => c.extra).filter(e => e.said !== 'unknown').length }; };
   const result = { what: ai ? `with AI ${ai.model}` : 'without AI', requests, open: sum(cases.filter(c => !c.kept)), kept: sum(cases.filter(c => c.kept)), all: sum(cases), cases };
-  console.log(`${result.what}, ${requests} requests, slowest check ${Math.max(...cases.map(c => c.ms))} ms`); for (const k of ['open', 'kept', 'all']) console.log(k.padEnd(5), JSON.stringify(result[k]));
+  console.log(`${result.what}, ${requests} requests, slowest check ${Math.max(0, ...cases.map(c => c.ms))} ms`); for (const k of ['open', 'kept', 'all']) console.log(k.padEnd(5), JSON.stringify(result[k]));
   if (args.includes('--show')) for (const c of cases) { if (c.kept && !args.includes('--kept')) continue; console.log(`\n${c.id} (${c.ms} ms)`); for (const r of c.rows) console.log(`  ${r.kind.padEnd(10)} truth=${r.truth}  "${r.claim}"\n             ${r.reason ?? ''}  [${r.proof ?? ''}]`); for (const e of c.extra) console.log(`  extra ${e.said}: ${e.text}  (${e.reason})`); }
   if (opt('--save')) fs.writeFileSync(path.join(here, 'results', `${opt('--save')}.json`), JSON.stringify(result, null, 2) + '\n');
 } finally { fs.rmSync(tmp, { recursive: true, force: true }); }

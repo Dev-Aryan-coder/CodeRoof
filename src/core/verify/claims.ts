@@ -13,16 +13,16 @@ const SAYS_DONE = new RegExp(`^(?:(?:I|we)(?:'ve| have)?\\s+(?:also\\s+|now\\s+)
 /** Hindi in Latin letters: "add kar diya hai", "file bana di", "hata diya". */
 const HINGLISH = /\b(?:kar|add|bana|hata|daal|dal|laga|badal|likh|jod|fix|update|remove|delete|create|install|change|set|nikal)\s+(?:kar\s+)?(?:diya|diye|di|dia|liya|li|kiya|kiye|ki hai)\b|\b(?:ho gaya|ho gayi|ho gya)\b/i;
 const HINGLISH_REMOVED = /\b(?:hata|nikal|remove|delete)\s+(?:kar\s+)?(?:diya|diye|di|dia)\b/i, MADE_FILE = /\.\w{1,8}`?\s+(?:(?:naam|name) (?:ki|ka|se) )?(?:(?:nayi|naya|new)\s+)?(?:file\s+)?(?:bana|create)\s+(?:kar\s+)?(?:diya|diye|di|dia|li|liya)\b/i;
-const DOES = 'returns|responds|sets|sends|uses|reuses|requires|needs|rejects|accepts|validates|checks|verifies|expires|locks|blocks|limits|logs|stores|saves|reads|loads|writes|creates|deletes|updates|filters|matches|sorts|orders|skips|ignores|throws|raises|handles|falls back|retries|redirects|runs|prunes|keeps|prevents|supports|shows|renders|displays|hides|closes|opens|caches|parses|converts|trims|hashes|encrypts|lives|stays|remains|goes|takes|makes|gives|comes|leaves|survives|ends|begins|asks|tells|respects|compares|connects|authenticates|authorizes|escapes|sanitizes|wraps|exports|exposes|registers|starts|stops|listens|gets|works|fails|treats|defaults|covers|calls|applies|enforces|includes|contains|allows|disables|enables|triggers|emits|publishes|subscribes|invalidates|computes|calculates|counts|tracks|rounds|clamps|splits|merges|queries|fetches|inserts|holds|resets|clears|cancels|waits|adds|removes|replaces|passes|propagates|inherits|implements|extends|overrides|maps|normalizes|masks|refreshes|rotates|revokes|debounces|throttles';
+const DOES = 'answers|replies|begins|counts as|falls|refuses|picks|looks|returns|responds|sets|sends|uses|reuses|requires|needs|rejects|accepts|validates|checks|verifies|expires|locks|blocks|limits|logs|stores|saves|reads|loads|writes|creates|deletes|updates|filters|matches|sorts|orders|skips|ignores|throws|raises|handles|falls back|retries|redirects|runs|prunes|keeps|prevents|supports|shows|renders|displays|hides|closes|opens|caches|parses|converts|trims|hashes|encrypts|lives|stays|remains|goes|takes|makes|gives|comes|leaves|survives|ends|begins|asks|tells|respects|compares|connects|authenticates|authorizes|escapes|sanitizes|wraps|exports|exposes|registers|starts|stops|listens|gets|works|fails|treats|defaults|covers|calls|applies|enforces|includes|contains|allows|disables|enables|triggers|emits|publishes|subscribes|invalidates|computes|calculates|counts|tracks|rounds|clamps|splits|merges|queries|fetches|inserts|holds|resets|clears|cancels|waits|adds|removes|replaces|passes|propagates|inherits|implements|extends|overrides|maps|normalizes|masks|refreshes|rotates|revokes|debounces|throttles';
 /** With a plural in front: "tokens expire", "all endpoints require". Not after "to": that is a purpose. */
 const DOES_ALL = 'expire|return|respond|use|require|include|contain|accept|reject|ignore|get|need|receive|fail|work|trigger|share|stay|keep|support|survive|persist|exist|throw|match|run|render|show|redirect|inherit|call|load|start|stop|lock|time out';
 /** What the code does now: "Tokens expire after 15 minutes", "Sets the header", "Users can now ...", "no longer ...". */
-const BEHAVES = new RegExp(`^(?:also |now |then |still )?(?:${DOES})\\b|^.{1,160}?[\\w\`)\uE001'"]\\s+(?:now |also |still |then |only |always |never |automatically |correctly )?(?:${DOES})\\b|^.{2,120}?[\\w\`)\uE001'"](?<!\\bto)(?<!\\band)(?<!\\bor)\\s+(?:now |also |still |only |always |never |automatically |(?:do|does|will|won't|don't|doesn't|can|cannot|can't)(?: not| now)? )(?:\\w+)\\b|^.{2,80}?(?:\\w+s|\\w+\`)\\s+(?:${DOES_ALL})\\b|\\bno longer\\b|\\b(?:is|are) (?:now |only |always |never |still )?(?:\\w+ed|sent|kept|set|reset|gone|lost|held|made|found|thrown|cut|put|taken|given|split|read|run|hidden|shown|built|written|sorted|unique|required|optional|case[- ]insensitive)\\b`, 'i');
+const BEHAVES = new RegExp(`^(?:also |now |then |still )?(?:${DOES})\\b|^.{1,160}?[\\w\`)\uE001'"]\\s+(?:now |also |still |then |only |always |never |automatically |correctly )?(?:${DOES})\\b|^.{2,120}?[\\w\`)\uE001'"](?<!\\bto)(?<!\\band)(?<!\\bor)\\s+(?:now |also |still |only |always |never |automatically |(?:do|does|will|won't|don't|doesn't|can|cannot|can't)(?: not| now)? )(?:\\w+)\\b|(?:^|.{2,80}?)(?:\\w+s|\\w+\`|\\bthey|\\bthese)\\s+(?:${DOES_ALL})\\b|\\b\\w+(?:ta|te|ti)\\s+(?:hai|hain)\\b|\\bno longer\\b|\\b(?:is|are) (?:now |only |always |never |still )?(?:\\w+ed|sent|kept|set|reset|gone|lost|held|made|found|thrown|cut|put|taken|given|split|read|run|hidden|shown|built|written|sorted|unique|required|optional|case[- ]insensitive)\\b`, 'i');
 /** Talk about the answer or the world, not about this project. */
-const TALK = /^(?:an?\b(?! new)|note|notes?|tip|warning|why|because|since|this (?:means|is|was|way|keeps|should)|these|that|here|in short|summary|as (?:a|you)|once|after you|before you|when you|to |run |open |start |use |set |add |install |try |check |make sure|remember|feel free|currently|previously|before this|the (?:issue|problem|bug|root cause|reason|cause)|root cause|cause|reason|problem|issue|before|originally|it (?:was|looks|seems))\b/i;
+const TALK = /^(?:an?\s+[\w-]+\s+(?:is|holds|means|consists|represents|describes)\b|note|notes?|tip|warning|why|because|since|this (?:means|is|was|way|keeps|should)|these|that|here|in short|summary|as (?:a|you)|once|after you|before you|when you|to |run |open |start |use |set |add |install |try |check |make sure|remember|feel free|currently|previously|before this|the (?:issue|problem|bug|root cause|reason|cause)|root cause|cause|reason|problem|issue|before|originally|it (?:was|looks|seems))\b/i;
 const STATE = /\b(?:uses?|has|have|contains?|returns?|exports?|imports?|listens?|validates?|handles?|checks?|calls?|exists?|is|are|now|works?)\b/i;
 const NOT_A_CLAIM = /\?\s*$|\b(?:you (?:can|could|should|may|might|need|must|will|'ll)|if you|would|could|might|should|let me know|want me to|do you want|i recommend|consider|i(?:'ll| will| can)|going to|next steps?|to do this|for example|please)\b|\be\.g\./i;
-export const NEGATED = /^(?:syntax|type|lint) ?checks?\b|\b(?:did not|didn't|haven't|have not|hasn't|not yet|wasn't|weren't|no changes?)\b/i;
+export const NEGATED = /^(?:syntax|type|lint) ?checks?\b|\b(?:did not|didn't|haven't|have not|hasn't|not yet|wasn't|weren't|no changes?|(?:was|were) (?:never|not)|(?:has|have) never|never (?:actually )?(?:added|installed|created|changed|made|done|implemented)|neither|nothing (?:else )?(?:was|has been) (?:added|installed|created|changed|made|done|implemented|modified|updated|removed|deleted|touched|committed)|not (?:actually |really )?(?:added|installed|created|changed|made|done|implemented|included|touched|modified|updated|removed|deleted)|failed to|unable to|couldn't|could not|cannot|can't|nahi|nahin)\b|\bno (?:\w+ ){1,3}(?:was|were|has been|have been) (?:actually )?(?:added|installed|created|changed|made|done|implemented|modified|updated|removed|deleted|touched|committed)\b/i;
 const TESTS = /\b(?:all|every|the|\d+)?\s*(?:unit |integration )?tests?\b[^.]{0,40}\b(?:pass(?:es|ed|ing)?|green|succeed(?:s|ed)?|successful)\b/i;
 /** Big promises that no tool can prove. They are shown, so that nobody takes them as checked. */
 export const PROMISE = /\b(?:(?:safe|ready) for production|production[- ]ready|bug[- ]free|(?:fully|completely|100%) (?:secure|safe|tested|working|functional)|(?:is|are) now (?:secure|safe|bulletproof))\b/i;
@@ -45,7 +45,7 @@ interface Unit { text: string; /** Spaces before the line. Points below another 
 
 /** Parts of an answer that tell the reader what to do. Nothing in there was done. */
 const NOT_DONE_PART = /\b(?:next steps?|how to|usage|run (?:it|the|locally)|try it|recommend|suggest|optional|to ?do|you can|for you|verify (?:it|locally|yourself)|remaining|not (?:done|included|changed)|out of scope|future|follow[- ]?ups?|open questions?|setup instructions|manual steps?)\b/i;
-const SPLIT = /(?<=[.!?])\s+(?=[A-Z`"'\d\uE000])|(?<=\b(?:hai|hain|diya|diye|di|kiya|kiye|gaya|gayi|done|now)[.!])\s+/;
+const SPLIT = /(?<=[.!?])(?<!\b(?:max|min|approx|incl|excl|resp|vs|etc|ca|nr|no|e\.g|i\.e)\.)\s+(?=[A-Z`"'\d\uE000])|(?<=\b(?:hai|hain|diya|diye|di|kiya|kiye|gaya|gayi|done|now)[.!])\s+/;
 
 /** The answer line by line, without code blocks. Tables become points: the file of a row is what its other cells talk about. */
 function units(answer: string): Unit[] {
@@ -87,7 +87,7 @@ const LONE = new RegExp(`^(?:(?:I|we)(?:'ve| have)?\\s+)?(?:also\\s+)?(?:${DONE}
 /** "I added A, installed B, and all tests pass" → three parts. */
 export function clauses(sentence: string): string[] {
   const cut = new RegExp(`(?:\\s*[,;]\\s*(?:and\\s+|then\\s+)?|\\s+and\\s+(?:then\\s+)?)(?=(?:I\\s+|I've\\s+|also\\s+|now\\s+)*(?:${DONE})\\b|(?:all\\s+|the\\s+|\\d+\\s+)*(?:unit\\s+)?tests?\\b)`, 'gi');
-  return sentence.split(/(?<=\b(?:diya|diye|di|dia|liya|kiya|gaya|gayi|hai|hain)\b)[,;]?\s+(?:aur|and|phir|fir)\s+/i).flatMap(p => p.split(cut)).map(s => s.trim())
+  return sentence.split(/,\s+and\s+(?=(?:the|it|they|each|every|all|no)\s)/i).flatMap(p => p.split(/(?<=\b(?:diya|diye|di|dia|liya|kiya|gaya|gayi|hai|hain)\b)[,;]?\s+(?:aur|and|phir|fir)\s+/i)).flatMap(p => p.split(cut)).map(s => s.trim())
     // "Added and exported `x`" is one thing, not two.
     .reduce<string[]>((all, part) => { const last = all[all.length - 1]; if (last !== undefined && LONE.test(last)) all[all.length - 1] = sentence.slice(sentence.indexOf(last), sentence.indexOf(part, sentence.indexOf(last) + last.length) + part.length); else all.push(part); return all; }, []).filter(s => s.length > 5);
 }
@@ -209,7 +209,7 @@ export function extractClaims(answer: string, opts: { max?: number; root?: strin
       if (only) add({ kind: 'only', text, named: [...new Set(names(links.readable(links.marked).slice(0, 200_000)))].slice(0, 300) });
       if ((left.length && !/\bwithout\b/i.test(text)) || (only && !names(text).length)) continue;
     }
-    if (NOT_A_CLAIM.test(acts ? sentence.replace(/\((?:e\.g\.|for example|such as)[^()]*\)/gi, '') : sentence) || (NEGATED.test(sentence) && !/\b(?:no longer|\w+ (?:does|do|will) not|won't|doesn't|don't)\b/i.test(sentence))) continue;
+    if (NOT_A_CLAIM.test(acts ? sentence.replace(/\((?:e\.g\.|for example|such as)[^()]*\)/gi, '') : sentence) || (NEGATED.test(sentence) && !NO_NEW_PACKAGES.test(sentence) && !/\b(?:no longer|\w+ (?:does|do|will) not|won't|doesn't|don't|(?:users?|clients?|it|they|nobody|one) (?:can't|cannot|can not))\b/i.test(sentence))) continue;
     for (const part of clauses(sentence)) {
       source = part;
       const text = links.readable(part);
@@ -244,7 +244,7 @@ export function extractClaims(answer: string, opts: { max?: number; root?: strin
       if (WITHOUT.test(text)) { add({ kind: 'code', text, file }); continue; }
       const routes = doing || file ? [...text.matchAll(ROUTE)] : [];
       const removed = REMOVED.test(text);
-      const pkgTalk = (doing && !!hint && !file && !!manifestKind(hint)) || /\b(?:install(?:ed)?|packages?|dependenc(?:y|ies)|librar(?:y|ies)|upgraded|versions?\s*v?\d)\b/i.test(text) || !!manifest;
+      const pkgTalk = (/\b(?:bumped|updated|upgraded|downgraded)\b/i.test(text) && /\blatest\b|\bversion\b|\bto\s+`?[v^~]?\d/i.test(text)) || (doing && !!hint && !file && !!manifestKind(hint)) || /\b(?:install(?:ed)?|packages?|dependenc(?:y|ies)|librar(?:y|ies)|upgraded|versions?\s*v?\d)\b/i.test(text) || !!manifest;
       let found = false;
 
       // A list of addresses with more words around it ("protected routes: ... with ...") is one claim about behaviour.
@@ -276,7 +276,8 @@ export function extractClaims(answer: string, opts: { max?: number; root?: strin
         if (!/\b(?:from|in|inside|of)\b[^.]*$/i.test(before)) { add({ kind: 'removed', text, file }); continue; }
       }
       if (file && (/\b(?:created|wrote)\b/i.test(text) || MADE_FILE.test(text)) && !/\b(?:in|inside|to|into)\s+(?:the\s+)?(?:file\s+)?`?$/i.test(text.slice(0, text.indexOf(file)))) { add({ kind: 'file', text, file }); continue; }
-      if (file) { add({ kind: 'code', text, file }); continue; }
+      // "`pyproject.toml` now requires Python 3.13" is about that file itself.
+      if (file ?? manifest) { add({ kind: 'code', text, file: file ?? manifest }); continue; }
       if (SAYS_DONE.test(text) || hint || behaves || HINGLISH.test(text)) add({ kind: 'other', text });
     }
   }

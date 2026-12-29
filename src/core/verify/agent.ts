@@ -8,7 +8,7 @@
 import { redactSecrets, stripCodeBlocks } from '../sanitizer';
 import { AiClient, AiError } from './ai';
 import { NEGATED, PROMISE, extractClaims, labelsOnly } from './claims';
-import { AiAnswer, aiResult, checkClaim, confirmPlace, oldCode, wordsOf } from './gate';
+import { AiAnswer, aiResult, checkClaim, confirmPlace, oldCode, saysDone, wordsOf } from './gate';
 import { CHECK_SYSTEM, JUDGE_SYSTEM, checkPrompt, judgePrompt } from './prompt';
 import { MAX_LINES, ProjectTools } from './tools';
 import { Claim, ClaimResult, Proof, Step, VerdictKind } from './types';
@@ -73,6 +73,15 @@ function firstLook(claims: Claim[], answer: string, tools: ProjectTools, reading
   const looked: string[] = [];
   const wrote = tools.changes?.files.filter(f => !('why' in tools.safe(f.path))) ?? [];
   if (wrote.length) reading.note(`### Files that this answer wrote\n${wrote.slice(0, 25).map(f => `${f.path} (${f.existed === false ? 'new' : f.existed ? 'changed' : 'written'})`).join('\n')}`);
+  // The lines that this answer wrote come first, with a little code around them. Most claims are about them.
+  for (const f of wrote.slice(0, 6)) {
+    if (reading.size > LIMITS.seenChars * .6) break;
+    const total = tools.codeLines(f.path)?.length ?? 0, fresh = f.existed === false ? [1] : [...(tools.newLines(f.path) ?? [])].sort((a, b) => a - b);
+    if (!total) continue;
+    reading.change(f.path);
+    let end = 0;
+    for (const l of fresh.slice(0, 200)) if (l > end) { const from = Math.max(end + 1, l - 6); end = Math.min(total, from + MAX_LINES - 1); reading.read(f.path, from, end); if (reading.size > LIMITS.seenChars * .6) break; }
+  }
   const place = (c: Claim) => { const f = tools.findFile(c.file ?? c.hint ?? ''); return f.length === 1 ? f[0] : null; };
   const open = (file: string, words: string[]) => {
     if (looked.includes(file) || looked.length >= 5) return;
@@ -143,13 +152,14 @@ export async function runAgent(input: AgentInput): Promise<AgentOutput> {
     if (!claims.length && !search) break;
     for (const c of claims) asked.add(c.id);
     const batch = [...claims], answers = new Map<string, Record<string, unknown>>(), reading = new Reading(tools, LIMITS.seenChars - (search ? Math.min(text.length, 5000) : 0));
+    const only = await tools.nothingElse();
     try {
       await step('verify.plan', 'CHAIN', async () => { await tools.warm([...new Set(batch.flatMap(c => [...(c.name ? [c.name.split('.').pop()!] : []), ...keywords(c.text)]))]); const looked = firstLook(batch, search ? text : '', tools, reading); return { value: null, info: { claims: batch.length, files: looked.length } }; });
       for (let round = 1; round <= LIMITS.rounds; round++) {
         const todo = batch.filter(c => !answers.has(c.id)), find = search && round === 1, last = round === LIMITS.rounds || toolCalls >= LIMITS.toolCalls;
         if (!todo.length && !find) break;
         const o = await step('verify.think', 'LLM', async content => {
-          const q = checkPrompt({ answer: find ? text : null, claims: todo.map(c => ({ id: c.id, text: labelsOnly(c.text).slice(0, 300), file: c.file ?? c.hint })), files: tools.list().files.slice(0, 60), seen: reading.text(), last, changes: !!tools.changes?.files.length });
+          const q = checkPrompt({ answer: find ? text : null, claims: todo.map(c => ({ id: c.id, text: labelsOnly(c.text).slice(0, 300), file: c.file ?? c.hint })), files: tools.list().files.slice(0, 60), seen: reading.text(), last, changes: !!tools.changes?.files.length, only });
           const value = await ai.ask('check claims', CHECK_SYSTEM, q, { maxTokens: 2400 });
           content(q, JSON.stringify(value));
           return { value, info: { ...ai.last, batch: b, round, more: find ? list(value.more).length : 0, answers: list(value.answers).length, tools: last ? 0 : list(value.tools).length } };
@@ -184,7 +194,7 @@ export async function runAgent(input: AgentInput): Promise<AgentOutput> {
       stopped = e.message;
     }
     // What was answered before a stop still goes through the gate.
-    try { await decide(batch, answers, reading, input, put); } catch (e) {
+    try { await decide(batch, answers, reading, input, put, only); } catch (e) {
       if (!(e instanceof AiError)) throw e;
       stopped ??= e.message;
     }
@@ -193,7 +203,25 @@ export async function runAgent(input: AgentInput): Promise<AgentOutput> {
   return { results, toolCalls, stopped };
 }
 
-interface Waiting { claim: Claim; verdict: 'supported' | 'wrong'; why: string; proof: Proof }
+interface Waiting { claim: Claim; verdict: 'supported' | 'wrong'; why: string; proof: Proof; /** Proof is that no changed line does it. */ notDone?: boolean }
+
+/** "It was not done" needs that every change of this answer is known and stands in the request. Returns what is missing. */
+function notDone(claim: Claim, reading: Reading, tools: ProjectTools, only: boolean): string | null {
+  if (!saysDone(claim.text)) return 'the sentence does not say that something was done now.';
+  if (/\b(?:removed|deleted|dropped|took out|(?:hata|nikal)\s+(?:diya|diye|di))\b/i.test(claim.text)) return 'something that was taken out cannot be seen in new lines.';
+  if (!only) return 'it is not known whether something else was changed.';
+  for (const f of tools.changes!.files) {
+    const lines = tools.codeLines(f.path), fresh = f.existed === false ? lines?.map((_l, i) => i + 1) : [...(tools.newLines(f.path) ?? [])];
+    if (!lines || !fresh) return `the changes in ${f.path} cannot be read.`;
+    const unseen = fresh.find(n => lines[n - 1]?.trim() && !reading.shown.has(`${f.path}:${n}`));
+    if (unseen) return `the AI did not see line ${unseen} of ${f.path}.`;
+  }
+  return null;
+}
+/** For the second reader: all changed lines, with nothing else around that could hide them. */
+function changesFor(tools: ProjectTools): string {
+  return `This answer changed ONLY what stands here, nothing else in the whole project:\n` + tools.changes!.files.map(f => { const lines = tools.codeLines(f.path) ?? [], fresh = f.existed === false ? lines.map((_l, i) => i + 1) : [...(tools.newLines(f.path) ?? [])]; return `### ${f.path} (${f.existed === false ? 'new file' : 'new lines only'})\n${fresh.filter(n => lines[n - 1]?.trim()).map(n => `${n}: ${lines[n - 1].trimEnd()}`).join('\n') || 'only lines were taken out'}`; }).join('\n\n');
+}
 
 /** The code for the second reader, each line only once: all that the first one saw of these files, or (when that is too long) the parts around the places. */
 function codeFor(waiting: Waiting[], tools: ProjectTools, shown?: ReadonlySet<string>): string {
@@ -209,7 +237,7 @@ function codeFor(waiting: Waiting[], tools: ProjectTools, shown?: ReadonlySet<st
 }
 
 /** The gate: real place first, then the second reader. Only then ✅ or ❌. */
-async function decide(claims: Claim[], answers: ReadonlyMap<string, Record<string, unknown>>, reading: Reading, { tools, ai, step }: AgentInput, put: (r: ClaimResult) => void): Promise<void> {
+async function decide(claims: Claim[], answers: ReadonlyMap<string, Record<string, unknown>>, reading: Reading, { tools, ai, step }: AgentInput, put: (r: ClaimResult) => void, only = false): Promise<void> {
   const waiting: Waiting[] = [];
   await step('verify.gate', 'GUARDRAIL', async () => {
     let refused = 0;
@@ -218,6 +246,11 @@ async function decide(claims: Claim[], answers: ReadonlyMap<string, Record<strin
       if (!o) continue;
       const why = redactSecrets(str(o.why, 160)).replace(/\s+/g, ' '), verdict = String(o.verdict ?? '') as VerdictKind;
       if (verdict !== 'supported' && verdict !== 'wrong') { put(aiResult(claim, 'unknown', `The AI read the code and could not decide${why ? `: ${why}` : '.'}`)); continue; }
+      if (verdict === 'wrong' && o.not_done === true) {
+        const missing = notDone(claim, reading, tools, only);
+        if (missing) { refused++; put(aiResult(claim, 'unknown', `Not accepted: ${missing}`)); } else waiting.push({ claim, verdict, why: why || 'No changed line does this.', proof: { text: `all changes of this answer were read (${tools.changes!.files.map(f => f.path).slice(0, 4).join(', ')}), none does this` }, notDone: true });
+        continue;
+      }
       const a: AiAnswer = { verdict, file: str(o.file) || claim.file || claim.hint, line: num(o.line), quote: str(o.quote, 400), absent: verdict === 'wrong' && o.absent === true, old: o.old === true };
       const place = confirmPlace(a, tools, reading.shown);
       const line = 'proof' in place ? place.proof.line : undefined, stale = verdict === 'supported' && 'proof' in place && line ? oldCode(claim, place.proof.file!, line, place.to ?? line, tools) : null;
@@ -227,22 +260,25 @@ async function decide(claims: Claim[], answers: ReadonlyMap<string, Record<strin
   });
 
   // Usually one request for all. Only when the code is too long, more.
-  const groups: Waiting[][] = [];
+  const groups: Waiting[][] = [], undone = waiting.filter(w => w.notDone);
+  const placed = waiting.filter(w => !w.notDone);
   const notes = (g: Waiting[], room: number) => {
     let out = '';
     for (const f of new Set(g.map(w => w.proof.file!))) { const c = tools.changeNote(f)?.text; if (c && out.length + c.length + 2 <= room) out += `${c}\n\n`; }
     return out;
   };
-  const code = (g: Waiting[]) => { const c = codeOf(g); return notes(g, LIMITS.judgeChars - c.length) + c; };
+  const code = (g: Waiting[]) => { if (g[0].notDone) return redactSecrets(changesFor(tools)).slice(0, LIMITS.judgeChars); const c = codeOf(g); return notes(g, LIMITS.judgeChars - c.length) + c; };
   const codeOf = (g: Waiting[]) => { const all = codeFor(g, tools, reading.shown); return all.length <= LIMITS.judgeChars ? all : codeFor(g, tools).slice(0, LIMITS.judgeChars); };
-  for (const w of waiting) { const g = groups[groups.length - 1]; if (g && codeFor([...g, w], tools).length <= LIMITS.judgeChars) g.push(w); else groups.push([w]); }
+  for (const w of placed) { const g = groups[groups.length - 1]; if (g && codeFor([...g, w], tools).length <= LIMITS.judgeChars) g.push(w); else groups.push([w]); }
+  // Too much to show means that nobody can say "it is not there".
+  if (undone.length && changesFor(tools).length <= LIMITS.judgeChars) groups.push(undone);
   const agreed = new Set<string>();
   try {
     for (const g of groups) {
       let ask = g;
       // A claim that it says nothing about was forgotten, not refused. It is asked once more.
       for (let round = 1; ask.length && round <= 2; round++) await step('verify.second', 'LLM', async content => {
-        const q = judgePrompt(ask.map(w => ({ id: w.claim.id, claim: labelsOnly(w.claim.text).slice(0, 300) + (w.claim.file ? `   (file: ${w.claim.file})` : ''), place: w.proof.line ? `${w.proof.file}:${w.proof.line}` : null })), code(ask), !!tools.changes?.files.length), o = await ai.ask('second reader', JUDGE_SYSTEM, q, { maxTokens: 2000, second: true });
+        const q = judgePrompt(ask.map(w => ({ id: w.claim.id, claim: labelsOnly(w.claim.text).slice(0, 300) + (w.claim.file ? `   (file: ${w.claim.file})` : ''), place: w.proof.line ? `${w.proof.file}:${w.proof.line}` : null })), code(ask), !!tools.changes?.files.length, !!ask[0].notDone), o = await ai.ask('second reader', JUDGE_SYSTEM, q, { maxTokens: 2000, second: true });
         content(q, JSON.stringify(o));
         // Usually {"answers":[{"id","is"}]}, but models also write {"C1":"true"} or use another name for the list.
         const pairs = [...Object.values(o).flatMap(v => list(v).map(a => [a.id ?? a.statement, a.is ?? a.answer ?? a.verdict])), ...Object.entries(o)];

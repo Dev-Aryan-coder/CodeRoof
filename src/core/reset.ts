@@ -10,7 +10,7 @@ export interface ResetResult { folder: string | null; moved: string[] }
 
 export function resetProjectData(projectRoot: string, now = new Date()): ResetResult {
   const p = coderoofPaths(projectRoot);
-  const files = [p.ledger, `${p.ledger}.bak`, p.inbox, p.pending, p.summary, p.hookLog, p.sentLog, p.history]
+  const files = [p.ledger, `${p.ledger}.bak`, p.inbox, p.pending, p.summary, p.hookLog, p.sentLog, p.history, path.join(p.dir, 'autocheck.jsonl')]
     .filter(f => fs.existsSync(f));
   if (!files.length) return { folder: null, moved: [] };
   const stamp = now.toISOString().replace(/[:.]/g, '-').replace('T', '_').slice(0, 19);

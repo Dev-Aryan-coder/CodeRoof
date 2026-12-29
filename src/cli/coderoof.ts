@@ -14,6 +14,7 @@ import { renderCodecheck, runCodecheck } from '../core/codecheck';
 import { renderCodeReportFacts } from '../core/codecheck/codeReport';
 import { isConnected, readConfig } from '../core/config';
 import { countByStatus, preview, setManualStatus } from '../core/ledgerOps';
+import { autoCheck, StopEvent } from '../core/autoCheck';
 import { answerFiles, earlierFiles } from '../core/fileChanges';
 import { exportReport, ReportFormat } from '../core/reports/export';
 import { LedgerStore } from '../core/store';
@@ -109,7 +110,15 @@ async function verify(root: string, store: LedgerStore, args: string[]) {
   }
 }
 
-const CODE_CMDS = new Set(['codecheck', 'codereport', 'codebase', 'verify']);
+/** Called by the hook when the user switched on "check by itself". Prints one JSON object, and nothing when all is well. */
+async function autocheckFromHook(root: string): Promise<void> {
+  let input = '';
+  for await (const part of process.stdin) input += part;
+  const reason = await autoCheck(root, JSON.parse(input) as StopEvent);
+  if (reason) process.stdout.write(JSON.stringify({ decision: 'continue', reason }));
+}
+
+const CODE_CMDS = new Set(['autocheck', 'codecheck', 'codereport', 'codebase', 'verify']);
 
 async function main() {
   const [cmd = 'summary', ...rest] = process.argv.slice(2);
@@ -119,6 +128,7 @@ async function main() {
     console.log(`CodeRoof is not connected in ${root}. Run "CodeRoof: Connect Project" in the editor.`);
     process.exit(1);
   }
+  if (cmd === 'autocheck') { await autocheckFromHook(root); process.exit(0); }
   const store = new LedgerStore(root).load(), turns = store.all();
   const recording = readConfig(root).recording;
 

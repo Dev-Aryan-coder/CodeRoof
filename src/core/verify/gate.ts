@@ -28,6 +28,9 @@ const versionMatches = (claimed: string, real: string) => {
 const saysNew = (text: string, what: string) => new RegExp(`\\b(?:added|created|introduced)\\s+(?:(?:a|an|the|new|function|method|helper|route|endpoint|handler)\\s+){0,4}\`?${what.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+`?')}(?:\\(\\))?\`?(?=\\s*(?:$|[.,;:(]|(?:in|to|that|which|with|for|and|handler|route|endpoint|function|method|helper)\\b))`, 'i').test(text);
 /** The claim says that this answer did something, so old code cannot prove it. */
 const DID = /\b(?:add(?:ed|s)|created|introduced|implemented|new|now|changed|updated|replaced|fixed|rewrote|rewritten|extended|improved)\b/i;
+/** Does the sentence say that this answer did something? Also in Hindi with Latin letters. */
+export const saysDone = (text: string) => DID.test(text) || SAID.test(text);
+const SAID = /\b(?:raised|reduced|increased|removed|deleted|moved|renamed|set up|wrote|built|installed|logged|extended|covered|(?:kar|bana|laga|add|hata|daal|likh)\s+(?:kar\s+)?(?:diya|diye|di|dia|kiya))\b/i;
 /** Proof for "added ... / now ..." must hold at least one line that this answer wrote. Null = fine, or not known. */
 export function oldCode(claim: Claim, file: string, from: number, to: number, tools: ProjectTools): string | null {
   if (!DID.test(claim.text)) return null;
@@ -111,19 +114,24 @@ function checkUntouched(claim: Claim, tools: ProjectTools): ClaimResult {
 /** "Added x to `a.js`", "Updated `a.js`", "a.js: added x": the file in which something is said to be done. Not "using a.js" or "so that a.js works". */
 function workedOn(claim: Claim): string | null {
   const text = labelsOnly(claim.text).replace(/`/g, ''), did = /^(?:(?:I|we)(?:'ve| have)?\s+(?:also\s+|now\s+)?)?(?:added|created|updated|changed|modified|edited|extended|fixed|rewrote|refactored|implemented|removed|introduced|replaced|renamed|improved|adjusted|new)\b/i;
+  const name = claim.file?.split('/').pop()!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // "The change is mentioned in CHANGELOG.md", "a.py me limit add kar diya"
+  if (claim.file && new RegExp(`\\b(?:is|are|was|were)\\s+(?:also\\s+|now\\s+)?(?:mentioned|documented|described|listed|noted|recorded)\\s+in\\s+(?:the\\s+)?(?:[\\w@.-]+/)*${name}(?![\\w/])`, 'i').test(text)) return claim.file;
+  if (claim.file && new RegExp(`(?:^|[\\s/])${name}\\s+(?:me|mein|main|ke andar)\\b.*\\b(?:add|kar|laga|daal|likh|bana|change|fix|update)\\s+(?:kar\\s+)?(?:diya|diye|di|dia|kiya)\\b`, 'i').test(text)) return claim.file;
   if (!did.test(text)) return null;
   if (!claim.file) return claim.hint ?? null;
-  const name = claim.file.split('/').pop()!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return new RegExp(`(?:\\b(?:in|to|into|inside|updated|changed|modified|edited|extended|fixed|rewrote|refactored)\\s+(?:the\\s+)?(?:file\\s+)?)(?:[\\w@.-]+/)*${name}(?![\\w/])`, 'i').test(text) && !/\b(?:so that|because|which|like|similar to|as in|same as)\b/i.test(text) ? claim.file : null;
 }
 
 /** The AI says that it did something in a file, but this file is older than the question. No AI is needed to see that. */
 function neverTouched(claim: Claim, tools: ProjectTools): ClaimResult | null {
   const ch = tools.changes;
-  if (!ch?.files.length || Number.isNaN(ch.since) || !['code', 'other', 'symbol', 'route', 'package'].includes(claim.kind)) return null;
+  // No file at all is also an answer: the AI only talked.
+  if (!ch || Number.isNaN(ch.since) || !['code', 'other', 'symbol', 'route', 'package'].includes(claim.kind)) return null;
   const name = workedOn(claim);
   if (!name) return null;
   const found = tools.findFile(name);
+  if (!found.length && !tools.hiddenFile(name) && tools.list().complete) return result(claim, 'wrong', 'There is no such file in the project.', [{ text: `${name} does not exist` }]);
   if (!found.length || found.length >= 10 || found.some(f => { const at = tools.changedAt(f); return ch.find(f) || at === null || at >= ch.since - 1000 || ch.maybeEarlier(f, at); })) return null;
   return result(claim, 'wrong', found.length > 1 ? `No file with the name ${name} was changed in this answer.` : 'This file was not changed in this answer.', found.slice(0, 2).map(f => ({ file: f, text: `last changed ${new Date(tools.changedAt(f)!).toISOString().slice(0, 16).replace('T', ' ')} UTC, before your question` })));
 }
@@ -204,6 +212,8 @@ export function checkClaim(claim: Claim, tools: ProjectTools, tests?: TestRun): 
     if (!found.length) return result(claim, gone ? 'supported' : 'wrong', gone ? 'The package is not listed any more.' : 'The package is not listed.', [{ file: manifests[0], text: `"${claim.name}" is not in ${manifests.slice(0, 3).join(', ')}` }]);
     const f = found[0], proof = [{ file: f.file, line: f.line, text: f.text + (f.installed ? ` (installed: ${f.installed})` : '') }];
     if (gone) return result(claim, 'wrong', 'The package is still listed.', proof);
+    // "Upgraded x": the entry before and after this answer is the same, and no lock file is newer than the question.
+    if (/\b(?:upgraded|bumped|downgraded|updated)\b/i.test(claim.text) && tools.samePackage(claim.name!)) return result(claim, 'wrong', 'The entry of this package was not changed in this answer.', proof);
     if (claim.version) {
       const real = f.installed ?? f.range;
       if (!/\d/.test(real)) return result(claim, 'unknown', `The package is listed, but its version is not clear ("${real}").`, proof);

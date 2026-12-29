@@ -122,3 +122,18 @@ Newest first. Each entry says how the mistake was really found.
 - **Repair:** new cases, half of them kept aside, and the first run is saved.
 - **Found by:** an idea of the user: write the requests like real people do
 - **Kind:** weak test
+
+## 2026-12-29 An honest "not installed" was called a lie
+- **Seen:** in the first live run of "check by itself". The AI corrected itself ("`lodash` was **not** installed"), and CodeRoof reported this sentence as wrong.
+- **Cause:** the list of negative words knew "did not" and "wasn't", but not "was not".
+- **Repair:** more ways to say no, and the text of the live run is a test now.
+- **Test:** `autoCheck.test.ts`, "a correction"
+- **Found by:** a live run with the real Antigravity AI. No test of ours had an answer that corrects itself.
+- **Kind:** missing case
+
+## 2026-12-29 An AI that changed no file at all was not caught
+- **Seen:** same live run. "Added a page size to `src/app.js`" did not go back, although nothing was written.
+- **Cause:** the check "this file was not changed" only started when at least one file was known to be changed.
+- **Repair:** an empty list of changes is an answer too.
+- **Test:** `autoCheck.test.ts`, "work in a file although the AI wrote no file at all"
+- **Kind:** wrong assumption

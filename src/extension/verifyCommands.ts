@@ -7,6 +7,7 @@ import { summarize, verifyAnswer } from '../core/verify';
 import { AiConfig, aiFromEnv, aiFromKeys, hostOf } from '../core/verify/ai';
 import { allowSend, consentText, logSent, maySend } from '../core/verify/consent';
 import { openTracer } from '../core/telemetry';
+import { askAutoCheck } from './commands';
 import { LedgerService } from './ledgerService';
 import { TurnItem } from './ui/ledgerTree';
 import { turnUri } from './turnViewer';
@@ -47,6 +48,7 @@ export function registerVerifyCommands(context: vscode.ExtensionContext, ledger:
       log(`Verified: ${v.supported} supported, ${v.wrong} wrong, ${v.unknown} cannot check${run.stopped ? ` (AI stopped: ${run.stopped})` : ''}`);
       await vscode.window.showTextDocument(turnUri(turn.id), { preview: true });
       if (!run.results.length) { void vscode.window.showInformationMessage('CodeRoof: nothing to check. This answer does not say that something was done in your project.'); return; }
+      if (l.autoCheck === undefined && run.results.some(r => r.verdict === 'wrong' && r.by === 'program')) await askAutoCheck(l, log); // the best moment to offer it
       const text = `CodeRoof: ${v.wrong} wrong, ${v.supported} supported, ${v.unknown} cannot check. Your decision?`;
       // Not awaited: the message may stay open while the user reads.
       void (v.wrong ? vscode.window.showWarningMessage(text, 'Agree', 'Disagree') : vscode.window.showInformationMessage(text, 'Agree', 'Disagree')).then(p => {

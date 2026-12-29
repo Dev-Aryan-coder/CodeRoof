@@ -68,6 +68,7 @@
       </div>
       <div class="section"><h4>Settings</h4>
         ${item('toggleRecording', s.recording ? ICON.pause : ICON.play, s.recording ? 'Pause recording' : 'Resume recording')}
+        ${item('toggleAutoCheck', ICON.review, s.autoCheck ? 'Check answers by itself: on' : 'Check answers by itself: off', s.autoCheck ? 'Lies go back to the AI once' : 'Click to switch it on')}
         ${item('chooseClassifier', ICON.spark, 'Auto-labelling', s.mode)}
         ${item('account', ICON.user, 'CodeRoof account', s.account)}
         ${item('chooseServer', ICON.sync, 'CodeRoof server', 'This laptop or live (internet)')}

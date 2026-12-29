@@ -170,6 +170,20 @@ export class ProjectTools {
     return wrote && at.some(f => f.toLowerCase() === wrote.path.toLowerCase()) ? [wrote.path] : at;
   }
 
+  /** No package file and no lock file got another entry for this package in this answer. False when that is not known for sure. */
+  samePackage(name: string): boolean {
+    const ch = this.changes;
+    if (!ch || Number.isNaN(ch.since)) return false;
+    for (const f of this.list().files.filter(f => manifestKind(f) || isLock(f))) {
+      const wrote = ch.find(f);
+      if (!wrote) { const at = this.changedAt(f); if (at === null || at >= ch.since - 1000 || ch.maybeEarlier(f, at)) return false; continue; }
+      if (isLock(f) || wrote.before === null) return false;
+      const entry = (t: string | null) => { const e = this.packagesIn(f, t)?.find(x => sameName(x.name, name)); return e ? `${e.name} ${e.range}` : ''; };
+      if (entry(wrote.before) !== entry(this.text(f))) return false;
+    }
+    return true;
+  }
+
   /** A file with this name in a folder that we normally leave out, such as .github. '?' = the project is too big to be sure. */
   hiddenFile(name: string): string | null {
     if (!this.names) { // used without learnNames: a small project in one go
@@ -235,6 +249,25 @@ export class ProjectTools {
     if (!f || 'why' in s || f.before === null || f.existed === false) return null;
     if (!this.fresh.has(f.path)) this.fresh.set(f.path, new Set(lineDiff(f.before, fs.readFileSync(s.abs, 'utf8')).filter(r => r[0] === '+').map(r => r[2]!)));
     return this.fresh.get(f.path)!;
+  }
+
+  private late?: string[] | null;
+  /**
+   * Did this answer change nothing but the files that we know? True when no other file is newer than the question.
+   * A command, or the user, can change files as well. Then nobody may say "it was not done".
+   */
+  async nothingElse(): Promise<boolean> {
+    const ch = this.changes;
+    if (!ch?.files.length || ch.files.some(f => f.existed !== false && f.before === null)) return false;
+    if (ch.complete) return true;
+    if (Number.isNaN(ch.since)) return false;
+    if (this.late === undefined) {
+      const files = this.list().files.filter(f => !ch.files.some(c => c.path.toLowerCase() === f.toLowerCase())), late: string[] = [];
+      let next = 0;
+      await Promise.all(Array.from({ length: 16 }, async () => { while (next < files.length) { const f = files[next++]; try { if ((await fs.promises.stat(path.join(this.root, f))).mtimeMs >= ch.since - 1000) late.push(f); } catch { late.push(f); } } }));
+      this.late = this.list().complete ? late : null;
+    }
+    return this.late !== null && !this.late.length;
   }
 
   /** Last change on the disk. Older than the question = the answer cannot have touched it. */

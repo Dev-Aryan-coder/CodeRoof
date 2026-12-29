@@ -2,8 +2,10 @@
 // text it holds now is kept first (.coderoof/history). Kept dependency-free (Node built-ins only) because
 // dist/hook.js is copied into every project's .coderoof/bin/ and run by Antigravity.
 //
-// Rules: never block or break the chat — no network, no output, always exit 0, finish in milliseconds.
+// Rules: never block or break the chat — no network, always exit 0, finish in milliseconds.
+// The one exception is "check by itself", which the user switches on: it may take some seconds and may answer "continue".
 
+import { spawnSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
 import { noteBefore } from '../core/codeStore';
@@ -15,6 +17,10 @@ export interface HookPayload {
   cwd?: string;
   workspacePaths?: string[];
   fullyIdle?: boolean;
+  /** Stop: this answer is already the second round after a hook sent the AI back. */
+  continuationActive?: boolean;
+  /** Stop: why the AI ended, for example NO_TOOL_CALL or USER_CANCELED. */
+  terminationReason?: string;
   /** PreToolUse only. */
   toolCall?: { name?: unknown; args?: Record<string, unknown> };
 }
@@ -70,6 +76,27 @@ export function handleHookPayload(payload: HookPayload, now = new Date()): HookO
   });
   fs.appendFileSync(path.join(dir, 'inbox.jsonl'), line + '\n');
   return 'appended';
+}
+
+/**
+ * The user switched on "check by itself": the command-line tool compares the answer with the project.
+ * Returns what Antigravity should read, or null when the chat simply ends. Never longer than 8 seconds.
+ */
+export function checkByItself(payload: HookPayload): string | null {
+  if (payload.hookEventName !== 'Stop' || payload.fullyIdle === false || (payload.terminationReason && payload.terminationReason !== 'NO_TOOL_CALL')) return null;
+  const root = findProjectRoot(payload);
+  if (!root) return null;
+  const dir = path.join(root, '.coderoof'), cli = path.join(dir, 'bin', 'coderoof.js');
+  let on = false;
+  try { on = JSON.parse(fs.readFileSync(path.join(dir, 'config.json'), 'utf8')).autoCheck === true; } catch { /* off */ }
+  if (!on || !fs.existsSync(cli)) return null;
+  const run = spawnSync(process.execPath, [cli, 'autocheck'], {
+    cwd: root, timeout: 8000, windowsHide: true, encoding: 'utf8', maxBuffer: 1e6, stdio: ['pipe', 'pipe', 'ignore'],
+    input: JSON.stringify({ conversationId: payload.conversationId, transcriptPath: payload.transcriptPath, continuationActive: payload.continuationActive === true }),
+  });
+  if (run.status !== 0 || !run.stdout) return null;
+  const o = JSON.parse(run.stdout) as { decision?: unknown; reason?: unknown };
+  return o.decision === 'continue' && typeof o.reason === 'string' && o.reason ? JSON.stringify({ decision: 'continue', reason: o.reason }) : null;
 }
 
 /** Best-effort error log next to the inbox; never throws. */

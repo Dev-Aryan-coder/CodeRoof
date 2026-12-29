@@ -2,7 +2,7 @@
   "name": "coderoof",
   "displayName": "CodeRoof",
   "description": "Your AI says it is done. CodeRoof checks: every claim of an AI answer is compared with your real code, with proof. Made for Antigravity.",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "publisher": "coderoof",
   "license": "SEE LICENSE IN LICENSE",
   "repository": { "type": "git", "url": "https://github.com/Dev-Aryan-coder/CodeRoof.git" },
@@ -137,6 +137,12 @@
         "title": "Delete from CodeRoof",
         "category": "CodeRoof",
         "icon": "$(trash)"
+      },
+      {
+        "command": "coderoof.toggleAutoCheck",
+        "title": "Check Answers by Itself (On / Off)",
+        "category": "CodeRoof",
+        "icon": "$(sync)"
       },
       {
         "command": "coderoof.toggleRecording",

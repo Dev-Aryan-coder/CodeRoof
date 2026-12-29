@@ -70,7 +70,7 @@ const FN_PATTERNS: RegExp[] = [
   /^\s*(?:(?:public|private|protected|internal|static|final|abstract|async|override|virtual|synchronized|export|default|get|set|readonly)\s+)*(?:[\w<>[\],.?]+\s+)?([A-Za-z_$][\w$]*)\s*\([^;]*\)\s*(?::\s*[^{;=]+)?(?:throws\s+[\w., ]+)?\s*\{?\s*$/, // method / Java / C#
 ];
 
-function functionName(line: string): string | null {
+export function functionName(line: string): string | null {
   for (const re of FN_PATTERNS) {
     const m = line.match(re);
     if (m && !CONTROL.has(m[1])) return m[1];

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.0
+- **New: check answers by itself.** When the AI says "Done!", CodeRoof compares the answer with your files, on this computer and without any AI. Sentences that are clearly not true go back to the AI **once**, so that it does the work or corrects itself. Off until you switch it on (menu: "Check answers by itself"). It uses one more round of your editor's AI quota, only when something was untrue.
+- **Fewer "cannot check":** the AI now always gets the lines that this answer changed, before anything else.
+- **New proof "this was not done":** when every change of the answer was read, nothing else in the project was changed, and no line does what the sentence says. The second reader must agree.
+- Found without AI: files that do not exist, "mentioned in CHANGELOG.md" that was not written, a package "upgraded" that stayed the same.
+- Fixed: "`x` was **not** installed" was taken for "installed".
+- When you use Verify with an AI, one more kind of text is explained in the request (prompt version 5).
+
 ## 0.5.0
 - **Fewer false alarms.** Package files of Python, Java, Go, Rust, Ruby, PHP, C# and Dart are read. Before, a package in `pyproject.toml` could be called wrong. When anything in the project speaks for a claim, the answer is "cannot check", not "wrong".
 - **Much faster on big projects.** 4,000 files: about 1.3 seconds instead of 19, and the editor does not freeze any more. PDF and Word parts are loaded only for an export.

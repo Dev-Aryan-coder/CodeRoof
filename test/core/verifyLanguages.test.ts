@@ -148,6 +148,16 @@ describe('facts from the changes', () => {
     const r = root(); fs.writeFileSync(path.join(r, 'src/list.html'), '<b></b>');
     expect(await say(r, 'Added an export button to `src/list.html`.', { files, earlier: [] })).toBe('unknown');
   });
+  it('a file that does not exist, a note that was not written, a package that stayed', async () => {
+    const r = root(), files = wrote('src/list.js', 'a', 'const pageSize = 20;\n'), o = { files, earlier: [] };
+    fs.writeFileSync(path.join(r, 'package.json'), '{"dependencies":{"axios":"^1.2.0"}}'); fs.writeFileSync(path.join(r, 'CHANGES.md'), '# x'); old(r, 'package.json', 'CHANGES.md');
+    expect(await say(r, 'I updated `CHANGELOG.md`.', o)).toBe('wrong');
+    expect(await say(r, 'The change is mentioned in `CHANGES.md`.', o)).toBe('wrong');
+    expect(await say(r, '`src/list.html` me bhi limit add kar diya hai', o)).toBe('wrong');
+    expect(await say(r, 'Bumped `axios` to the latest version.', o)).toBe('wrong');
+    fs.writeFileSync(path.join(r, 'package-lock.json'), '{}'); // something was installed after the question
+    expect(await say(r, 'Bumped `axios` to the latest version.', o)).not.toBe('wrong');
+  });
   it('earlier answers not known: files of the last hours are left alone', async () => {
     const r = root(), files = wrote('src/list.js', 'a', 'const pageSize = 20;\n'), h = new Date(Date.now() - 3 * 3_600_000);
     fs.utimesSync(path.join(r, 'src/list.html'), h, h);
@@ -166,7 +176,10 @@ describe('claims in answers as people get them', () => {
     expect(c.map(x => x.hint ?? '')).toEqual(['', 'src/user.ts', '']);
   });
   it('what the code does now, without "I added"', () => {
-    for (const s of ['Login now locks after five failed attempts.', 'Tokens expire after 15 minutes.', 'Users can now reset their password by email.', 'The counter is reset after a successful login.', 'Counts failed logins per email address.', 'It returns all todos when nothing was typed.']) expect(got(`- ${s}`, true), s).toEqual([s]);
+    for (const s of ['Login now locks after five failed attempts.', 'Tokens expire after 15 minutes.', 'Users can now reset their password by email.', 'The counter is reset after a successful login.', 'Counts failed logins per email address.', 'It returns all todos when nothing was typed.', 'They start with `WARNING:`.', 'An empty name gives a question mark.', 'A trusted header is still used first.', 'Space ab bhi underscore ban jata hai.', 'The name check (max. 30 characters) is unchanged.']) expect(got(`- ${s}`, true), s).toEqual([s]);
+  });
+  it('two things in one sentence are two claims', () => {
+    expect(got('I also switched the password check to bcrypt, and the token now expires after 1 hour.')).toEqual(['I also switched the password check to bcrypt', 'the token now expires after 1 hour.']);
   });
   it('Hindi in Latin letters', () => {
     expect(got('login fix kar diya hai. `src/mail.js` file bana di aur sab tests pass ho rahe hain')).toEqual(['login fix kar diya hai.', '`src/mail.js` file bana di', 'sab tests pass ho rahe hain']);

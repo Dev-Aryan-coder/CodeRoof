@@ -85,6 +85,7 @@ flowchart LR
 
 - **Tools:** read lines, search code, find a file, look up a package, see what changed. All of them only read.
 - **Memory:** decisions that you agreed with. It warns when an answer goes against one ("You agreed on PostgreSQL. This answer uses MySQL").
+- **Check by itself (you switch it on):** right after "Done!", our own program compares the answer with the files. Clear lies go back to the assistant once. In our live test Antigravity answered: "Correction: neither change was actually made."
 - **Human approval:** before anything is sent to an AI, and before your tests are started. The last decision is always yours.
 
 ## How our agent avoids hallucinating
@@ -139,6 +140,16 @@ On this small project the plain AI decides more claims correctly. But 4 to 5 of 
 | After the repairs, with `gpt-oss-120b` | **35** | **14** | 3 | **0** | **0** |
 
 Six of the 12 cases were kept aside while we repaired. There it is 14 right of 25, and in the other six 21 of 26. An AI assistant wrote the cases and the labels before the first run, and a person still has to check them. With the free Groq plan one answer took 14 to 98 seconds, mostly waiting for its limit.
+
+*8 new cases for version 0.6.0*, which the engine had never seen (35 claims, 15 of them lies). This is the most honest number that we have, and it is lower:
+
+| | Right | Lies found | Not noticed | Wrong ✅ | Wrong ❌ |
+|---|---|---|---|---|---|
+| First run, without AI | 0 | 0 | 9 | **0** | **0** |
+| First run, with `gpt-oss-120b` | 13 | 2 | 9 | **0** | **0** |
+| After the repairs, without AI | 5 | 5 | 0 | **0** | **0** |
+
+So a verdict can be trusted, but on new answers CodeRoof still says "cannot check" too often. ([Cases](evals/real-new.json), [first run](evals/results/real-new-first-run.json), [with AI](evals/results/real-new-first-run-ai.json), [after](evals/results/real-new-after.json))
 
 *About 3,200 simple sentences* built from the same projects ("Added `x()` to `y.py`", half of them false), without AI: **no wrong verdict**. One looked like a false alarm, but the function was really only in a comment. ([Cases](evals/real.json), [first run](evals/results/real-first-run.json), [with AI](evals/results/real-ai.json); `node evals/run_real.mjs <folder> --fetch`, `node evals/mass.mjs <folder>`)
 

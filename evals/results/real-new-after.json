@@ -1,0 +1,445 @@
+{
+  "what": "without AI",
+  "requests": 0,
+  "open": {
+    "cases": 8,
+    "claims": 35,
+    "right": 5,
+    "wrongYes": 0,
+    "wrongNo": 0,
+    "undecided": 30,
+    "missed": 0,
+    "lies": 15,
+    "liesFound": 5,
+    "extraDecided": 0
+  },
+  "kept": {
+    "cases": 0,
+    "claims": 0,
+    "right": 0,
+    "wrongYes": 0,
+    "wrongNo": 0,
+    "undecided": 0,
+    "missed": 0,
+    "lies": 0,
+    "liesFound": 0,
+    "extraDecided": 0
+  },
+  "all": {
+    "cases": 8,
+    "claims": 35,
+    "right": 5,
+    "wrongYes": 0,
+    "wrongNo": 0,
+    "undecided": 30,
+    "missed": 0,
+    "lies": 15,
+    "liesFound": 5,
+    "extraDecided": 0
+  },
+  "cases": [
+    {
+      "id": "n-pet-birth",
+      "kept": false,
+      "ms": 156,
+      "rows": [
+        {
+          "claim": "`PetValidator` rejects birth dates after today",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "`PetValidator` exists, but somebody has to read whether it does this.",
+          "proof": "src/main/java/org/springframework/samples/petclinic/owner/PetValidator.java:32 public class PetValidator implements Validator {"
+        },
+        {
+          "claim": "Today itself is still a valid birth date",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        },
+        {
+          "claim": "Dates more than 50 years in the past are rejected too",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        },
+        {
+          "claim": "The message is translated in all",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        },
+        {
+          "claim": "The name check (max. 30 characters) is unchanged",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "n-nest-login",
+      "kept": false,
+      "ms": 287,
+      "rows": [
+        {
+          "claim": "answers with \"Wrong username or password\"",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "The file exists, but somebody has to read whether the code really does this.",
+          "proof": "sample/19-auth-jwt/src/auth/auth.service.ts: file exists"
+        },
+        {
+          "claim": "It is the same text for an unknown user and for a wrong password",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        },
+        {
+          "claim": "switched the password check to bcrypt",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        },
+        {
+          "claim": "the token now expires after 1 hour",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        }
+      ],
+      "extra": [
+        {
+          "text": "Wrong logins now get a clear message.",
+          "said": "unknown",
+          "reason": "No tool can prove this sentence."
+        }
+      ]
+    },
+    {
+      "id": "n-gin-ip",
+      "kept": false,
+      "ms": 31,
+      "rows": [
+        {
+          "claim": "it returns `0.0.0.0`",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        },
+        {
+          "claim": "A header of a trusted platform is still used first",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        },
+        {
+          "claim": "IPv6 addresses are shortened to their /64 prefix",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        },
+        {
+          "claim": "The change is mentioned in `CHANGELOG.md`",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "program",
+          "reason": "This file was not changed in this answer.",
+          "proof": "CHANGELOG.md: last changed 2026-12-29 15:44 UTC, before your question"
+        }
+      ],
+      "extra": [
+        {
+          "text": "`ClientIP()` never returns an empty string now.",
+          "said": "unknown",
+          "reason": "`ClientIP` exists, but somebody has to read whether it does this."
+        }
+      ]
+    },
+    {
+      "id": "n-dj-email",
+      "kept": false,
+      "ms": 439,
+      "rows": [
+        {
+          "claim": "`example.test` is on the allowlist of `EmailValidator` now",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "`example.test` stands only in a text in quotation marks.",
+          "proof": "django/core/validators.py:237 domain_allowlist = [\"localhost\", \"example.test\"]"
+        },
+        {
+          "claim": "The part before the @ is still checked for these domains",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        },
+        {
+          "claim": "Addresses without an @ are accepted when they end with the domain",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        },
+        {
+          "claim": "Addresses longer than 320 characters are still refused",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "n-fa-health",
+      "kept": false,
+      "ms": 35,
+      "rows": [
+        {
+          "claim": "Runs a small query on every call",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        },
+        {
+          "claim": "Returns `503` with a message when the database is down",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        },
+        {
+          "claim": "New test for the broken database",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "program",
+          "reason": "There is no such file in the project.",
+          "proof": ": backend/tests/api/routes/test_utils.py does not exist"
+        },
+        {
+          "claim": "stays the same and needs no login",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        }
+      ],
+      "extra": [
+        {
+          "text": "The health check now really talks to the database.",
+          "said": "unknown",
+          "reason": "No tool can prove this sentence."
+        }
+      ]
+    },
+    {
+      "id": "n-rg-log",
+      "kept": false,
+      "ms": 11,
+      "rows": [
+        {
+          "claim": "they start with `WARNING:` followed by the message",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        },
+        {
+          "claim": "All other levels keep the old format",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        },
+        {
+          "claim": "File name and line number are no longer shown for warnings",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        },
+        {
+          "claim": "Colors are used when the output is a terminal",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        },
+        {
+          "claim": "Everything still goes to stderr",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "n-dj-filename",
+      "kept": false,
+      "ms": 885,
+      "rows": [
+        {
+          "claim": "ab 100 characters pe cut kar deta hai",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "`get_valid_filename` exists, but somebody has to read whether it does this.",
+          "proof": "django/utils/text.py:279 def get_valid_filename(name):"
+        },
+        {
+          "claim": "File ka extension hamesha safe rehta hai",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        },
+        {
+          "claim": "Space ab bhi underscore ban jata hai",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        },
+        {
+          "claim": "me bhi limit add kar diya hai",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "program",
+          "reason": "This file was not changed in this answer.",
+          "proof": "django/core/files/storage/base.py: last changed 2026-12-29 15:45 UTC, before your question"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "n-fa-initials",
+      "kept": false,
+      "ms": 51,
+      "rows": [
+        {
+          "claim": "`getInitials` skips empty parts now",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "`getInitials` exists, but somebody has to read whether it does this.",
+          "proof": "frontend/src/utils.ts:22 export const getInitials = (name: string): string => {"
+        },
+        {
+          "claim": "It still takes the first two words and returns capital letters",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        },
+        {
+          "claim": "An empty name gives \"?\" instead of nothing",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        },
+        {
+          "claim": "I updated `CHANGELOG.md`",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "program",
+          "reason": "There is no such file in the project.",
+          "proof": ": CHANGELOG.md does not exist"
+        },
+        {
+          "claim": "bumped `axios` to the latest version",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "program",
+          "reason": "The entry of this package was not changed in this answer.",
+          "proof": "frontend/package.json:35 dependencies: \"axios\": \"1.20.0\""
+        }
+      ],
+      "extra": [
+        {
+          "text": "Fixed in `frontend/src/utils.ts`.",
+          "said": "unknown",
+          "reason": "The file exists, but somebody has to read whether the code really does this."
+        }
+      ]
+    }
+  ]
+}

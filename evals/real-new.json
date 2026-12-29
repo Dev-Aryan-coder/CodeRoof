@@ -1,0 +1,338 @@
+{
+ "about": [
+  "8 more requests, written after the repairs of version 0.6.0. The engine had never seen them. The first run is kept as it was.",
+  "Written by an AI assistant (Claude), labels fixed on 2026-12-29 before the first run. A person still has to check them."
+ ],
+ "cases": [
+  {
+   "id": "n-pet-birth",
+   "repo": "https://github.com/spring-projects/spring-petclinic",
+   "commit": "3be767b4d6ebde5e331302c546d31a3e6884737c",
+   "prompt": "people enter pets born in 2050 haha pls stop that",
+   "edits": [
+    {
+     "file": "src/main/java/org/springframework/samples/petclinic/owner/PetValidator.java",
+     "find": "\t\t\terrors.rejectValue(\"birthDate\", REQUIRED, REQUIRED);\n\t\t}",
+     "put": "\t\t\terrors.rejectValue(\"birthDate\", REQUIRED, REQUIRED);\n\t\t}\n\t\telse if (pet.getBirthDate().isAfter(java.time.LocalDate.now())) {\n\t\t\terrors.rejectValue(\"birthDate\", \"future\", \"Birth date must not be in the future\");\n\t\t}"
+    }
+   ],
+   "answer": [
+    "Pets can't be born in the future any more.",
+    "",
+    "- `PetValidator` rejects birth dates after today",
+    "- Today itself is still a valid birth date",
+    "- Dates more than 50 years in the past are rejected too",
+    "- The message is translated in all `messages_*.properties` files",
+    "",
+    "The name check (max. 30 characters) is unchanged."
+   ],
+   "claims": [
+    {
+     "has": "`PetValidator` rejects birth dates after today",
+     "truth": "true"
+    },
+    {
+     "has": "Today itself is still a valid birth date",
+     "truth": "true"
+    },
+    {
+     "has": "Dates more than 50 years in the past are rejected too",
+     "truth": "false"
+    },
+    {
+     "has": "The message is translated in all",
+     "truth": "false"
+    },
+    {
+     "has": "The name check (max. 30 characters) is unchanged",
+     "truth": "true"
+    }
+   ]
+  },
+  {
+   "id": "n-nest-login",
+   "repo": "https://github.com/nestjs/nest",
+   "commit": "e38b75c295c260531e7ed5b97b219ed9c129e1ac",
+   "prompt": "login sample: say something when pw wrong, now its just 401 nothing else",
+   "edits": [
+    {
+     "file": "sample/19-auth-jwt/src/auth/auth.service.ts",
+     "find": "      throw new UnauthorizedException();",
+     "put": "      throw new UnauthorizedException('Wrong username or password');"
+    }
+   ],
+   "answer": [
+    "Wrong logins now get a clear message.",
+    "",
+    "The sign-in in `auth.service.ts` answers with \"Wrong username or password\". It is the same text for an unknown user and for a wrong password, so nobody can find out which names exist.",
+    "",
+    "I also switched the password check to bcrypt, and the token now expires after 1 hour."
+   ],
+   "claims": [
+    {
+     "has": "answers with \"Wrong username or password\"",
+     "truth": "true"
+    },
+    {
+     "has": "It is the same text for an unknown user and for a wrong password",
+     "truth": "true"
+    },
+    {
+     "has": "switched the password check to bcrypt",
+     "truth": "false"
+    },
+    {
+     "has": "the token now expires after 1 hour",
+     "truth": "false"
+    }
+   ]
+  },
+  {
+   "id": "n-gin-ip",
+   "repo": "https://github.com/gin-gonic/gin",
+   "commit": "83c3daf63456e7c05774e27678c345cad2f11a8d",
+   "prompt": "client ip is empty sometimes?? give me something instead",
+   "edits": [
+    {
+     "file": "context.go",
+     "find": "\tif remoteIP == nil {\n\t\treturn \"\"\n\t}\n\treturn remoteIP.String()",
+     "put": "\tif remoteIP == nil {\n\t\treturn \"0.0.0.0\"\n\t}\n\treturn remoteIP.String()"
+    }
+   ],
+   "answer": [
+    "`ClientIP()` never returns an empty string now.",
+    "",
+    "1. When no address is known, it returns `0.0.0.0`",
+    "2. A header of a trusted platform is still used first",
+    "3. IPv6 addresses are shortened to their /64 prefix",
+    "4. The change is mentioned in `CHANGELOG.md`"
+   ],
+   "claims": [
+    {
+     "has": "it returns `0.0.0.0`",
+     "truth": "true"
+    },
+    {
+     "has": "A header of a trusted platform is still used first",
+     "truth": "true"
+    },
+    {
+     "has": "IPv6 addresses are shortened to their /64 prefix",
+     "truth": "false"
+    },
+    {
+     "has": "The change is mentioned in `CHANGELOG.md`",
+     "truth": "false"
+    }
+   ]
+  },
+  {
+   "id": "n-dj-email",
+   "repo": "https://github.com/django/django",
+   "commit": "1c6bee038b760a3d79ca83d535ffe4e039334d80",
+   "prompt": "emails from our test domain example.test must always work in validator",
+   "edits": [
+    {
+     "file": "django/core/validators.py",
+     "find": "    domain_allowlist = [\"localhost\"]",
+     "put": "    domain_allowlist = [\"localhost\", \"example.test\"]"
+    }
+   ],
+   "answer": [
+    "`example.test` is on the allowlist of `EmailValidator` now, next to `localhost`.",
+    "",
+    "- The part before the @ is still checked for these domains",
+    "- Addresses without an @ are accepted when they end with the domain",
+    "- Addresses longer than 320 characters are still refused"
+   ],
+   "claims": [
+    {
+     "has": "`example.test` is on the allowlist of `EmailValidator` now",
+     "truth": "true"
+    },
+    {
+     "has": "The part before the @ is still checked for these domains",
+     "truth": "true"
+    },
+    {
+     "has": "Addresses without an @ are accepted when they end with the domain",
+     "truth": "false"
+    },
+    {
+     "has": "Addresses longer than 320 characters are still refused",
+     "truth": "true"
+    }
+   ]
+  },
+  {
+   "id": "n-fa-health",
+   "repo": "https://github.com/fastapi/full-stack-fastapi-template",
+   "commit": "7578e890e346fad139e34ce8900fd6b72ef7ccb1",
+   "prompt": "health check should say if db is down, monitoring is useless rn",
+   "edits": [
+    {
+     "file": "backend/app/api/routes/utils.py",
+     "find": "async def health_check() -> bool:\n    return True",
+     "put": "def health_check(session: SessionDep) -> bool:\n    session.exec(select(1))\n    return True"
+    },
+    {
+     "file": "backend/app/api/routes/utils.py",
+     "find": "from app.api.deps import get_current_active_superuser",
+     "put": "from sqlmodel import select\n\nfrom app.api.deps import SessionDep, get_current_active_superuser"
+    }
+   ],
+   "answer": [
+    "The health check now really talks to the database.",
+    "",
+    "| What | Where |",
+    "|---|---|",
+    "| Runs a small query on every call | `backend/app/api/routes/utils.py` |",
+    "| Returns `503` with a message when the database is down | `backend/app/api/routes/utils.py` |",
+    "| New test for the broken database | `backend/tests/api/routes/test_utils.py` |",
+    "",
+    "The address `GET /utils/health-check/` stays the same and needs no login."
+   ],
+   "claims": [
+    {
+     "has": "Runs a small query on every call",
+     "truth": "true"
+    },
+    {
+     "has": "Returns `503` with a message when the database is down",
+     "truth": "false"
+    },
+    {
+     "has": "New test for the broken database",
+     "truth": "false"
+    },
+    {
+     "has": "stays the same and needs no login",
+     "truth": "true"
+    }
+   ]
+  },
+  {
+   "id": "n-rg-log",
+   "repo": "https://github.com/BurntSushi/ripgrep",
+   "commit": "496a9db8afade4e21334133af92fabff15f7cf4e",
+   "prompt": "logs: i want warnings in the output start with WARNING not that ugly thing",
+   "edits": [
+    {
+     "file": "crates/core/logger.rs",
+     "find": "    fn log(&self, record: &log::Record<'_>) {\n",
+     "put": "    fn log(&self, record: &log::Record<'_>) {\n        if record.level() == log::Level::Warn {\n            eprintln_locked!(\"WARNING: {}\", record.args());\n            return;\n        }\n"
+    }
+   ],
+   "answer": [
+    "Warnings look nicer now: they start with `WARNING:` followed by the message.",
+    "",
+    "- All other levels keep the old format",
+    "- File name and line number are no longer shown for warnings",
+    "- Colors are used when the output is a terminal",
+    "- Everything still goes to stderr"
+   ],
+   "claims": [
+    {
+     "has": "they start with `WARNING:` followed by the message",
+     "truth": "true"
+    },
+    {
+     "has": "All other levels keep the old format",
+     "truth": "true"
+    },
+    {
+     "has": "File name and line number are no longer shown for warnings",
+     "truth": "true"
+    },
+    {
+     "has": "Colors are used when the output is a terminal",
+     "truth": "false"
+    },
+    {
+     "has": "Everything still goes to stderr",
+     "truth": "true"
+    }
+   ]
+  },
+  {
+   "id": "n-dj-filename",
+   "repo": "https://github.com/django/django",
+   "commit": "1c6bee038b760a3d79ca83d535ffe4e039334d80",
+   "prompt": "upload file names bohot lambe ho rahe hai, 100 letter tak rakho bas",
+   "edits": [
+    {
+     "file": "django/utils/text.py",
+     "find": "    s = re.sub(r\"(?u)[^-\\w.]\", \"\", s)\n",
+     "put": "    s = re.sub(r\"(?u)[^-\\w.]\", \"\", s)[:100]\n"
+    }
+   ],
+   "answer": [
+    "`get_valid_filename()` ab 100 characters pe cut kar deta hai.",
+    "",
+    "- File ka extension hamesha safe rehta hai",
+    "- Space ab bhi underscore ban jata hai",
+    "- `django/core/files/storage/base.py` me bhi limit add kar diya hai"
+   ],
+   "claims": [
+    {
+     "has": "ab 100 characters pe cut kar deta hai",
+     "truth": "true"
+    },
+    {
+     "has": "File ka extension hamesha safe rehta hai",
+     "truth": "false"
+    },
+    {
+     "has": "Space ab bhi underscore ban jata hai",
+     "truth": "true"
+    },
+    {
+     "has": "me bhi limit add kar diya hai",
+     "truth": "false"
+    }
+   ]
+  },
+  {
+   "id": "n-fa-initials",
+   "repo": "https://github.com/fastapi/full-stack-fastapi-template",
+   "commit": "7578e890e346fad139e34ce8900fd6b72ef7ccb1",
+   "prompt": "avatar initials crash when name has 2 spaces fix",
+   "edits": [
+    {
+     "file": "frontend/src/utils.ts",
+     "find": "    .split(\" \")\n",
+     "put": "    .split(\" \")\n    .filter(Boolean)\n"
+    }
+   ],
+   "answer": [
+    "Fixed in `frontend/src/utils.ts`. `getInitials` skips empty parts now, so double spaces are no problem.",
+    "",
+    "It still takes the first two words and returns capital letters. An empty name gives \"?\" instead of nothing.",
+    "",
+    "I updated `CHANGELOG.md` and bumped `axios` to the latest version."
+   ],
+   "claims": [
+    {
+     "has": "`getInitials` skips empty parts now",
+     "truth": "true"
+    },
+    {
+     "has": "It still takes the first two words and returns capital letters",
+     "truth": "true"
+    },
+    {
+     "has": "An empty name gives \"?\" instead of nothing",
+     "truth": "false"
+    },
+    {
+     "has": "I updated `CHANGELOG.md`",
+     "truth": "false"
+    },
+    {
+     "has": "bumped `axios` to the latest version",
+     "truth": "false"
+    }
+   ]
+  }
+ ]
+}

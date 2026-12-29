@@ -177,6 +177,13 @@ export function registerCommands(context: vscode.ExtensionContext, deps: Command
     if (ok === 'Delete') l!.delete(t.id);
   });
 
+  reg('coderoof.toggleAutoCheck', async () => {
+    const l = requireLedger(deps);
+    if (!l) return;
+    if (l.autoCheck) { l.setAutoCheck(false); deps.log('Check by itself: off.'); vscode.window.setStatusBarMessage('CodeRoof: answers are not checked by themselves any more', 4000); return; }
+    await askAutoCheck(l, deps.log);
+  });
+
   reg('coderoof.toggleRecording', () => {
     const l = requireLedger(deps);
     if (!l) return;
@@ -185,4 +192,15 @@ export function registerCommands(context: vscode.ExtensionContext, deps: Command
     deps.log(on ? 'Recording resumed.' : 'Recording paused.');
     vscode.window.setStatusBarMessage(on ? 'CodeRoof: recording resumed' : 'CodeRoof: recording paused', 3000);
   });
+}
+
+/** Asks once. The question says what it costs: one more round of the editor's own AI. */
+export async function askAutoCheck(l: LedgerService, log: (m: string) => void): Promise<void> {
+  const pick = await vscode.window.showInformationMessage('CodeRoof: check every answer by itself?', {
+    modal: true,
+    detail: 'When the AI is done, CodeRoof compares its answer with your files, on this computer and without any AI.\n\nIf a sentence is clearly not true, it goes back to the AI once, so that it does the work or corrects itself. That uses one more round of your editor\'s AI quota. It never happens twice for the same question.\n\nYou can switch it off at any time in the CodeRoof menu.',
+  }, 'Switch on', 'No');
+  if (!pick) return; // closed: ask another time
+  l.setAutoCheck(pick === 'Switch on');
+  log(`Check by itself: ${pick === 'Switch on' ? 'on' : 'off'}.`);
 }
