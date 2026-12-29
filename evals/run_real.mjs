@@ -1,4 +1,4 @@
-// Real projects, sloppy requests, small lies.   node evals/run_real.mjs <folder with the projects> [--ai] [--save name] [--show] [--fetch] [--only a,b] [--set real-new.json]
+// Real projects, sloppy requests, small lies.   node evals/run_real.mjs <folder with the projects> [--ai | --own (your Antigravity)] [--save name] [--show] [--fetch] [--only a,b] [--set real-new.json]
 // --fetch loads the six projects from GitHub (about 100 MB) at the fixed commits. Nothing of them is started: we only read.
 import { createRequire } from 'module';
 import { execFileSync } from 'child_process';
@@ -18,9 +18,9 @@ try {
     if (fs.existsSync(dir)) continue;
     fs.mkdirSync(dir, { recursive: true }); git(dir, 'init', '-q'); git(dir, 'fetch', '-q', '--depth', '1', c.repo, c.commit); git(dir, '-c', 'core.longpaths=true', 'checkout', '-q', 'FETCH_HEAD');
   }
-  await esbuild.build({ stdin: { contents: "export { verifyAnswer } from './src/core/verify'; export { aiFromEnv } from './src/core/verify/ai';", resolveDir: root, loader: 'ts' }, bundle: true, platform: 'node', format: 'cjs', outfile: path.join(tmp, 'lib.cjs'), logLevel: 'error' });
-  const { verifyAnswer, aiFromEnv } = createRequire(import.meta.url)(path.join(tmp, 'lib.cjs')), ai = args.includes('--ai') ? aiFromEnv() : null;
-  if (args.includes('--ai') && !ai) throw new Error('No AI is set. Nothing was measured.');
+  await esbuild.build({ stdin: { contents: "export { verifyAnswer } from './src/core/verify'; export { aiFromEnv } from './src/core/verify/ai'; export { ownAi } from './src/core/verify/ownAi';", resolveDir: root, loader: 'ts' }, bundle: true, platform: 'node', format: 'cjs', outfile: path.join(tmp, 'lib.cjs'), logLevel: 'error' });
+  const { verifyAnswer, aiFromEnv, ownAi } = createRequire(import.meta.url)(path.join(tmp, 'lib.cjs')), ai = args.includes('--own') ? ownAi() : args.includes('--ai') ? aiFromEnv() : null;
+  if ((args.includes('--ai') || args.includes('--own')) && !ai) throw new Error('No AI is set. Nothing was measured.');
   const cases = []; let requests = 0;
   for (const c of set.cases) {
     if (only && !only.includes(c.id)) continue;

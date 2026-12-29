@@ -127,6 +127,8 @@ export interface ProjectConfig {
   mode: 'dev' | 'study';
   /** Check every answer by itself and send clear lies back to the AI once. Not set: the user was not asked yet. */
   autoCheck?: boolean;
+  /** The user's own Antigravity reads what we cannot check: after "Verify", or after every answer that changed files. Not set: not asked yet. */
+  ownAi?: 'off' | 'verify' | 'always';
 }
 
 export const DEFAULT_CONFIG: ProjectConfig = { version: 1, recording: true, mode: 'dev' };

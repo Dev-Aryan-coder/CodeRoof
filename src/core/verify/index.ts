@@ -11,6 +11,7 @@ import { RunStep, runAgent } from './agent';
 import { extractClaims, labelsOnly } from './claims';
 import { Changes } from './changes';
 import { checkClaim, wordsOf } from './gate';
+import { OwnAiClient } from './ownAi';
 import { PROMPT_VERSION } from './prompt';
 import { oneLine } from './text';
 import { ProjectTools, TestRun, checkDecisions } from './tools';
@@ -34,6 +35,8 @@ export interface VerifyOptions {
   earlier?: readonly string[] | null;
   /** Result of the project's tests, when the caller ran them already. */
   tests?: TestRun;
+  /** Results of an earlier check of the same answer. What is decided stays, only the rest is asked. */
+  before?: readonly ClaimResult[];
   maxMs?: number;
   testTimeoutMs?: number;
   fetchFn?: typeof fetch;
@@ -68,7 +71,7 @@ export async function verifyAnswer(root: string, turn: Turn, opts: VerifyOptions
   try {
     const tools = new ProjectTools(root, opts.files ? new Changes(opts.files, Date.parse(turn.timestamp), opts.allFilesKnown, opts.earlier ?? null) : null);
     const claims = await step('verify.claims', 'CHAIN', async content => {
-      const value = extractClaims(turn.answer, { root: tools.root, wrote: !!opts.files?.length });
+      const value = opts.before?.map(r => r.claim) ?? extractClaims(turn.answer, { root: tools.root, wrote: !!opts.files?.length });
       content(turn.answer, value.map(c => `${c.id} ${c.kind}: ${c.text}`).join('\n'));
       return { value, info: { claims: value.length } };
     });
@@ -85,7 +88,10 @@ export async function verifyAnswer(root: string, turn: Turn, opts: VerifyOptions
     }
 
     let results: ClaimResult[] = [];
-    for (const claim of claims) results.push(await step('verify.check', 'GUARDRAIL', async content => {
+    for (const claim of claims) {
+      const known = opts.before?.find(r => r.claim === claim);
+      if (known && known.verdict !== 'unknown') { results.push(known); continue; }
+      results.push(await step('verify.check', 'GUARDRAIL', async content => {
       let value: ClaimResult;
       try { value = checkClaim(claim, tools, tests); } catch (e) {
         // A broken file must never turn into a verdict.
@@ -93,11 +99,13 @@ export async function verifyAnswer(root: string, turn: Turn, opts: VerifyOptions
       }
       content(claim.text, `${value.verdict}: ${value.reason}\n${value.proof.map(p => `${p.file ?? ''}:${p.line ?? ''} ${p.text}`).join('\n')}`);
       return { value, info: { id: claim.id, kind: claim.kind, verdict: value.verdict, proofs: value.proof.length } };
-    }));
+      }));
+    }
 
     let model: string | null = null, aiRequests = 0, toolCalls = 0, stopped: string | null = null;
     if (opts.ai) {
-      const ai = new AiClient(opts.ai, Date.now() + (opts.maxMs ?? (isLocal(opts.ai) ? 600_000 : 150_000)), opts.onSend, opts.fetchFn);
+      const until = Date.now() + (opts.maxMs ?? (isLocal(opts.ai) ? 600_000 : opts.ai.cli ? 400_000 : 150_000));
+      const ai = opts.ai.cli ? new OwnAiClient(opts.ai, until, opts.onSend) : new AiClient(opts.ai, until, opts.onSend, opts.fetchFn);
       const out = await runAgent({ answer: turn.answer, results, tools, ai, step });
       ({ results, toolCalls, stopped } = out);
       aiRequests = ai.requests; model = [...ai.used].join(' + ') || ai.model || null;

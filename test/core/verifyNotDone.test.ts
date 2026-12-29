@@ -46,3 +46,4 @@ it('not for something that stayed as it was, and not for something taken out', a
   expect((await go(project(), 'Passwords are compared in constant time.')).r.verdict).toBe('unknown');
   expect((await go(project(), 'Removed the debug output of the login.')).r.verdict).toBe('unknown');
 });
+it('"switched to" says that something was done', async () => { expect((await go(project(), 'Switched the password check to bcrypt.')).r.verdict).toBe('wrong'); });

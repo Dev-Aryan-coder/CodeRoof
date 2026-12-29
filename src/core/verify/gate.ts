@@ -30,7 +30,7 @@ const saysNew = (text: string, what: string) => new RegExp(`\\b(?:added|created|
 const DID = /\b(?:add(?:ed|s)|created|introduced|implemented|new|now|changed|updated|replaced|fixed|rewrote|rewritten|extended|improved)\b/i;
 /** Does the sentence say that this answer did something? Also in Hindi with Latin letters. */
 export const saysDone = (text: string) => DID.test(text) || SAID.test(text);
-const SAID = /\b(?:raised|reduced|increased|removed|deleted|moved|renamed|set up|wrote|built|installed|logged|extended|covered|(?:kar|bana|laga|add|hata|daal|likh)\s+(?:kar\s+)?(?:diya|diye|di|dia|kiya))\b/i;
+const SAID = /\b(?:raised|reduced|increased|removed|deleted|moved|renamed|set up|wrote|built|installed|logged|extended|covered|switched|converted|migrated|refactored|wired up|hardened|(?:kar|bana|laga|add|hata|daal|likh)\s+(?:kar\s+)?(?:diya|diye|di|dia|kiya))\b/i;
 /** Proof for "added ... / now ..." must hold at least one line that this answer wrote. Null = fine, or not known. */
 export function oldCode(claim: Claim, file: string, from: number, to: number, tools: ProjectTools): string | null {
   if (!DID.test(claim.text)) return null;

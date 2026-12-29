@@ -149,7 +149,17 @@ Six of the 12 cases were kept aside while we repaired. There it is 14 right of 2
 | First run, with `gpt-oss-120b` | 13 | 2 | 9 | **0** | **0** |
 | After the repairs, without AI | 5 | 5 | 0 | **0** | **0** |
 
-So a verdict can be trusted, but on new answers CodeRoof still says "cannot check" too often. ([Cases](evals/real-new.json), [first run](evals/results/real-new-first-run.json), [with AI](evals/results/real-new-first-run-ai.json), [after](evals/results/real-new-after.json))
+So a verdict can be trusted, but with these small free models CodeRoof still says "cannot check" too often. ([Cases](evals/real-new.json), [first run](evals/results/real-new-first-run.json), [with AI](evals/results/real-new-first-run-ai.json), [after](evals/results/real-new-after.json))
+
+**With your own Antigravity as reader (version 0.8.0).** The same questions and the same gate, but Antigravity reads whole files. One run each, 29 December:
+
+| | Right | Lies found | Wrong ✅ | Wrong ❌ | Seconds for one answer |
+|---|---|---|---|---|---|
+| The 12 cases above | 48 of 51 | 21 of 23 | **0** | **0** | 32 to 98 |
+| The 8 cases above | 32 of 35 | 12 of 15 | **0** | **0** | 36 to 119 |
+| **5 new cases, never seen before** | **18 of 20** | **6 of 8** | **0** | **0** | 39 to 108 |
+
+The third line is the fair one: we wrote it after the engine was finished and ran it once. The other cases had been used for repairs. An AI assistant wrote all cases and labels, and a person still has to check them. ([Cases](evals/real-fresh.json), [results](evals/results/real-fresh-own.json), [12](evals/results/real-own.json), [8](evals/results/real-new-own.json); `node evals/run_real.mjs <folder> --set real-fresh.json --own`)
 
 *About 3,200 simple sentences* built from the same projects ("Added `x()` to `y.py`", half of them false), without AI: **no wrong verdict**. One looked like a false alarm, but the function was really only in a comment. ([Cases](evals/real.json), [first run](evals/results/real-first-run.json), [with AI](evals/results/real-ai.json); `node evals/run_real.mjs <folder> --fetch`, `node evals/mass.mjs <folder>`)
 
@@ -186,6 +196,7 @@ Optional, finds more: **CodeRoof: Set AI Key for the Verifier** (your own Groq o
 |---|---|
 | Without a key | Nothing |
 | With an AI key | The answer and small pieces of code (at most 40 lines each), after you said yes for this project. Known kinds of passwords and keys are masked. Every request is listed in `.coderoof/sent-log.jsonl` |
+| With your own Antigravity | The answer and the code that the open points are about, after you said yes for this project. Masked and listed in the same way |
 | Traces | Step names, times, counts and verdicts. **No text and no code**, except for our invented sample project |
 | Never | `.env` and key files |
 

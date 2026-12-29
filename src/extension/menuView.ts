@@ -11,7 +11,7 @@ import { ClassifierService } from './classifierService';
 import { LedgerService } from './ledgerService';
 
 const ALLOWED = new Set([
-  'connect', 'openDashboard', 'reviewQueue', 'ingestNow', 'exportReport', 'exportCodeReport', 'toggleRecording', 'toggleAutoCheck',
+  'connect', 'openDashboard', 'reviewQueue', 'ingestNow', 'exportReport', 'exportCodeReport', 'toggleRecording', 'toggleAutoCheck', 'ownAi',
   'chooseClassifier', 'account', 'chooseServer', 'signIn', 'showRecap', 'showLogs', 'openDecisions', 'loadDemoData', 'removeDemoData', 'createDemoProject', 'scanCodebase', 'explainCodebaseCloud', 'exportCodebaseGuide',
 ]);
 
@@ -20,6 +20,7 @@ export interface MenuState {
   project: string | null;
   recording: boolean;
   autoCheck: boolean;
+  ownAi: 'off' | 'verify' | 'always';
   counts: StatusCounts | null;
   total: number;
   /** Agreed answers that may replace an older decision (Phase 6). */
@@ -91,6 +92,7 @@ export class MenuViewProvider implements vscode.WebviewViewProvider, vscode.Disp
       project: l ? path.basename(l.root) : null,
       recording: l?.recording ?? false,
       autoCheck: l?.autoCheck === true,
+      ownAi: l?.ownAi ?? 'off',
       counts: l ? l.counts() : null,
       total: l ? l.turns().length : 0,
       replaceCount: l ? l.turns().filter(t => t.supersedeSuggestion).length : 0,

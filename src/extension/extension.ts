@@ -16,6 +16,7 @@ import { MenuViewProvider } from './menuView';
 import { RecapScheduler } from './recapScheduler';
 import { registerClassifierCommands } from './classifierCommands';
 import { registerCommands } from './commands';
+import { OwnAiCheck } from './ownAiCheck';
 import { registerVerifyCommands } from './verifyCommands';
 import { registerReportCommands } from './reportCommands';
 import { registerCodebaseCommands } from './codebaseCommands';
@@ -26,6 +27,7 @@ import { LedgerTreeProvider } from './ui/ledgerTree';
 import { CodeRoofStatusBar } from './ui/statusBar';
 
 let output: vscode.OutputChannel;
+let own: OwnAiCheck | undefined;
 let ledger: LedgerService | undefined;
 let watcher: InboxWatcher | undefined;
 let tree: LedgerTreeProvider;
@@ -74,7 +76,7 @@ function startRecordingSession(root: string) {
   const problem = l.loadProblem();
   if (problem) { log(problem); void vscode.window.showWarningMessage(problem); }
   checkNodeOnPath();
-  watcher = new InboxWatcher(l, log);
+  watcher = new InboxWatcher(l, log, ids => own?.captured(l, ids));
   tree.setLedger(l);
   statusBar.setLedger(l);
   viewer.setLedger(l);
@@ -168,6 +170,8 @@ export function activate(context: vscode.ExtensionContext) {
     vscode.workspace.registerTextDocumentContentProvider(TURN_SCHEME, viewer),
     { dispose: stopRecordingSession },
   );
+  own = new OwnAiCheck(log, distDir);
+  context.subscriptions.push(own);
   log('CodeRoof activated.');
 
   const root = projectRoot();
@@ -180,7 +184,7 @@ export function activate(context: vscode.ExtensionContext) {
   }
 
   registerCommands(context, { ledger: () => ledger, log });
-  registerVerifyCommands(context, () => ledger, log, distDir);
+  registerVerifyCommands(context, () => ledger, log, distDir, own);
   registerDemoCommands(context, { ledger: () => ledger, log, hookJs: path.join(distDir, 'hook.js'), openDashboard: () => dashboard.show() });
   registerClassifierCommands(context, classifier, () => ledger, log, refreshClassifierInfo);
   registerReportCommands(context, () => ledger, log);

@@ -9,12 +9,14 @@ import { allowSend, consentText, logSent, maySend } from '../core/verify/consent
 import { openTracer } from '../core/telemetry';
 import { askAutoCheck } from './commands';
 import { LedgerService } from './ledgerService';
+import { openPoints, OwnAiCheck } from './ownAiCheck';
+import { findAgy } from '../core/verify/ownAi';
 import { TurnItem } from './ui/ledgerTree';
 import { turnUri } from './turnViewer';
 
 const KEYS = { groq: 'coderoof.verify.groqKey', openrouter: 'coderoof.verify.openrouterKey' } as const;
 
-export function registerVerifyCommands(context: vscode.ExtensionContext, ledger: () => LedgerService | undefined, log: (m: string) => void, distDir: string): void {
+export function registerVerifyCommands(context: vscode.ExtensionContext, ledger: () => LedgerService | undefined, log: (m: string) => void, distDir: string, own: OwnAiCheck): void {
   let busy = false;
 
   async function chooseAi(root: string): Promise<AiConfig | null> {
@@ -48,8 +50,14 @@ export function registerVerifyCommands(context: vscode.ExtensionContext, ledger:
       log(`Verified: ${v.supported} supported, ${v.wrong} wrong, ${v.unknown} cannot check${run.stopped ? ` (AI stopped: ${run.stopped})` : ''}`);
       await vscode.window.showTextDocument(turnUri(turn.id), { preview: true });
       if (!run.results.length) { void vscode.window.showInformationMessage('CodeRoof: nothing to check. This answer does not say that something was done in your project.'); return; }
-      if (l.autoCheck === undefined && run.results.some(r => r.verdict === 'wrong' && r.by === 'program')) await askAutoCheck(l, log); // the best moment to offer it
-      const text = `CodeRoof: ${v.wrong} wrong, ${v.supported} supported, ${v.unknown} cannot check. Your decision?`;
+      let asked = false;
+      if (l.autoCheck === undefined && run.results.some(r => r.verdict === 'wrong' && r.by === 'program')) { asked = true; await askAutoCheck(l, log); } // the best moment to offer it
+      const open = openPoints(run.results);
+      let mode = l.ownAi;
+      if (open && mode === undefined && !asked && findAgy()) mode = await own.ask(l, open);
+      const goesOn = open > 0 && (mode === 'verify' || mode === 'always');
+      if (goesOn) own.add(l, turn.id, run.results);
+      const text = `CodeRoof: ${v.wrong} wrong, ${v.supported} supported, ${v.unknown} cannot check${goesOn ? ' (your Antigravity AI reads on in the background)' : ''}. Your decision?`;
       // Not awaited: the message may stay open while the user reads.
       void (v.wrong ? vscode.window.showWarningMessage(text, 'Agree', 'Disagree') : vscode.window.showInformationMessage(text, 'Agree', 'Disagree')).then(p => {
         const status = p && ({ Agree: 'AGREED', Disagree: 'DISAGREED' } as Record<string, TurnStatus>)[p];
@@ -63,6 +71,10 @@ export function registerVerifyCommands(context: vscode.ExtensionContext, ledger:
   }
 
   context.subscriptions.push(
+    vscode.commands.registerCommand('coderoof.ownAi', async () => {
+      const l = ledger();
+      if (l) await own.ask(l); else void vscode.window.showWarningMessage('CodeRoof: project not connected.');
+    }),
     vscode.commands.registerCommand('coderoof.verifyAnswer', verify),
     vscode.commands.registerCommand('coderoof.setVerifyKey', async () => {
       const has = { groq: !!(await context.secrets.get(KEYS.groq)), openrouter: !!(await context.secrets.get(KEYS.openrouter)) };

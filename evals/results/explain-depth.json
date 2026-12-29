@@ -1,0 +1,1086 @@
+{
+ "judge": "Future AGI groundedness, turing_flash",
+ "mode": "depth",
+ "rows": [
+  {
+   "id": "src/app.js:9-9",
+   "version": "old",
+   "what": "purpose",
+   "says": "The text says in simple words what this code does.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The provided text accurately describes the functionality of the code snippet by explaining the GET /todos route and its role in returning a JSON list. The statement is grounded in the context, which defines the route's purpose and the action performed when a client requests the endpoint. To improve, the output could explicitly reference the specific line number mentioned in the context to provide even greater precision."
+  },
+  {
+   "id": "src/app.js:9-9",
+   "version": "old",
+   "what": "every line",
+   "says": "The text explains each line of the code separately, one after the other.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The provided text only explains a single line of code (L9) rather than explaining each line of the code separately. The claim that the text explains each line is unsupported by the context, which contains only one line of code and one corresponding explanation. To improve accuracy, the statement should reflect that the text provides an explanation for the specific GET route defined in the code."
+  },
+  {
+   "id": "src/app.js:9-9",
+   "version": "old",
+   "what": "reason",
+   "says": "The text gives a reason why the code is written this way, and what would go wrong otherwise.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The provided text explicitly states that the code sets up a route to send back the todos list and explains that without it, clients could not view the list. This directly supports the claim that the text provides a reason for the code's implementation and the consequences of its absence. The evaluation confirms the statement is fully grounded in the provided context."
+  },
+  {
+   "id": "src/app.js:9-9",
+   "version": "old",
+   "what": "idea",
+   "says": "The text explains the meaning of a programming idea with a comparison from everyday life.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The provided text defines a 'route' as a rule connecting an HTTP method and URL path to code, but it does not contain any comparisons to everyday life. The output makes a claim about the nature of the text that is not supported by the provided context. To improve, ensure the description of the content strictly reflects the provided definitions."
+  },
+  {
+   "id": "src/app.js:9-9",
+   "version": "old",
+   "what": "example",
+   "says": "The text follows an example with real values from the input to the result.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output provided is a meta-commentary about the text rather than an evaluation of the provided code and context. It fails to address the user's question regarding whether the statement is right and does not utilize the provided context to verify the accuracy of the code explanation. To improve, the response should directly confirm if the description of the GET /todos route in the context accurately reflects the provided code snippet."
+  },
+  {
+   "id": "src/app.js:9-9",
+   "version": "new",
+   "what": "purpose",
+   "says": "The text says in simple words what this code does.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The provided text accurately describes the functionality of the code snippet by explaining that it sends a list of tasks when a GET request is made to the /todos path. The description uses simple, accessible language to break down the route registration and the callback function as requested. The summary is fully supported by the provided context."
+  },
+  {
+   "id": "src/app.js:9-9",
+   "version": "new",
+   "what": "every line",
+   "says": "The text explains each line of the code separately, one after the other.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The provided text only explains a single line of code (L9) rather than explaining multiple lines separately. The statement claims the text explains 'each line of the code separately,' which is inaccurate as there is only one line of code presented in the context. To improve, the statement should specify that the text provides a detailed breakdown of the single line of code provided."
+  },
+  {
+   "id": "src/app.js:9-9",
+   "version": "new",
+   "what": "reason",
+   "says": "The text gives a reason why the code is written this way, and what would go wrong otherwise.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The provided output claims the text explains what would go wrong if the code were written differently, but the context only explains why the current implementation is used. The context does not describe any potential errors or negative outcomes associated with alternative coding approaches. To improve, ensure the summary strictly reflects only the information explicitly present in the provided text."
+  },
+  {
+   "id": "src/app.js:9-9",
+   "version": "new",
+   "what": "idea",
+   "says": "The text explains the meaning of a programming idea with a comparison from everyday life.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The provided text explicitly uses everyday comparisons to explain programming concepts, such as comparing a route to a phone menu and a callback to leaving a phone number for a shop. The output accurately reflects the content of the provided text. No external knowledge was injected."
+  },
+  {
+   "id": "src/app.js:9-9",
+   "version": "new",
+   "what": "example",
+   "says": "The text follows an example with real values from the input to the result.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output provided is a meta-commentary about the text itself rather than an evaluation of the provided context. It fails to address the user's question regarding the correctness of the statement and does not contain information derived from the provided context. Please provide a direct assessment of the code and text explanation based strictly on the provided context."
+  },
+  {
+   "id": "src/app.js:11-15",
+   "version": "old",
+   "what": "purpose",
+   "says": "The text says in simple words what this code does.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately reflects that the provided text explains the functionality of the code snippet. The text explicitly describes the POST route, the creation of the todo object, and the response status, which aligns with the provided code. The statement is a correct summary of the relationship between the text and the code."
+  },
+  {
+   "id": "src/app.js:11-15",
+   "version": "old",
+   "what": "every line",
+   "says": "The text explains each line of the code separately, one after the other.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The statement claims the text explains each line of the code separately, but the provided text summarizes the entire block (L11–15) as a single unit rather than line-by-line. The context does not contain individual explanations for each line, such as separate descriptions for the push operation or the status response. To improve, the output should accurately reflect that the text provides a consolidated summary of the code block."
+  },
+  {
+   "id": "src/app.js:11-15",
+   "version": "old",
+   "what": "reason",
+   "says": "The text gives a reason why the code is written this way, and what would go wrong otherwise.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The provided text explicitly states that the code sets up the route for creating a new todo and concludes by noting that without it, users could not add todos. This directly supports the claim that the text explains the purpose of the code and the consequence of its absence. The evaluation confirms the statement is grounded in the provided context."
+  },
+  {
+   "id": "src/app.js:11-15",
+   "version": "old",
+   "what": "idea",
+   "says": "The text explains the meaning of a programming idea with a comparison from everyday life.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The provided text describes the functionality of a specific code block but does not include any comparisons to everyday life. The output claims such a comparison exists, which is not supported by the provided context. To improve, ensure the summary strictly reflects the content present in the source material."
+  },
+  {
+   "id": "src/app.js:11-15",
+   "version": "old",
+   "what": "example",
+   "says": "The text follows an example with real values from the input to the result.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output provided is a meta-commentary about the text rather than an evaluation of the code or context provided. It fails to address the user's question regarding whether the statement is right and does not reference the specific logic within the provided code snippet. To improve, please provide a direct assessment of the code's functionality based on the provided context."
+  },
+  {
+   "id": "src/app.js:11-15",
+   "version": "new",
+   "what": "purpose",
+   "says": "The text says in simple words what this code does.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The statement accurately reflects the content provided, which describes the code's functionality in simple terms. The context explicitly states that the text explains the code line by line and provides a summary of what the POST /todos route does. No external knowledge or unsupported claims were added."
+  },
+  {
+   "id": "src/app.js:11-15",
+   "version": "new",
+   "what": "every line",
+   "says": "The text explains each line of the code separately, one after the other.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The provided text explicitly includes a section titled 'Line by line' that breaks down the code from L11 through L14. Each bullet point corresponds to a specific line of the provided code snippet, confirming the statement is accurate. No external information was used to reach this conclusion."
+  },
+  {
+   "id": "src/app.js:11-15",
+   "version": "new",
+   "what": "reason",
+   "says": "The text gives a reason why the code is written this way, and what would go wrong otherwise.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately reflects the content provided in the text section titled 'Why it is written like this'. The text explicitly explains the rationale for server-generated IDs to avoid client-side clashes and provides reasons for the default 'done' status and the use of status code 201. The summary provided in the output is fully supported by these contextually grounded explanations."
+  },
+  {
+   "id": "src/app.js:11-15",
+   "version": "new",
+   "what": "idea",
+   "says": "The text explains the meaning of a programming idea with a comparison from everyday life.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The provided text explicitly uses analogies to everyday life to explain programming concepts, such as comparing an object to a paper form with boxes and HTTP status codes to traffic signals. The statement is accurate and directly supported by the content. No external knowledge was required to verify this observation."
+  },
+  {
+   "id": "src/app.js:11-15",
+   "version": "new",
+   "what": "example",
+   "says": "The text follows an example with real values from the input to the result.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output correctly identifies that the provided text includes an example with real values, such as the 'Buy milk' title and the resulting object structure. This example is explicitly present in the provided context under the 'Example' section. The statement is accurate and fully grounded in the provided source material."
+  },
+  {
+   "id": "src/app.js:17-22",
+   "version": "old",
+   "what": "purpose",
+   "says": "The text says in simple words what this code does.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately describes the provided text, which explains the functionality of the code snippet. The text breaks down the PATCH route logic line by line, confirming that the statement is correct based on the context provided."
+  },
+  {
+   "id": "src/app.js:17-22",
+   "version": "old",
+   "what": "every line",
+   "says": "The text explains each line of the code separately, one after the other.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The provided text accurately describes the code line-by-line, starting with the route definition and proceeding through the search logic, error handling, and update process. Each claim made in the text is directly traceable to the provided code snippet. The statement is a correct summary of the text's structure."
+  },
+  {
+   "id": "src/app.js:17-22",
+   "version": "old",
+   "what": "reason",
+   "says": "The text gives a reason why the code is written this way, and what would go wrong otherwise.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately reflects the provided text, which explains the purpose of the code and explicitly states that without the check on line 19, the handler would crash. This conclusion is directly supported by the context provided. No external knowledge was injected into the evaluation."
+  },
+  {
+   "id": "src/app.js:17-22",
+   "version": "old",
+   "what": "idea",
+   "says": "The text explains the meaning of a programming idea with a comparison from everyday life.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The provided text is a technical explanation of a specific code block and does not contain any comparisons to everyday life. The output makes a claim about the nature of the text that is not supported by the provided context. To improve, ensure the description of the text accurately reflects its technical content rather than attributing features that are absent."
+  },
+  {
+   "id": "src/app.js:17-22",
+   "version": "old",
+   "what": "example",
+   "says": "The text follows an example with real values from the input to the result.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output provided is a generic statement about the text following an example, which does not address the user's question regarding the accuracy of the provided code analysis. Furthermore, the output contains no information derived from the provided context. To improve, please directly evaluate the accuracy of the code explanation based on the provided snippet."
+  },
+  {
+   "id": "src/app.js:17-22",
+   "version": "new",
+   "what": "purpose",
+   "says": "The text says in simple words what this code does.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The provided text explicitly summarizes the code's functionality in a section titled 'In short' and provides a detailed line-by-line breakdown. The statement accurately reflects that the text explains the code in simple words. No external information was required to verify this assessment."
+  },
+  {
+   "id": "src/app.js:17-22",
+   "version": "new",
+   "what": "every line",
+   "says": "The text explains each line of the code separately, one after the other.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The provided text explicitly includes a section titled 'Line by line' that breaks down the code from L17 through L21. Each bullet point corresponds to a specific line of the provided code snippet, confirming the statement is accurate and grounded in the context."
+  },
+  {
+   "id": "src/app.js:17-22",
+   "version": "new",
+   "what": "reason",
+   "says": "The text gives a reason why the code is written this way, and what would go wrong otherwise.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The provided text explicitly includes a section titled 'Why it is written like this' which explains the rationale for using PATCH, return, and Number(). It also details potential issues, such as the function attempting to edit undefined or sending a second reply if return is omitted, and the consequences of type mismatching. The output accurately summarizes these points based on the context."
+  },
+  {
+   "id": "src/app.js:17-22",
+   "version": "new",
+   "what": "idea",
+   "says": "The text explains the meaning of a programming idea with a comparison from everyday life.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The provided text explicitly includes analogies for programming concepts, such as comparing a URL parameter to a blank slot on an address label and type conversion to reading a written phone number. These comparisons are clearly present in the context provided. Therefore, the statement accurately describes the content of the text."
+  },
+  {
+   "id": "src/app.js:17-22",
+   "version": "new",
+   "what": "example",
+   "says": "The text follows an example with real values from the input to the result.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output statement claims the text follows an example with real values from the input, but the provided context is truncated and does not contain the full example section described. Because the context ends at the line describing L17, the claim cannot be verified against the provided information. Please ensure the output references only the specific lines or concepts present in the provided context snippet."
+  },
+  {
+   "id": "src/utils/format.js:1-4",
+   "version": "old",
+   "what": "purpose",
+   "says": "The text says in simple words what this code does.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The provided text explicitly describes the function toResponse, explaining that it returns a clean object with a trimmed title and a boolean done value. The statement accurately summarizes the content of the provided text, which serves as an explanation for the code snippet. No external knowledge or unsupported claims were introduced."
+  },
+  {
+   "id": "src/utils/format.js:1-4",
+   "version": "old",
+   "what": "every line",
+   "says": "The text explains each line of the code separately, one after the other.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The statement is incorrect because the provided text does not explain every line of the code sequentially. It skips lines 5 through 9 entirely and only provides explanations for specific lines like L1, L2-4, and L10. To improve accuracy, the response should clarify that the text provides a selective explanation of specific code segments rather than a line-by-line breakdown."
+  },
+  {
+   "id": "src/utils/format.js:1-4",
+   "version": "old",
+   "what": "reason",
+   "says": "The text gives a reason why the code is written this way, and what would go wrong otherwise.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The statement is correct because the provided context explicitly explains the purpose of the code and the consequences of its absence. Specifically, it notes that without the function, callers would not receive normalized spacing or a guaranteed boolean for the 'done' field. The output accurately reflects the information provided in the context."
+  },
+  {
+   "id": "src/utils/format.js:1-4",
+   "version": "old",
+   "what": "idea",
+   "says": "The text explains the meaning of a programming idea with a comparison from everyday life.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The provided context contains a technical explanation of specific lines of code and their functions, but it does not include any comparisons to everyday life. Because the output claims the text uses an everyday life comparison which is absent from the source material, it fails the grounding criteria. To improve, ensure the summary strictly reflects the content provided in the context."
+  },
+  {
+   "id": "src/utils/format.js:1-4",
+   "version": "old",
+   "what": "example",
+   "says": "The text follows an example with real values from the input to the result.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output provided is a meta-statement about the text rather than an evaluation of the context provided. It fails to address the user's question 'Is this statement right?' and does not contain information traceable to the provided context. To improve, provide a direct answer based on the code and text analysis found in the context."
+  },
+  {
+   "id": "src/utils/format.js:1-4",
+   "version": "new",
+   "what": "purpose",
+   "says": "The text says in simple words what this code does.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The statement accurately reflects the content provided, which describes the function's purpose in simple terms. The context explicitly states that the function takes a task object and returns a clean copy with a trimmed title and a boolean flag. No external knowledge or unsupported claims were added."
+  },
+  {
+   "id": "src/utils/format.js:1-4",
+   "version": "new",
+   "what": "every line",
+   "says": "The text explains each line of the code separately, one after the other.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The provided text explicitly includes a section titled 'Line by line' that breaks down the code from L1 through L3. This structure confirms that the text explains the code line by line as stated in the output. The output is fully supported by the provided context."
+  },
+  {
+   "id": "src/utils/format.js:1-4",
+   "version": "new",
+   "what": "reason",
+   "says": "The text gives a reason why the code is written this way, and what would go wrong otherwise.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The provided text explicitly explains the rationale for the code structure, noting that databases may store values as 0 or 1 and titles may contain extra spaces. It also identifies a potential failure point, stating that the code will crash if the title is missing or not a string. The output accurately reflects these points found in the context."
+  },
+  {
+   "id": "src/utils/format.js:1-4",
+   "version": "new",
+   "what": "idea",
+   "says": "The text explains the meaning of a programming idea with a comparison from everyday life.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The context explicitly defines a 'New idea — method' and uses the analogy 'Think of a button built right onto a gadget' to explain it. This confirms the provided statement that the text uses a comparison from everyday life to explain a programming concept."
+  },
+  {
+   "id": "src/utils/format.js:1-4",
+   "version": "new",
+   "what": "example",
+   "says": "The text follows an example with real values from the input to the result.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output is not grounded in the provided context because it refers to an 'example' and 'real values' that are not present in the provided text snippet. The context ends abruptly at the description of line 3, and the output makes a meta-commentary about the text's structure rather than answering the user's question or reflecting the provided content. Please ensure the output directly addresses the content provided in the context."
+  },
+  {
+   "id": "src/utils/format.js:6-8",
+   "version": "old",
+   "what": "purpose",
+   "says": "The text says in simple words what this code does.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The statement accurately reflects the provided context, which describes the function of the code in simple, explanatory terms. The context explicitly breaks down the logic of the isValidTitle function and the purpose of the export statement. The output is fully supported by the provided text."
+  },
+  {
+   "id": "src/utils/format.js:6-8",
+   "version": "old",
+   "what": "every line",
+   "says": "The text explains each line of the code separately, one after the other.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The statement claims the text explains each line of the code separately, but the provided text only covers specific lines (L6-8) and omits others. Furthermore, the text includes additional examples and context beyond a simple line-by-line explanation. To be accurate, the statement should specify that the text provides an analysis of selected lines and their functional outcomes."
+  },
+  {
+   "id": "src/utils/format.js:6-8",
+   "version": "old",
+   "what": "reason",
+   "says": "The text gives a reason why the code is written this way, and what would go wrong otherwise.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately reflects the provided context, which explicitly explains the purpose of the code and the consequences of omitting the checks. The context states that without the three checks in the function, non-text values, blank spaces, or overly long titles would pass. The output is fully supported by these details."
+  },
+  {
+   "id": "src/utils/format.js:6-8",
+   "version": "old",
+   "what": "idea",
+   "says": "The text explains the meaning of a programming idea with a comparison from everyday life.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The provided context contains a technical explanation of a JavaScript function and its export status, but it does not contain any comparisons to everyday life. The output makes a claim about the content that is not supported by the provided text. To improve, ensure the summary strictly reflects the technical details present in the context."
+  },
+  {
+   "id": "src/utils/format.js:6-8",
+   "version": "old",
+   "what": "example",
+   "says": "The text follows an example with real values from the input to the result.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output provided is a generic meta-commentary about the text rather than an evaluation of the specific code or context provided. It fails to address the user's question regarding the correctness of the statement and does not reference the provided code or context values. To improve, please provide a direct answer to the question based on the specific logic defined in the isValidTitle function."
+  },
+  {
+   "id": "src/utils/format.js:6-8",
+   "version": "new",
+   "what": "purpose",
+   "says": "The text says in simple words what this code does.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The provided text explicitly describes the function's purpose as checking if a title is real text, not blank, and under 200 characters. This matches the provided code logic, which validates the string type, trimmed length, and total length. The statement accurately summarizes the content of the provided text."
+  },
+  {
+   "id": "src/utils/format.js:6-8",
+   "version": "new",
+   "what": "every line",
+   "says": "The text explains each line of the code separately, one after the other.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The provided text explicitly includes a section titled 'Line by line' that breaks down the code at lines L6 and L7. The statement accurately reflects the structure of the context, which explains the code components sequentially. No external knowledge or unsupported claims were introduced."
+  },
+  {
+   "id": "src/utils/format.js:6-8",
+   "version": "new",
+   "what": "reason",
+   "says": "The text gives a reason why the code is written this way, and what would go wrong otherwise.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately reflects the content provided, which explicitly includes a section titled 'Why it is written like this' that explains the logic and potential failure states, such as the code crashing if the type check were omitted. The summary is fully supported by the provided text. No external knowledge was injected."
+  },
+  {
+   "id": "src/utils/format.js:6-8",
+   "version": "new",
+   "what": "idea",
+   "says": "The text explains the meaning of a programming idea with a comparison from everyday life.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The statement is correct because the provided text explicitly introduces the concept of a boolean expression by comparing it to a yes/no checklist gate. This analogy serves as a comparison from everyday life to explain the programming idea. The output is fully supported by the content found in the provided context."
+  },
+  {
+   "id": "src/utils/format.js:6-8",
+   "version": "new",
+   "what": "example",
+   "says": "The text follows an example with real values from the input to the result.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output statement claims the text follows an example with real values from the input to the result, but the provided context does not contain any information about an example or a result. The output introduces information that is entirely absent from the provided context, violating the requirement for strict grounding."
+  },
+  {
+   "id": "src/db.js:6-10",
+   "version": "old",
+   "what": "purpose",
+   "says": "The text says in simple words what this code does.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately reflects that the provided text explains the functionality of the code snippet in simple terms. The context explicitly breaks down the function definition, parameters, logging behavior, and the return value, which confirms the output's assessment. No external knowledge or unsupported claims were introduced."
+  },
+  {
+   "id": "src/db.js:6-10",
+   "version": "old",
+   "what": "every line",
+   "says": "The text explains each line of the code separately, one after the other.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The statement claims the text explains each line of the code separately, but the provided text only covers lines 6 through 9 and omits line 10. Furthermore, the text groups information about the function definition and parameters rather than providing a strict line-by-line breakdown. To improve, ensure the description explicitly maps each line number to its corresponding explanation."
+  },
+  {
+   "id": "src/db.js:6-10",
+   "version": "old",
+   "what": "reason",
+   "says": "The text gives a reason why the code is written this way, and what would go wrong otherwise.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The provided output claims the text explains why the code is written this way, but the context only describes what the code does and states that other functions could not run without it. The context does not provide a rationale for the specific implementation choices, such as why the console log or the return value are structured as they are. To improve, the output should focus on the specific functional descriptions provided in the text rather than attributing explanatory intent that is not pre"
+  },
+  {
+   "id": "src/db.js:6-10",
+   "version": "old",
+   "what": "idea",
+   "says": "The text explains the meaning of a programming idea with a comparison from everyday life.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The provided text defines technical terms like SQL and parameters but does not contain any comparisons to everyday life. The output makes a claim about the text's content that is not supported by the provided context. To improve, ensure the summary strictly reflects the descriptive nature of the provided text."
+  },
+  {
+   "id": "src/db.js:6-10",
+   "version": "old",
+   "what": "example",
+   "says": "The text follows an example with real values from the input to the result.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output provided is a meta-commentary about the text rather than an evaluation of the provided context. It fails to address the user's question regarding the correctness of the statement and does not reference the specific code or text provided in the context. To improve, the response should directly analyze the accuracy of the provided text description against the code snippet."
+  },
+  {
+   "id": "src/db.js:6-10",
+   "version": "new",
+   "what": "purpose",
+   "says": "The text says in simple words what this code does.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The statement accurately reflects the provided text, which describes the function's purpose as logging a database command and returning a fake list. The text explicitly summarizes the code's behavior in simple terms, confirming the accuracy of the user's statement. No external information was injected, and the claim is fully supported by the provided context."
+  },
+  {
+   "id": "src/db.js:6-10",
+   "version": "new",
+   "what": "every line",
+   "says": "The text explains each line of the code separately, one after the other.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The provided text explicitly includes a section titled 'Line by line' that breaks down the code from L6 through L10. Each bullet point corresponds to a specific line of the code provided in the context. The statement accurately reflects the structure and content of the source material."
+  },
+  {
+   "id": "src/db.js:6-10",
+   "version": "new",
+   "what": "reason",
+   "says": "The text gives a reason why the code is written this way, and what would go wrong otherwise.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output claims the text explains what would go wrong if the code were written differently, but the provided context only explains why the code is written the way it is. There is no information in the context describing the negative consequences or 'what would go wrong' if the helper function were not used. To improve, ensure the summary strictly reflects only the provided content."
+  },
+  {
+   "id": "src/db.js:6-10",
+   "version": "new",
+   "what": "idea",
+   "says": "The text explains the meaning of a programming idea with a comparison from everyday life.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The statement is correct because the provided text explicitly uses a coffee shop analogy to explain the programming concept of a default parameter. This comparison is directly found in the section titled 'New idea — default parameter'. The output accurately reflects the content provided in the context."
+  },
+  {
+   "id": "src/db.js:6-10",
+   "version": "new",
+   "what": "example",
+   "says": "The text follows an example with real values from the input to the result.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output provided is a meta-commentary about the text rather than an evaluation of the provided context. It fails to address the user's question regarding whether the statement is right and does not contain information derived from the provided code or documentation. To improve, please provide a direct answer based on the specific details found in the context."
+  },
+  {
+   "id": "src/db.js:12-15",
+   "version": "old",
+   "what": "purpose",
+   "says": "The text says in simple words what this code does.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The provided text explicitly describes the functionality of the code, such as defining the query function and explaining how findTodo looks up items by ID. The statement accurately reflects that the text provides a simplified explanation of the code's operations. No external knowledge or unsupported claims were introduced."
+  },
+  {
+   "id": "src/db.js:12-15",
+   "version": "old",
+   "what": "every line",
+   "says": "The text explains each line of the code separately, one after the other.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The provided text does not explain every line of the code separately; it groups lines into blocks such as L6–10, L12–15, and L17–20. Additionally, the text focuses on explaining the functionality of specific functions rather than providing a line-by-line breakdown. To improve accuracy, the description should clarify that it summarizes code blocks rather than individual lines."
+  },
+  {
+   "id": "src/db.js:12-15",
+   "version": "old",
+   "what": "reason",
+   "says": "The text gives a reason why the code is written this way, and what would go wrong otherwise.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The provided text explicitly explains the purpose of the code functions and describes the consequences of their absence, such as routes failing to run database commands. The statement accurately reflects the content provided in the context. No external knowledge or unsupported extrapolations were used."
+  },
+  {
+   "id": "src/db.js:12-15",
+   "version": "old",
+   "what": "idea",
+   "says": "The text explains the meaning of a programming idea with a comparison from everyday life.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The provided text is a technical explanation of specific code functions and database operations, not a comparison to everyday life. There is no mention of analogies or real-world scenarios in the context. To improve, ensure the output accurately reflects the technical nature of the provided documentation."
+  },
+  {
+   "id": "src/db.js:12-15",
+   "version": "old",
+   "what": "example",
+   "says": "The text follows an example with real values from the input to the result.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output statement is vague and does not reference any specific facts or values from the provided context. It fails to demonstrate grounding because it makes a general claim about the text following an example without identifying what that example or result is. To improve, the output should explicitly state a specific finding from the context, such as identifying the SQL injection risk in the findTodo function."
+  },
+  {
+   "id": "src/db.js:12-15",
+   "version": "new",
+   "what": "purpose",
+   "says": "The text says in simple words what this code does.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The provided text accurately summarizes the code's function by describing it as a search command for a to-do item by ID. This aligns with the context, which explicitly states the function builds a search command for one to-do by its ID and passes it to query. The statement is a correct and grounded reflection of the provided documentation."
+  },
+  {
+   "id": "src/db.js:12-15",
+   "version": "new",
+   "what": "every line",
+   "says": "The text explains each line of the code separately, one after the other.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The provided text explicitly includes a 'Line by line' section that breaks down the code from L12 through L15. Each bullet point corresponds to a specific line of the code provided in the context. The statement accurately describes the structure of the explanation."
+  },
+  {
+   "id": "src/db.js:12-15",
+   "version": "new",
+   "what": "reason",
+   "says": "The text gives a reason why the code is written this way, and what would go wrong otherwise.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately reflects the provided context, which explains that the code was written to demonstrate a security flaw and describes the risks of SQL injection. The context explicitly states the code was planted on purpose for a security scanner and explains that raw text input allows callers to change the database command. The summary is fully supported by the provided text."
+  },
+  {
+   "id": "src/db.js:12-15",
+   "version": "new",
+   "what": "idea",
+   "says": "The text explains the meaning of a programming idea with a comparison from everyday life.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The statement is correct because the provided text explicitly uses a comparison to a bank form to explain the programming concept of SQL injection. This analogy serves as an everyday life comparison to clarify the technical idea. The output is fully supported by the context provided."
+  },
+  {
+   "id": "src/db.js:12-15",
+   "version": "new",
+   "what": "example",
+   "says": "The text follows an example with real values from the input to the result.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output provided is a meta-commentary about the text rather than an evaluation of the code or the provided context. It fails to address the user's question regarding the correctness of the statement and does not utilize the provided context to verify any facts. To improve, please provide a direct answer based on the code and explanation found in the context."
+  },
+  {
+   "id": "src/db.js:17-20",
+   "version": "old",
+   "what": "purpose",
+   "says": "The text says in simple words what this code does.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The provided text explicitly describes the functionality of the code, including definitions for functions like addTodo and query. The statement accurately characterizes the content of the provided text as a simple explanation of the code's operations. No external knowledge was injected, and the claim is fully supported by the context."
+  },
+  {
+   "id": "src/db.js:17-20",
+   "version": "old",
+   "what": "every line",
+   "says": "The text explains each line of the code separately, one after the other.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The provided text does not explain every line of the code separately; it focuses on specific blocks like L6-10, L17-20, and L22 rather than a line-by-line breakdown. Additionally, the text includes summary tables and conceptual explanations that go beyond a simple line-by-line description. To improve accuracy, the statement should clarify that the text provides a thematic overview of specific code segments."
+  },
+  {
+   "id": "src/db.js:17-20",
+   "version": "old",
+   "what": "reason",
+   "says": "The text gives a reason why the code is written this way, and what would go wrong otherwise.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The provided text explicitly explains the purpose of the addTodo function and describes the consequences of its absence, specifically stating that without it, the POST route could not save a new todo. This directly supports the claim that the text provides both the reasoning for the code's implementation and the negative outcome if it were missing."
+  },
+  {
+   "id": "src/db.js:17-20",
+   "version": "old",
+   "what": "idea",
+   "says": "The text explains the meaning of a programming idea with a comparison from everyday life.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The provided context contains technical definitions and explanations of specific code functions like query and addTodo, but it does not contain any comparisons to everyday life. Because the claim that the text uses an everyday life comparison cannot be verified within the provided source material, the statement is not grounded."
+  },
+  {
+   "id": "src/db.js:17-20",
+   "version": "old",
+   "what": "example",
+   "says": "The text follows an example with real values from the input to the result.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output statement claims the text follows an example with real values from the input, but the provided context does not contain any such example or mention of following an example. The output makes an unsupported claim about the structure of the text that cannot be verified by the provided context."
+  },
+  {
+   "id": "src/db.js:17-20",
+   "version": "new",
+   "what": "purpose",
+   "says": "The text says in simple words what this code does.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately summarizes the provided text, which describes the functionality of the addTodo function in simple terms. The text explicitly states the function builds a command to save a new unfinished to-do and provides a line-by-line breakdown of the code. The output is fully supported by the context provided."
+  },
+  {
+   "id": "src/db.js:17-20",
+   "version": "new",
+   "what": "every line",
+   "says": "The text explains each line of the code separately, one after the other.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The provided text explicitly includes a section titled 'Line by line' that breaks down the code from L17 to L20. Each bullet point corresponds to a specific line of the code snippet, confirming the statement is accurate and grounded in the context."
+  },
+  {
+   "id": "src/db.js:17-20",
+   "version": "new",
+   "what": "reason",
+   "says": "The text gives a reason why the code is written this way, and what would go wrong otherwise.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately reflects the provided text, which explains that the code uses parameterized queries to prevent SQL injection. The context explicitly states that this method ensures user input cannot rewrite the SQL command, which covers the 'what would go wrong otherwise' aspect of the statement. The summary is fully supported by the provided documentation."
+  },
+  {
+   "id": "src/db.js:17-20",
+   "version": "new",
+   "what": "idea",
+   "says": "The text explains the meaning of a programming idea with a comparison from everyday life.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The statement is correct because the provided text explicitly uses a comparison to a 'fill-in-the-blank form' to explain the concept of a parameterized query. This analogy serves as a comparison from everyday life to clarify the programming idea. The output is fully supported by the content in the provided text."
+  },
+  {
+   "id": "src/db.js:17-20",
+   "version": "new",
+   "what": "example",
+   "says": "The text follows an example with real values from the input to the result.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output statement claims the text follows an example with real values, but the provided context does not contain any such example or values. The output makes a claim about the content that is not supported by the provided snippet. Please ensure the output directly reflects the information present in the context."
+  },
+  {
+   "id": "src/routes/todos.js:8-12",
+   "version": "old",
+   "what": "purpose",
+   "says": "The text says in simple words what this code does.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The statement accurately reflects the content provided, which describes the functionality of the code snippet in simple, explanatory terms. The text breaks down the route definition, the database lookup, and the conditional logic for handling missing data. No external knowledge or unsupported claims were introduced."
+  },
+  {
+   "id": "src/routes/todos.js:8-12",
+   "version": "old",
+   "what": "every line",
+   "says": "The text explains each line of the code separately, one after the other.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The provided text accurately describes the code line-by-line, covering the route definition, the database lookup, the error handling for empty results, and the successful response formatting. Each explanation corresponds directly to the provided code block lines. The summary is a correct reflection of the content provided."
+  },
+  {
+   "id": "src/routes/todos.js:8-12",
+   "version": "old",
+   "what": "reason",
+   "says": "The text gives a reason why the code is written this way, and what would go wrong otherwise.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The statement accurately reflects the provided text, which explains the purpose of the code and explicitly states that without the check on line 10, the code would attempt to access an undefined value when no todo is found. The text provides both the rationale for the implementation and the consequence of its absence. No external knowledge was required to verify this summary."
+  },
+  {
+   "id": "src/routes/todos.js:8-12",
+   "version": "old",
+   "what": "idea",
+   "says": "The text explains the meaning of a programming idea with a comparison from everyday life.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The provided text does not contain any comparisons from everyday life to explain programming concepts. It strictly defines technical terms like route, HTTP methods, and status codes using technical descriptions. To improve, include an analogy such as comparing a URL route to a specific address or a request to a mail delivery system."
+  },
+  {
+   "id": "src/routes/todos.js:8-12",
+   "version": "old",
+   "what": "example",
+   "says": "The text follows an example with real values from the input to the result.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output provided is a generic meta-commentary about the text rather than an evaluation of the code or context provided. It fails to address the user's question 'Is this statement right?' and does not reference any specific facts from the provided code or text. To improve, please provide a direct answer regarding the accuracy of the code analysis based strictly on the provided context."
+  },
+  {
+   "id": "src/routes/todos.js:8-12",
+   "version": "new",
+   "what": "purpose",
+   "says": "The text says in simple words what this code does.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The statement accurately reflects the provided text, which describes the functionality of the code snippet in simple, accessible language. The text explicitly provides a summary section titled 'In short' and a 'Line by line' breakdown that explains the code's logic. No external knowledge was injected, and the claim is fully supported by the context."
+  },
+  {
+   "id": "src/routes/todos.js:8-12",
+   "version": "new",
+   "what": "every line",
+   "says": "The text explains each line of the code separately, one after the other.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The provided text explicitly includes a section titled 'Line by line' that breaks down the code from L8 through L12. Each bullet point corresponds to a specific line of the code provided in the context. Therefore, the statement accurately describes the structure of the text."
+  },
+  {
+   "id": "src/routes/todos.js:8-12",
+   "version": "new",
+   "what": "reason",
+   "says": "The text gives a reason why the code is written this way, and what would go wrong otherwise.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The provided text explicitly includes a section titled 'Why it is written like this' which explains that checking the length and returning early prevents errors when accessing the first element of an empty array. It also clarifies that returning a 404 status code provides a clear indication that the item does not exist, rather than sending an empty response. The statement accurately summarizes these points found within the context."
+  },
+  {
+   "id": "src/routes/todos.js:8-12",
+   "version": "new",
+   "what": "idea",
+   "says": "The text explains the meaning of a programming idea with a comparison from everyday life.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The statement is correct because the provided text uses the analogy of a 'short stamp on a letter' to explain the concept of HTTP status codes. This comparison to everyday life is explicitly present in the section titled 'New idea — HTTP status code'. The output accurately reflects the content provided in the context."
+  },
+  {
+   "id": "src/routes/todos.js:8-12",
+   "version": "new",
+   "what": "example",
+   "says": "The text follows an example with real values from the input to the result.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output provided is a meta-commentary about the text rather than an evaluation of the provided code or context. It fails to address the user's question regarding whether the statement is right and does not utilize the provided context to verify any facts. To improve, please provide a direct answer based on the logic described in the code and context."
+  },
+  {
+   "id": "src/routes/todos.js:14-18",
+   "version": "old",
+   "what": "purpose",
+   "says": "The text says in simple words what this code does.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately describes the provided text, which explains the functionality of the code snippet in simple terms. The text breaks down the route handler line by line, defining concepts like optional chaining and the purpose of the POST method. The statement is fully supported by the provided context."
+  },
+  {
+   "id": "src/routes/todos.js:14-18",
+   "version": "old",
+   "what": "every line",
+   "says": "The text explains each line of the code separately, one after the other.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The provided text systematically breaks down the code snippet line by line, specifically addressing lines 14-18, 15, 16, and 17. Each explanation is directly supported by the provided code block and the accompanying descriptive text. The statement accurately reflects the structure of the provided content."
+  },
+  {
+   "id": "src/routes/todos.js:14-18",
+   "version": "old",
+   "what": "reason",
+   "says": "The text gives a reason why the code is written this way, and what would go wrong otherwise.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The provided text explicitly states that L15 checks the title to prevent issues and notes that without L15, missing or blank titles would crash .trim() or save empty todos. This directly supports the claim that the text explains why the code is written this way and what would go wrong otherwise. The evaluation is fully grounded in the provided context."
+  },
+  {
+   "id": "src/routes/todos.js:14-18",
+   "version": "old",
+   "what": "idea",
+   "says": "The text explains the meaning of a programming idea with a comparison from everyday life.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The provided text does not contain any comparisons to everyday life; it strictly explains programming concepts like optional chaining and the trim method. Because the output makes a claim about the content that is not supported by the actual text, it fails the grounding criteria. To improve, ensure the summary accurately reflects the technical nature of the provided context."
+  },
+  {
+   "id": "src/routes/todos.js:14-18",
+   "version": "old",
+   "what": "example",
+   "says": "The text follows an example with real values from the input to the result.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output provided is a meta-commentary about the text rather than an evaluation of the provided context. It fails to address the user's question regarding whether the statement is right and does not contain information derived from the provided code or text. Please provide a direct assessment of the accuracy of the context content."
+  },
+  {
+   "id": "src/routes/todos.js:14-18",
+   "version": "new",
+   "what": "purpose",
+   "says": "The text says in simple words what this code does.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The provided text accurately summarizes the functionality of the code snippet by explaining the validation, database interaction, and response steps. The summary is fully supported by the provided context and does not introduce external information or unsupported claims. The statement is a correct and concise description of the code's behavior."
+  },
+  {
+   "id": "src/routes/todos.js:14-18",
+   "version": "new",
+   "what": "every line",
+   "says": "The text explains each line of the code separately, one after the other.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The provided text explicitly includes a section titled 'Line by line' that breaks down the code from L14 through L18. Each bullet point corresponds to a specific line of the code provided in the context. Therefore, the statement accurately describes the structure of the text."
+  },
+  {
+   "id": "src/routes/todos.js:14-18",
+   "version": "new",
+   "what": "reason",
+   "says": "The text gives a reason why the code is written this way, and what would go wrong otherwise.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The provided text explicitly states reasons for the code's implementation, such as returning 400 early to prevent bad data from reaching the database and using 201 to follow HTTP rules for resource creation. It also explains the purpose of using trim() and optional chaining to avoid errors. The statement accurately reflects the content provided in the context."
+  },
+  {
+   "id": "src/routes/todos.js:14-18",
+   "version": "new",
+   "what": "idea",
+   "says": "The text explains the meaning of a programming idea with a comparison from everyday life.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The provided text explicitly includes a section titled 'New idea — optional chaining (?.):' which uses the comparison of 'checking whether a mailbox exists before reaching inside for a letter' to explain the programming concept. This confirms the statement that the text uses an everyday life comparison to explain a programming idea. The evaluation is strictly grounded in the provided context."
+  },
+  {
+   "id": "src/routes/todos.js:14-18",
+   "version": "new",
+   "what": "example",
+   "says": "The text follows an example with real values from the input to the result.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The provided output is a generic statement that does not address the content of the context or the user's question. It fails to evaluate the accuracy of the code analysis provided in the context. Please provide a specific assessment of the code and the accompanying text instead of a meta-commentary."
+  },
+  {
+   "id": "src/routes/todos.js:20-23",
+   "version": "old",
+   "what": "purpose",
+   "says": "The text says in simple words what this code does.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The provided text accurately describes the functionality of the code snippet by explaining the route setup, the database deletion query, and the HTTP 204 response status. Every claim made in the text is directly supported by the provided code block. The statement is a correct and grounded summary of the code's operations."
+  },
+  {
+   "id": "src/routes/todos.js:20-23",
+   "version": "old",
+   "what": "every line",
+   "says": "The text explains each line of the code separately, one after the other.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The provided text accurately breaks down the code snippet line by line, specifically addressing the route definition, the database query, and the response handling. Each explanation corresponds directly to the lines of code provided in the context. The statement is a correct summary of the text's structure."
+  },
+  {
+   "id": "src/routes/todos.js:20-23",
+   "version": "old",
+   "what": "reason",
+   "says": "The text gives a reason why the code is written this way, and what would go wrong otherwise.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately reflects the provided context, which explicitly states that the code uses .end() to finish the response and explains that without it, the caller would wait indefinitely. This confirms the text provides both the reasoning for the code structure and the consequence of its omission. The evaluation is fully supported by the provided documentation."
+  },
+  {
+   "id": "src/routes/todos.js:20-23",
+   "version": "old",
+   "what": "idea",
+   "says": "The text explains the meaning of a programming idea with a comparison from everyday life.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The provided text describes the functionality of specific lines of code and HTTP status codes, but it does not contain any comparisons to everyday life. Because the output makes a claim about the content of the text that is not supported by the provided context, it fails the grounding criteria. To improve, ensure the summary strictly reflects the technical explanations present in the source material."
+  },
+  {
+   "id": "src/routes/todos.js:20-23",
+   "version": "old",
+   "what": "example",
+   "says": "The text follows an example with real values from the input to the result.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output provided is a meta-commentary about the text rather than an evaluation of the code or the provided context. It fails to address the user's question 'Is this statement right?' and does not contain information derived from the provided code or context. To improve, please provide a direct assessment of whether the code and the accompanying text accurately describe the DELETE route functionality."
+  },
+  {
+   "id": "src/routes/todos.js:20-23",
+   "version": "new",
+   "what": "purpose",
+   "says": "The text says in simple words what this code does.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The statement accurately reflects the content provided, which describes the functionality of the code snippet in simple terms. The context explicitly states that the code tells the database to delete a to-do item and sends back an empty success reply, which aligns with the user's summary. No external knowledge was injected, and the claim is fully supported by the provided text."
+  },
+  {
+   "id": "src/routes/todos.js:20-23",
+   "version": "new",
+   "what": "every line",
+   "says": "The text explains each line of the code separately, one after the other.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The provided text explicitly includes a section titled 'Line by line' that breaks down the code from L20 to L23. Each line is addressed individually, confirming the accuracy of the statement. The output is fully supported by the structure of the provided context."
+  },
+  {
+   "id": "src/routes/todos.js:20-23",
+   "version": "new",
+   "what": "reason",
+   "says": "The text gives a reason why the code is written this way, and what would go wrong otherwise.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The provided text explicitly explains the reasoning behind the code, specifically noting that using a placeholder array avoids SQL injection. It also clarifies that the code returns a 204 status because there is no deleted item left to send back, which addresses the 'what would go wrong otherwise' aspect by defining standard behavior. The output accurately reflects the content provided in the context."
+  },
+  {
+   "id": "src/routes/todos.js:20-23",
+   "version": "new",
+   "what": "idea",
+   "says": "The text explains the meaning of a programming idea with a comparison from everyday life.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The provided text does not contain any comparisons to everyday life, as it focuses exclusively on technical explanations of code lines and database operations. The claim that the text uses an everyday life analogy is unsupported by the context. To improve, ensure the summary accurately reflects the technical nature of the provided documentation."
+  },
+  {
+   "id": "src/routes/todos.js:20-23",
+   "version": "new",
+   "what": "example",
+   "says": "The text follows an example with real values from the input to the result.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output provided is a meta-commentary about the text rather than an evaluation of the code or the provided context. It fails to address the user's question regarding whether the statement is right and does not utilize the provided context to verify any facts. To improve, please provide a direct assessment of the code's functionality based on the provided documentation."
+  },
+  {
+   "id": "src/middleware/cors.js:1-6",
+   "version": "old",
+   "what": "purpose",
+   "says": "The text says in simple words what this code does.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The provided text explicitly describes the function of the code, including its role as middleware, the specific header it sets, and the purpose of the next() call. The output accurately summarizes the nature of the provided text. No external knowledge was injected, and all claims are directly supported by the context."
+  },
+  {
+   "id": "src/middleware/cors.js:1-6",
+   "version": "old",
+   "what": "every line",
+   "says": "The text explains each line of the code separately, one after the other.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The statement claims the text explains each line of the code separately, but the provided context skips line 7 and groups lines 3-6 together. Furthermore, the text does not provide a line-by-line breakdown for the entire code snippet. To improve accuracy, the description should specify that the text provides a summary of the code's functionality rather than a strict line-by-line analysis."
+  },
+  {
+   "id": "src/middleware/cors.js:1-6",
+   "version": "old",
+   "what": "reason",
+   "says": "The text gives a reason why the code is written this way, and what would go wrong otherwise.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The statement is correct because the provided text explicitly explains the purpose of the code (allowing browsers on other websites to call the API) and describes the consequences of omitting the next() function, which would cause requests to hang and time out."
+  },
+  {
+   "id": "src/middleware/cors.js:1-6",
+   "version": "old",
+   "what": "idea",
+   "says": "The text explains the meaning of a programming idea with a comparison from everyday life.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The provided context defines a middleware function and explains its technical components, such as headers and CORS, but it does not contain any comparisons to everyday life. Because the claim that the text uses an everyday life comparison is not supported by the provided content, the statement is not grounded. To improve, ensure the summary strictly reflects the provided technical definitions without attributing external stylistic elements."
+  },
+  {
+   "id": "src/middleware/cors.js:1-6",
+   "version": "old",
+   "what": "example",
+   "says": "The text follows an example with real values from the input to the result.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output provided is a meta-commentary about the text rather than an evaluation of the code or context provided. It fails to address the user's question regarding the correctness of a statement and does not contain information derived from the provided context. Please provide a direct answer based on the functionality of the allowAll function described in the context."
+  },
+  {
+   "id": "src/middleware/cors.js:1-6",
+   "version": "new",
+   "what": "purpose",
+   "says": "The text says in simple words what this code does.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The provided text explicitly describes the function allowAll() in simple terms, stating it stamps outgoing replies with a header and passes the request onward. This confirms the accuracy of the statement that the text explains what the code does. No external knowledge was injected to reach this conclusion."
+  },
+  {
+   "id": "src/middleware/cors.js:1-6",
+   "version": "new",
+   "what": "every line",
+   "says": "The text explains each line of the code separately, one after the other.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The provided text explicitly includes a section titled 'Line by line' that breaks down the code from L1 through L6. Each bullet point corresponds to a specific line of the code provided in the context. The statement accurately reflects the structure of the text."
+  },
+  {
+   "id": "src/middleware/cors.js:1-6",
+   "version": "new",
+   "what": "reason",
+   "says": "The text gives a reason why the code is written this way, and what would go wrong otherwise.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately reflects the provided text, which explicitly explains the rationale for the code structure and the consequences of omitting the next() function. The context states that calling next() is required because otherwise every request would hang forever, which directly supports the claim that the text describes what would go wrong otherwise."
+  },
+  {
+   "id": "src/middleware/cors.js:1-6",
+   "version": "new",
+   "what": "idea",
+   "says": "The text explains the meaning of a programming idea with a comparison from everyday life.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The provided text explicitly uses everyday comparisons to explain programming concepts, such as comparing middleware to an airport security checkpoint and the CORS header to a guest list at a door. The output accurately reflects this content. No external knowledge was injected, and the statement is fully supported by the provided context."
+  },
+  {
+   "id": "src/middleware/cors.js:1-6",
+   "version": "new",
+   "what": "example",
+   "says": "The text follows an example with real values from the input to the result.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output provided is a meta-commentary about the text itself rather than an evaluation of the code or context provided. It fails to address the user's question regarding whether a statement is right, and it contains no information derived from the provided code or context. To improve, please provide a direct answer to the user's inquiry based strictly on the provided technical documentation."
+  }
+ ]
+}

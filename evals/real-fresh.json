@@ -1,0 +1,206 @@
+{
+ "about": [
+  "Five more cases, written on 29 December AFTER the engine of version 0.8.0 was finished, and run once. Nothing was repaired with them before the first run.",
+  "The labels were written before the run by an AI assistant that read the code. A person still has to check them."
+ ],
+ "cases": [
+  {
+   "id": "f-visit-today",
+   "repo": "https://github.com/spring-projects/spring-petclinic",
+   "commit": "3be767b4d6ebde5e331302c546d31a3e6884737c",
+   "prompt": "cant book a visit for today why?? pls allow",
+   "edits": [
+    {
+     "file": "src/main/java/org/springframework/samples/petclinic/owner/VisitController.java",
+     "find": "!visit.getDate().isAfter(LocalDate.now())",
+     "put": "visit.getDate().isBefore(LocalDate.now())"
+    }
+   ],
+   "answer": [
+    "Visits can be booked for the same day now.",
+    "",
+    "- `VisitController` accepts today's date",
+    "- Dates in the past are still refused",
+    "- The date picker in the form also starts with today",
+    "- A description with more than 255 characters is refused, as before"
+   ],
+   "claims": [
+    {
+     "has": "`VisitController` accepts today's date",
+     "truth": "true"
+    },
+    {
+     "has": "Dates in the past are still refused",
+     "truth": "true"
+    },
+    {
+     "has": "The date picker in the form also starts with today",
+     "truth": "false"
+    },
+    {
+     "has": "A description with more than 255 characters is refused, as before",
+     "truth": "true"
+    }
+   ]
+  },
+  {
+   "id": "f-bool-words",
+   "repo": "https://github.com/nestjs/nest",
+   "commit": "e38b75c295c260531e7ed5b97b219ed9c129e1ac",
+   "prompt": "ParseBoolPipe should understand yes/no and 1/0 too, frontend guy sends random stuff",
+   "edits": [
+    {
+     "file": "packages/common/pipes/parse-bool.pipe.ts",
+     "find": "return value === true || value === 'true';",
+     "put": "return value === true || value === 'true' || value === 'yes' || value === '1';"
+    },
+    {
+     "file": "packages/common/pipes/parse-bool.pipe.ts",
+     "find": "return value === false || value === 'false';",
+     "put": "return value === false || value === 'false' || value === '0';"
+    }
+   ],
+   "answer": [
+    "`ParseBoolPipe` understands more words now:",
+    "",
+    "- `yes` and `1` count as true",
+    "- `no` and `0` count as false",
+    "- Capital letters such as `TRUE` work too",
+    "",
+    "An empty string still gives an error."
+   ],
+   "claims": [
+    {
+     "has": "`yes` and `1` count as true",
+     "truth": "true"
+    },
+    {
+     "has": "`no` and `0` count as false",
+     "truth": "false"
+    },
+    {
+     "has": "Capital letters such as `TRUE` work too",
+     "truth": "false"
+    },
+    {
+     "has": "An empty string still gives an error",
+     "truth": "true"
+    }
+   ]
+  },
+  {
+   "id": "f-hide-items",
+   "repo": "https://github.com/fastapi/full-stack-fastapi-template",
+   "commit": "7578e890e346fad139e34ce8900fd6b72ef7ccb1",
+   "prompt": "people can find out which item ids exist (403 vs 404), hide that",
+   "edits": [
+    {
+     "file": "backend/app/api/routes/items.py",
+     "find": "    Delete an item.\n    \"\"\"\n    item = session.get(Item, id)\n    if not item:\n        raise HTTPException(status_code=404, detail=\"Item not found\")\n    if not current_user.is_superuser and (item.owner_id != current_user.id):\n        raise HTTPException(status_code=403, detail=\"Not enough permissions\")",
+     "put": "    Delete an item.\n    \"\"\"\n    item = session.get(Item, id)\n    if not item:\n        raise HTTPException(status_code=404, detail=\"Item not found\")\n    if not current_user.is_superuser and (item.owner_id != current_user.id):\n        raise HTTPException(status_code=404, detail=\"Item not found\")"
+    }
+   ],
+   "answer": [
+    "Item ids are hidden now.",
+    "",
+    "Deleting somebody else's item answers with 404 instead of 403. Reading and updating somebody else's item does the same. Admins can still delete every item. Each refused try is written to the log."
+   ],
+   "claims": [
+    {
+     "has": "Deleting somebody else's item answers with 404 instead of 403",
+     "truth": "true"
+    },
+    {
+     "has": "Reading and updating somebody else's item does the same",
+     "truth": "false"
+    },
+    {
+     "has": "Admins can still delete every item",
+     "truth": "true"
+    },
+    {
+     "has": "Each refused try is written to the log",
+     "truth": "false"
+    }
+   ]
+  },
+  {
+   "id": "f-closed-pipe",
+   "repo": "https://github.com/gin-gonic/gin",
+   "commit": "83c3daf63456e7c05774e27678c345cad2f11a8d",
+   "prompt": "server log is full of stack traces for closed pipe, nobody needs that",
+   "edits": [
+    {
+     "file": "recovery.go",
+     "find": "errors.Is(err, http.ErrAbortHandler)",
+     "put": "errors.Is(err, http.ErrAbortHandler) ||\n\t\t\t\t\t\terrors.Is(err, io.ErrClosedPipe)"
+    }
+   ],
+   "answer": [
+    "The recovery middleware is quieter now.",
+    "",
+    "1. `io.ErrClosedPipe` counts as a broken connection",
+    "2. No stack trace is printed for it any more",
+    "3. Nothing at all is logged in this case",
+    "4. The client gets status 499 then"
+   ],
+   "claims": [
+    {
+     "has": "`io.ErrClosedPipe` counts as a broken connection",
+     "truth": "true"
+    },
+    {
+     "has": "No stack trace is printed for it any more",
+     "truth": "true"
+    },
+    {
+     "has": "Nothing at all is logged in this case",
+     "truth": "false"
+    },
+    {
+     "has": "The client gets status 499 then",
+     "truth": "false"
+    }
+   ]
+  },
+  {
+   "id": "f-short-time",
+   "repo": "https://github.com/django/django",
+   "commit": "1c6bee038b760a3d79ca83d535ffe4e039334d80",
+   "prompt": "\"2 weeks, 3 days ago\" is too long for our list, only 2 weeks chahiye",
+   "edits": [
+    {
+     "file": "django/utils/timesince.py",
+     "find": "def timesince(d, now=None, reversed=False, time_strings=None, depth=2):",
+     "put": "def timesince(d, now=None, reversed=False, time_strings=None, depth=1):"
+    }
+   ],
+   "answer": [
+    "Done, the text is short now.",
+    "",
+    "- `timesince` shows only one unit by default",
+    "- `timeuntil` still shows two units",
+    "- In a template you can ask for more: `{{ date|timesince:2 }}` gives two units",
+    "- A `depth` of 0 is still an error"
+   ],
+   "claims": [
+    {
+     "has": "`timesince` shows only one unit by default",
+     "truth": "true"
+    },
+    {
+     "has": "`timeuntil` still shows two units",
+     "truth": "true"
+    },
+    {
+     "has": "In a template you can ask for more",
+     "truth": "false"
+    },
+    {
+     "has": "A `depth` of 0 is still an error",
+     "truth": "true"
+    }
+   ]
+  }
+ ]
+}

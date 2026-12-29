@@ -111,6 +111,19 @@ exports.run = async function run_() {
     assert(after.status === before, 'the status changed by itself');
   });
 
+  // Uses the real Antigravity account, so only when asked for: CODEROOF_SMOKE_OWN=1 npm run smoke
+  if (process.env.CODEROOF_SMOKE_OWN) await step('My own Antigravity reads what is open, in the background', async () => {
+    const f = p('.coderoof', 'config.json');
+    fs.writeFileSync(f, JSON.stringify({ ...JSON.parse(fs.readFileSync(f, 'utf8')), autoCheck: false })); // one question less on the way
+    const open = t => (t.verification ? t.verification.unknown : 0);
+    for (const t of ledger().turns.filter(x => /src\//.test(x.answer)).slice(0, 6)) { ANSWERS.push('After Verify'); await run('coderoof.verifyAnswer', t.id); if (open(ledger().turns.find(x => x.id === t.id)) || JSON.parse(fs.readFileSync(f, 'utf8')).ownAi) break; }
+    ANSWERS.splice(ANSWERS.indexOf('After Verify'));
+    assert.equal(JSON.parse(fs.readFileSync(f, 'utf8')).ownAi, 'verify', 'the choice was not kept');
+    await waitFor('a result of the own AI', () => ledger().turns.some(x => x.verification && x.verification.mode === 'ai') || prompts.some(m => /found no more proof/.test(m)), 200000);
+    const log = fs.readFileSync(p('.coderoof', 'sent-log.jsonl'), 'utf8');
+    assert.ok(/antigravity\.google/.test(log), 'the question is not in the log');
+  });
+
   await step('Agree / Disagree commands change the ledger', async () => {
     const t = ledger().turns.find(x => x.status === 'OPEN' || x.status === 'NEEDS_REVIEW');
     assert.ok(t, 'no undecided demo answer');

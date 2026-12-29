@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.0
+- **New: your own Antigravity AI checks what CodeRoof cannot.** After "Verify", or after every answer that changed files, the open points go to your Antigravity in the background. You choose it once for each project (menu: "My Antigravity AI checks too"). It uses your Antigravity limit, at most 40 checks a day. No key is needed.
+- It works in an empty folder and gets the code as text, so it cannot change your project. CodeRoof never skips its permission questions. The same gate as before checks every answer: the line must be real, and a second, neutral question must agree.
+- An AI that can read a lot at once now gets whole files instead of small pieces.
+
 ## 0.7.0
 - **`/codeunderstand` explains all of the code, piece by piece.** CodeRoof cuts each file into blocks (imports, settings, every function, every address). The AI explains each block: in short, line by line, why it is written like this, new ideas with an everyday comparison, and an example with real values. Then: one example through all files, what to change where, and questions to check yourself.
 - **The real code stands next to the explanation**, with line numbers, in the editor, the dashboard, PDF, Word and Markdown. CodeRoof puts it there from your files. It is the code from the time of the answer, also when you change the file later.

@@ -9,6 +9,8 @@ export interface AiConfig {
   /** Second reader. Also takes over when the first model is used up, and the other way round. */
   second?: string;
   apiKey?: string;
+  /** The program of the user's own AI (Antigravity). Then no key and no address are used. */
+  cli?: string;
   /** Another service that takes over when this one is used up or down. */
   backup?: AiConfig;
 }
@@ -58,7 +60,18 @@ export interface AiSent { model: string; host: string; /** Exactly what is sent.
 interface Route { cfg: AiConfig; model: string }
 interface Reply { usage?: { prompt_tokens?: number; completion_tokens?: number }; error?: { code?: string | number; message?: string; failed_generation?: string }; choices?: { message?: { content?: string }; error?: { code?: string | number } }[] }
 
-export class AiClient {
+/** Whoever answers our questions. */
+export interface Asker {
+  requests: number;
+  last: { model: string; tokensIn: number; tokensOut: number };
+  readonly used: Set<string>;
+  readonly model: string;
+  /** Can read a lot at once. */
+  readonly roomy?: boolean;
+  ask(what: string, system: string, user: string, opts?: { maxTokens?: number; second?: boolean }): Promise<Record<string, unknown>>;
+}
+
+export class AiClient implements Asker {
   requests = 0;
   /** Who gave the last answer, and what it cost in tokens (all tries together). For the trace. */
   last = { model: '', tokensIn: 0, tokensOut: 0 };

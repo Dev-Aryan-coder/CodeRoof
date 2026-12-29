@@ -6,7 +6,7 @@
 // Anything that goes wrong ends in "cannot check", never in a guess.
 
 import { redactSecrets, stripCodeBlocks } from '../sanitizer';
-import { AiClient, AiError } from './ai';
+import { AiError, Asker } from './ai';
 import { NEGATED, PROMISE, extractClaims, labelsOnly } from './claims';
 import { AiAnswer, aiResult, checkClaim, confirmPlace, oldCode, saysDone, wordsOf } from './gate';
 import { CHECK_SYSTEM, JUDGE_SYSTEM, checkPrompt, judgePrompt } from './prompt';
@@ -14,11 +14,13 @@ import { MAX_LINES, ProjectTools } from './tools';
 import { Claim, ClaimResult, Proof, Step, VerdictKind } from './types';
 
 /** Small enough for free plans: about 100 requests a day and 8000 tokens a minute for each model. */
-export const LIMITS = { toolCalls: 8, rounds: 3, batch: 10, batches: 3, claims: 50, seenChars: 13_000, answerChars: 5000, judgeChars: 11_000 };
+export const LIMITS = { toolCalls: 8, rounds: 3, batch: 10, batches: 3, claims: 50, seenChars: 13_000, answerChars: 5000, judgeChars: 11_000, files: 5, whole: 4 };
+/** For an AI without such small limits. It can read whole files, so it has to guess less. */
+const ROOMY: typeof LIMITS = { toolCalls: 12, rounds: 3, batch: 20, batches: 3, claims: 60, seenChars: 70_000, answerChars: 12_000, judgeChars: 60_000, files: 12, whole: 15 };
 
 export type RunStep = <T>(name: string, kind: 'CHAIN' | 'TOOL' | 'GUARDRAIL' | 'LLM', fn: (content: (input?: string, output?: string) => void) => Promise<{ value: T; info: Step['info'] }>) => Promise<T>;
 
-export interface AgentInput { answer: string; results: ClaimResult[]; tools: ProjectTools; ai: AiClient; step: RunStep }
+export interface AgentInput { answer: string; results: ClaimResult[]; tools: ProjectTools; ai: Asker; step: RunStep }
 export interface AgentOutput { results: ClaimResult[]; toolCalls: number; stopped: string | null }
 
 const str = (v: unknown, max = 200) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
@@ -69,28 +71,28 @@ export function keywords(text: string): string[] {
 }
 
 /** The program looks first: small files completely, big ones around the words of the claim. Often this is already enough. */
-function firstLook(claims: Claim[], answer: string, tools: ProjectTools, reading: Reading): string[] {
+function firstLook(claims: Claim[], answer: string, tools: ProjectTools, reading: Reading, lim: typeof LIMITS): string[] {
   const looked: string[] = [];
   const wrote = tools.changes?.files.filter(f => !('why' in tools.safe(f.path))) ?? [];
   if (wrote.length) reading.note(`### Files that this answer wrote\n${wrote.slice(0, 25).map(f => `${f.path} (${f.existed === false ? 'new' : f.existed ? 'changed' : 'written'})`).join('\n')}`);
   // The lines that this answer wrote come first, with a little code around them. Most claims are about them.
-  for (const f of wrote.slice(0, 6)) {
-    if (reading.size > LIMITS.seenChars * .6) break;
+  for (const f of wrote.slice(0, lim.files + 1)) {
+    if (reading.size > lim.seenChars * .6) break;
     const total = tools.codeLines(f.path)?.length ?? 0, fresh = f.existed === false ? [1] : [...(tools.newLines(f.path) ?? [])].sort((a, b) => a - b);
     if (!total) continue;
     reading.change(f.path);
     let end = 0;
-    for (const l of fresh.slice(0, 200)) if (l > end) { const from = Math.max(end + 1, l - 6); end = Math.min(total, from + MAX_LINES - 1); reading.read(f.path, from, end); if (reading.size > LIMITS.seenChars * .6) break; }
+    for (const l of fresh.slice(0, 200)) if (l > end) { const from = Math.max(end + 1, l - 6); end = Math.min(total, from + MAX_LINES - 1); reading.read(f.path, from, end); if (reading.size > lim.seenChars * .6) break; }
   }
   const place = (c: Claim) => { const f = tools.findFile(c.file ?? c.hint ?? ''); return f.length === 1 ? f[0] : null; };
   const open = (file: string, words: string[]) => {
-    if (looked.includes(file) || looked.length >= 5) return;
+    if (looked.includes(file) || looked.length >= lim.files) return;
     const total = tools.codeLines(file)?.length;
     // Never push out what was read before: the best places come first.
     if (!total || reading.full) return;
     looked.push(file);
     reading.change(file);
-    if (total <= MAX_LINES * 4 && new Set(claims.map(place)).size <= 2 || total <= MAX_LINES * 2) { for (let l = 1; l <= total; l += MAX_LINES) reading.read(file, l, l + MAX_LINES - 1); return; }
+    if (total <= MAX_LINES * lim.whole && (lim.whole > 4 || new Set(claims.map(place)).size <= 2) || total <= MAX_LINES * 2) { for (let l = 1; l <= total; l += MAX_LINES) reading.read(file, l, l + MAX_LINES - 1); return; }
     const at = [...new Set(words.flatMap(w => tools.search(w, { file, limit: 2 })).map(h => Math.floor(h.line / 30)))].slice(0, 3);
     for (const block of at.length ? at : [0]) reading.read(file, block * 30 - 4, block * 30 + 35);
   };
@@ -130,10 +132,10 @@ function takeClaim(x: Record<string, unknown>, whole: string, results: readonly 
 const forAi = (r: ClaimResult, tools: ProjectTools) => r.verdict === 'unknown' && !['tests', 'untouched', 'only'].includes(r.claim.kind) && !PROMISE.test(r.claim.text) && !(r.claim.file && 'why' in tools.safe(r.claim.file) && !tools.findFile(r.claim.file).length);
 
 export async function runAgent(input: AgentInput): Promise<AgentOutput> {
-  const { tools, ai, step } = input;
+  const { tools, ai, step } = input, lim = ai.roomy ? ROOMY : LIMITS;
   const results = [...input.results], asked = new Set<string>();
   // Links hold the full path on this computer (with the user's name). Only the label is sent.
-  const text = redactSecrets(labelsOnly(stripCodeBlocks(input.answer))).slice(0, LIMITS.answerChars), whole = flat(text);
+  const text = redactSecrets(labelsOnly(stripCodeBlocks(input.answer))).slice(0, lim.answerChars), whole = flat(text);
   let toolCalls = 0, stopped: string | null = null;
   const put = (r: ClaimResult) => { results[results.findIndex(x => x.claim.id === r.claim.id)] = r; };
   // Claims about the same file together, so that the AI can read this file completely. The file with the most claims first.
@@ -141,25 +143,25 @@ export async function runAgent(input: AgentInput): Promise<AgentOutput> {
     const todo = results.filter(r => forAi(r, tools) && !asked.has(r.claim.id)).map(r => r.claim), size = new Map<string, number>(), key = (c: Claim) => c.file ?? c.hint ?? '';
     for (const c of todo) size.set(key(c), (size.get(key(c)) ?? 0) + 1);
     const order = [...size.keys()].filter(Boolean).sort((a, b) => size.get(b)! - size.get(a)!);
-    const first = order.slice(0, 2), rest = !order.length || todo.filter(c => first.includes(key(c))).length < LIMITS.batch / 2;
-    return [...first.flatMap(f => todo.filter(c => key(c) === f)), ...(rest ? todo.filter(c => !first.includes(key(c))) : [])].slice(0, LIMITS.batch);
+    const first = order.slice(0, 2), rest = !order.length || todo.filter(c => first.includes(key(c))).length < lim.batch / 2;
+    return [...first.flatMap(f => todo.filter(c => key(c) === f)), ...(rest ? todo.filter(c => !first.includes(key(c))) : [])].slice(0, lim.batch);
   };
 
-  for (let b = 1; b <= LIMITS.batches && !stopped; b++) {
+  for (let b = 1; b <= lim.batches && !stopped; b++) {
     const claims = next();
     // The AI looks for more claims only when our rules found few. Long answers have enough.
-    const search = b === 1 && results.length < LIMITS.batch;
+    const search = b === 1 && results.length < lim.batch;
     if (!claims.length && !search) break;
     for (const c of claims) asked.add(c.id);
-    const batch = [...claims], answers = new Map<string, Record<string, unknown>>(), reading = new Reading(tools, LIMITS.seenChars - (search ? Math.min(text.length, 5000) : 0));
+    const batch = [...claims], answers = new Map<string, Record<string, unknown>>(), reading = new Reading(tools, lim.seenChars - (search ? Math.min(text.length, 5000) : 0));
     const only = await tools.nothingElse();
     try {
-      await step('verify.plan', 'CHAIN', async () => { await tools.warm([...new Set(batch.flatMap(c => [...(c.name ? [c.name.split('.').pop()!] : []), ...keywords(c.text)]))]); const looked = firstLook(batch, search ? text : '', tools, reading); return { value: null, info: { claims: batch.length, files: looked.length } }; });
-      for (let round = 1; round <= LIMITS.rounds; round++) {
-        const todo = batch.filter(c => !answers.has(c.id)), find = search && round === 1, last = round === LIMITS.rounds || toolCalls >= LIMITS.toolCalls;
+      await step('verify.plan', 'CHAIN', async () => { await tools.warm([...new Set(batch.flatMap(c => [...(c.name ? [c.name.split('.').pop()!] : []), ...keywords(c.text)]))]); const looked = firstLook(batch, search ? text : '', tools, reading, lim); return { value: null, info: { claims: batch.length, files: looked.length } }; });
+      for (let round = 1; round <= lim.rounds; round++) {
+        const todo = batch.filter(c => !answers.has(c.id)), find = search && round === 1, last = round === lim.rounds || toolCalls >= lim.toolCalls;
         if (!todo.length && !find) break;
         const o = await step('verify.think', 'LLM', async content => {
-          const q = checkPrompt({ answer: find ? text : null, claims: todo.map(c => ({ id: c.id, text: labelsOnly(c.text).slice(0, 300), file: c.file ?? c.hint })), files: tools.list().files.slice(0, 60), seen: reading.text(), last, changes: !!tools.changes?.files.length, only });
+          const q = checkPrompt({ answer: find ? text : null, claims: todo.map(c => ({ id: c.id, text: labelsOnly(c.text).slice(0, 300), file: c.file ?? c.hint })), files: tools.list().files.slice(0, ai.roomy ? 400 : 60), seen: reading.text(), last, changes: !!tools.changes?.files.length, only });
           const value = await ai.ask('check claims', CHECK_SYSTEM, q, { maxTokens: 2400 });
           content(q, JSON.stringify(value));
           return { value, info: { ...ai.last, batch: b, round, more: find ? list(value.more).length : 0, answers: list(value.answers).length, tools: last ? 0 : list(value.tools).length } };
@@ -177,7 +179,7 @@ export async function runAgent(input: AgentInput): Promise<AgentOutput> {
         }
         for (const a of list(o.answers)) { const id = ids.get(str(a.id)) ?? str(a.id); if (!answers.has(id) || answers.get(id)!.verdict === 'unknown') answers.set(id, a); }
 
-        const wanted = last ? [] : list(o.tools).slice(0, Math.min(4, LIMITS.toolCalls - toolCalls));
+        const wanted = last ? [] : list(o.tools).slice(0, Math.min(4, lim.toolCalls - toolCalls));
         if (!wanted.length) break;
         // It wants to read on: what it did not know may be open again.
         for (const [id, a] of answers) if (a.verdict === 'unknown') answers.delete(id);
@@ -238,7 +240,7 @@ function codeFor(waiting: Waiting[], tools: ProjectTools, shown?: ReadonlySet<st
 
 /** The gate: real place first, then the second reader. Only then ✅ or ❌. */
 async function decide(claims: Claim[], answers: ReadonlyMap<string, Record<string, unknown>>, reading: Reading, { tools, ai, step }: AgentInput, put: (r: ClaimResult) => void, only = false): Promise<void> {
-  const waiting: Waiting[] = [];
+  const waiting: Waiting[] = [], lim = ai.roomy ? ROOMY : LIMITS;
   await step('verify.gate', 'GUARDRAIL', async () => {
     let refused = 0;
     for (const claim of claims) {
@@ -267,11 +269,11 @@ async function decide(claims: Claim[], answers: ReadonlyMap<string, Record<strin
     for (const f of new Set(g.map(w => w.proof.file!))) { const c = tools.changeNote(f)?.text; if (c && out.length + c.length + 2 <= room) out += `${c}\n\n`; }
     return out;
   };
-  const code = (g: Waiting[]) => { if (g[0].notDone) return redactSecrets(changesFor(tools)).slice(0, LIMITS.judgeChars); const c = codeOf(g); return notes(g, LIMITS.judgeChars - c.length) + c; };
-  const codeOf = (g: Waiting[]) => { const all = codeFor(g, tools, reading.shown); return all.length <= LIMITS.judgeChars ? all : codeFor(g, tools).slice(0, LIMITS.judgeChars); };
-  for (const w of placed) { const g = groups[groups.length - 1]; if (g && codeFor([...g, w], tools).length <= LIMITS.judgeChars) g.push(w); else groups.push([w]); }
+  const code = (g: Waiting[]) => { if (g[0].notDone) return redactSecrets(changesFor(tools)).slice(0, lim.judgeChars); const c = codeOf(g); return notes(g, lim.judgeChars - c.length) + c; };
+  const codeOf = (g: Waiting[]) => { const all = codeFor(g, tools, reading.shown); return all.length <= lim.judgeChars ? all : codeFor(g, tools).slice(0, lim.judgeChars); };
+  for (const w of placed) { const g = groups[groups.length - 1]; if (g && codeFor([...g, w], tools).length <= lim.judgeChars) g.push(w); else groups.push([w]); }
   // Too much to show means that nobody can say "it is not there".
-  if (undone.length && changesFor(tools).length <= LIMITS.judgeChars) groups.push(undone);
+  if (undone.length && changesFor(tools).length <= lim.judgeChars) groups.push(undone);
   const agreed = new Set<string>();
   try {
     for (const g of groups) {

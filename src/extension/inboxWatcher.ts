@@ -20,6 +20,7 @@ export class InboxWatcher implements vscode.Disposable {
   constructor(
     private readonly ledger: LedgerService,
     private readonly log: (msg: string) => void,
+    private readonly onCaptured: (ids: string[]) => void = () => {},
   ) {}
 
   start(): void {
@@ -60,7 +61,7 @@ export class InboxWatcher implements vscode.Disposable {
       }
       // Live captures only — no popups for older messages caught up on startup or manual sync.
       this.tellAutoChecks(catchUp);
-      if (!catchUp) notifyCaptured(this.ledger, res.addedIds, this.log);
+      if (!catchUp) { notifyCaptured(this.ledger, res.addedIds, this.log); this.onCaptured(res.addedIds); }
       if (res.skippedCommands) this.log(`Skipped ${res.skippedCommands} CodeRoof command(s).`);
       if (res.skippedPaused) this.log(`Skipped ${res.skippedPaused} message(s) sent while recording was paused.`);
       if (res.badLines) this.log(`${res.badLines} unreadable inbox line(s) moved to pending.jsonl.`);
