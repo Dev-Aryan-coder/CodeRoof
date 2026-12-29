@@ -61,7 +61,8 @@ describe('report content rules', () => {
 describe('markdown reader', () => {
   it('splits headings, code, lists, tables and paragraphs', () => {
     const b = parseBlocks('# Title\n\nSome text\nmore text\n\n```js\nx()\n```\n1. one\n2. two\n\n| a | b |\n|---|---|\n| 1 | 2 |');
-    expect(b.map(x => x.type)).toEqual(['heading', 'para', 'code', 'list', 'code']);
+    expect(b.map(x => x.type)).toEqual(['heading', 'para', 'code', 'list', 'table']);
+    expect(b[4]).toEqual({ type: 'table', rows: [['a', 'b'], ['1', '2']] });
     expect(b[1]).toEqual({ type: 'para', text: 'Some text more text' });
     expect(b[2]).toEqual({ type: 'code', lang: 'js', text: 'x()' });
     expect(b[3]).toMatchObject({ ordered: true, items: ['one', 'two'] });

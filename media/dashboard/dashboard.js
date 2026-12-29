@@ -102,11 +102,21 @@
     };
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
-      if (/^\s*```/.test(line)) {
+      const fence = /^\s*(`{3,}|~{3,})/.exec(line);
+      if (fence) {
         flushPara(); flushList();
         const body = [];
-        for (i++; i < lines.length && !/^\s*```/.test(lines[i]); i++) body.push(lines[i]);
+        for (i++; i < lines.length && !lines[i].trim().startsWith(fence[1]); i++) body.push(lines[i]);
         out.push(`<pre><code>${esc(body.join('\n'))}</code></pre>`);
+        continue;
+      }
+      if (/^\s*\|.*\|\s*$/.test(line) && /^\s*\|[\s:|-]+\|\s*$/.test(lines[i + 1] || '')) {
+        flushPara(); flushList();
+        const cells = (/** @type {string} */ l) => l.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map(c => inline(esc(c.trim().replace(/\\\|/g, '|'))));
+        const head = cells(line), rows = [];
+        for (i += 2; i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i]); i++) rows.push(cells(lines[i]));
+        i--;
+        out.push(`<table><tr>${head.map(c => `<th>${c}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>`);
         continue;
       }
       const h = line.match(/^(#{1,6})\s+(.*)$/);
@@ -120,7 +130,7 @@
       } else if (/^\s*>\s?/.test(line)) { flushPara(); flushList(); out.push(`<blockquote>${inline(esc(line.replace(/^\s*>\s?/, '')))}</blockquote>`); }
       else if (/^\s*([-*_])\s*\1\s*\1[\s\-*_]*$/.test(line)) { flushPara(); flushList(); out.push('<hr>'); }
       else if (!line.trim()) { flushPara(); flushList(); }
-      else { flushList(); para.push(line.trim()); }
+      else { flushList(); if (/^\s*\*\*[^*]+(?::\*\*|\*\*:)/.test(line)) flushPara(); para.push(line.trim()); }
     }
     flushPara(); flushList();
     return out.join('');

@@ -17,6 +17,7 @@ import {
 } from './explain';
 import { buildMap, CodebaseMap, renderMap } from './map';
 import { CodebaseIndex, IndexedFile, readProjectFile, scanProject } from './scan';
+import { readSeen, weave } from '../explain';
 import { absorbSummaries, fileStatus, summaryState } from './summaries';
 
 /** Files that get their own detailed page (summarised files always do). */
@@ -233,7 +234,7 @@ function buildGuide(root: string, index: CodebaseIndex, turns: readonly Turn[], 
         if (status === 'AGREED') agreed++;
         summarised++;
         item = {
-          prompt: f.path, answer: `${safeText(e.summary)}\n\n${facts()}`, timestamp: e.at, model: t.model, note: t.note, status,
+          prompt: f.path, answer: `${safeText(st === 'current' ? weave(e.summary, readSeen(root, [f.path]), false) : e.summary)}\n\n${facts()}`, timestamp: e.at, model: t.model, note: t.note, status,
           files: [f.path], changedFiles: st === 'changed' ? [f.path] : [], deletedFiles: [],
         };
       }

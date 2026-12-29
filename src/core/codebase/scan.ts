@@ -15,6 +15,8 @@ export const CODEBASE = {
   maxFiles: 3000,
   /** Files per /codebase-understand batch (one chat answer). */
   batch: 8,
+  /** Code lines per batch. */
+  batchLines: 350,
 };
 
 export interface IndexedFile {

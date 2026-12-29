@@ -75,9 +75,9 @@ Back to the [main page](../README.md). This page describes everything around the
 | `/report-pdf` | Saves the agreed-only PDF and prints its path |
 | `/report-word` | Saves the agreed-only Word file and prints its path |
 | `/connect-coderoof` | Shows whether this project is recording (or how to connect it) |
-| `/codeunderstand [files]` | Explains the code for a beginner (step by step, how to run it, words to know) |
-| `/codereview [files]` | Problems backed by local numbers (long functions, nesting, repeats, secrets), a smaller version, risk |
-| `/codetest [files]` | Ready to test? Missing tests and the smallest test cases |
+| `/codeunderstand [files]` | Explains every piece of the code for a beginner: line by line, why it is written like this, new ideas, an example. Long code: add `part 2` |
+| `/codereview [files]` | For each problem: the code, a real input that goes wrong, the repair, and how to check it |
+| `/codetest [files]` | Ready to test? Each missing test with the code it checks, ready to paste and explained |
 | `/codereport` | Files touched + your agreed code answers, with a short overview |
 | `/codereport-pdf` / `/codereport-word` | Saves the overall **Code Report** (every code answer, word for word, with its status) |
 
@@ -199,7 +199,7 @@ Run `npm run build` before `npm test`: the hook and CLI tests run the built file
 
 | Chat command | What you get |
 |---|---|
-| `/codebase-understand` | Project map + a plain-language summary of every file, 15 files per run; files already summarised are skipped |
+| `/codebase-understand` | Project map + an explanation of every file, block by block, up to 8 files or about 350 lines per run; files already summarised are skipped |
 | `/codebase-review` | Every file measured locally, worst first; the AI reviews the top 5 |
 | `/codebase-test` | Files, functions and API endpoints no test touches + a test plan |
 | `/codebase-security` | Local checks for hard-coded secrets, SQL/shell injection, eval, open CORS, XSS, TLS off, weak hashes (add `audit` for `npm audit`) |

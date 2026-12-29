@@ -75,7 +75,8 @@ const CHANGE_GRACE_MS = 2 * 60_000;
 /** Same command on the same files = the same question asked again. No files → the prompt decides. */
 export function codeAnswerKey(t: Turn): string {
   const files = [...(t.files ?? [])].map(f => f.replace(/\\/g, '/').replace(/^\.\//, '').toLowerCase()).sort().join('|');
-  return `${t.kind}|${files || t.prompt.trim().replace(/\s+/g, ' ').toLowerCase()}`;
+  const part = t.kind === 'codeunderstand' ? /\bpart\s*(\d+)/i.exec(t.prompt)?.[1] ?? '1' : ''; // part 2 does not replace part 1
+  return `${t.kind}|${part}|${files || t.prompt.trim().replace(/\s+/g, ' ').toLowerCase()}`;
 }
 
 /**
@@ -130,7 +131,7 @@ function safeTurn(t: Turn): Turn {
 
 export function buildReportModel(
   rawTurns: readonly Turn[], projectName: string, now = new Date(), variant: ReportVariant = 'main',
-  opts: { fileModified?: FileModified } = {},
+  opts: { fileModified?: FileModified; /** The answer with its code next to it. */ readable?: (t: Turn) => string } = {},
 ): ReportModel {
   const allTurns = rawTurns.map(safeTurn);
   projectName = safeText(projectName);
@@ -157,7 +158,7 @@ export function buildReportModel(
     if (!sections.has(key)) sections.set(key, []);
     const label = code && t.kind ? `${KIND_LABEL[t.kind]}: ` : '';
     sections.get(key)!.push({
-      prompt: label + t.prompt, answer: t.answer, timestamp: t.timestamp, model: t.model, note: t.note,
+      prompt: label + t.prompt, answer: code && opts.readable ? safeText(opts.readable(t)) : t.answer, timestamp: t.timestamp, model: t.model, note: t.note,
       ...(code ? { status: t.status, files: t.files ?? [], ...staleOf(t) } : {}),
     });
   }
@@ -167,7 +168,7 @@ export function buildReportModel(
     title: variant === 'code' ? 'CodeRoof Code Report' : 'CodeRoof Report',
     codeCount: code ? 0 : splitCodeAnswers(allTurns).current.length,
     intro: code
-      ? 'Every code explanation, review and test check from your chats, word-for-word as the AI wrote them, with its status. Answers you disagreed with are left out. Built with 0 AI tokens.'
+      ? 'Every code explanation, review and test check from your chats, word-for-word as the AI wrote them, with its status. The numbered code comes from your files, not from the AI. Answers you disagreed with are left out. Built with 0 AI tokens.'
       : 'Only answers you agreed with are included, word-for-word as the AI wrote them. This report was built with 0 AI tokens.',
     emptyText: code
       ? 'No code answers yet. Run /codeunderstand, /codereview or /codetest in the chat and export again.'

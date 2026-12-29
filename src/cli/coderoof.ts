@@ -15,6 +15,7 @@ import { renderCodeReportFacts } from '../core/codecheck/codeReport';
 import { isConnected, readConfig } from '../core/config';
 import { countByStatus, preview, setManualStatus } from '../core/ledgerOps';
 import { autoCheck, StopEvent } from '../core/autoCheck';
+import { explainText } from '../core/explain';
 import { answerFiles, earlierFiles } from '../core/fileChanges';
 import { exportReport, ReportFormat } from '../core/reports/export';
 import { LedgerStore } from '../core/store';
@@ -153,6 +154,10 @@ async function main() {
     return;
   }
   if (cmd === 'verify') { await verify(root, store, rest); return; }
+  if (cmd === 'codecheck' && rest.includes('--explain')) {
+    console.log(explainText(root, rest.filter(a => a !== '--explain')));
+    return;
+  }
   if (cmd === 'codecheck') {
     console.log(renderCodecheck(runCodecheck(root, rest)));
     return;
@@ -178,7 +183,7 @@ async function main() {
     return;
   }
   console.log('Usage: node .coderoof/bin/coderoof.js summary|status|pdf|docx|md [projectRoot]\n' +
-    '       node .coderoof/bin/coderoof.js codecheck [files…] | codereport [pdf|docx|md]\n' +
+    '       node .coderoof/bin/coderoof.js codecheck [--explain] [files…] [part 2] | codereport [pdf|docx|md]\n' +
     '       node .coderoof/bin/coderoof.js verify [answer id] [--json] [--trace]\n' +
     '       node .coderoof/bin/coderoof.js codebase understand|review|test|security [audit]|map|report pdf|docx|md');
   process.exit(2);

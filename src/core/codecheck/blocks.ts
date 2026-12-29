@@ -25,7 +25,10 @@ function titleOf(lines: string[], raw: string[]): { title: string; kind: CodeBlo
   const cls = lines.map(l => CLASS.exec(l)).find(Boolean), py = lines.map(l => /^\s*(?:async\s+)?def\s+(\w+)\s*\(/.exec(l) ?? /^\s*(class)\s+(\w+)/.exec(l)).find(Boolean);
   const named = /^\s*(?:export\s+)?(?:const|let|var)\s+([\w$]+)\s*(?::[^=]+)?=\s*(?:async\s+)?function\b/.exec(first)?.[1] // const x = function (…)
     ?? lines.slice(0, 6).map(l => /^\s*(?:(?:public|private|protected|static|async|override)\s+)*([A-Za-z_$][\w$]*)\s*\(\s*$/.exec(l)?.[1]).find(n => n && !/^(?:if|for|while|switch|return|await|throw|new|super|catch)$/.test(n)); // the inputs stand in the next lines
-  const fn = named ?? lines.map(l => (/^\s*@/.test(l) ? null : functionName(l))).find(Boolean);
+  if (/^if\s+__name__\s*==/.test(first)) return { title: 'start of the program', kind: 'function' };
+  // `if (x): run()` or `run();` only calls a function. It does not make one.
+  const calls = /^\s*(?:if|elif|else|for|while|with|try|switch)\b/.test(first) || (code.length === 1 && /^\s*[\w$.]+\([^{]*\)\s*;?\s*$/.test(first));
+  const fn = calls ? null : named ?? lines.map(l => (/^\s*@/.test(l) ? null : functionName(l))).find(Boolean);
   if (deco) return { title: `${/request|route/i.test(deco[1]) ? '' : deco[1].toUpperCase() + ' '}${deco[2] || '/'}${py?.[1] && py[1] !== 'class' ? ` · ${py[1]}()` : fn ? ` · ${fn}()` : ''}`.trim(), kind: 'route' };
   if (cls && lines.findIndex(l => CLASS.test(l)) <= Math.max(0, lines.findIndex(l => functionName(l)) === -1 ? 1e9 : lines.findIndex(l => functionName(l)))) return { title: `${cls[1]} ${cls[2]}`, kind: 'class' };
   if (py) return py[1] === 'class' ? { title: `class ${py[2]}`, kind: 'class' } : { title: `${py[1]}()`, kind: 'function' };
@@ -34,7 +37,8 @@ function titleOf(lines: string[], raw: string[]): { title: string; kind: CodeBlo
   const v = /^\s*(?:export\s+)?(?:(?:public|private|protected|static|final|readonly)\s+)*(?:const|let|var|val|[A-Z][\w<>[\]]*)\s+([\w$]+)\s*[:=]/.exec(first) ?? /^\s*([A-Za-z_]\w*)\s*(?::[^=]+)?=(?!=)/.exec(first);
   if (v) return { title: v[1], kind: 'setup' };
   const call = /^\s*(?:await\s+)?([\w$.]+)\s*\(/.exec(first);
-  return { title: call ? `${call[1]}(…)` : 'setup', kind: 'setup' };
+  const branch = /^\s*(if|for|while|try|with|switch)\b\s*(.{0,50})/.exec(raw.find(l => l.trim() && !/^\s*(?:\/\/|#|\*|\/\*)/.test(l)) ?? '');
+  return { title: call && !branch ? `${call[1]}(…)` : branch ? `${branch[1]} ${branch[2].replace(/[\s:{]+$/, '')}` : 'setup', kind: 'setup' };
 }
 
 /** Where top-level pieces of [from, to] end, counted with brackets. Comments and decorators above belong to the piece below. */
@@ -48,7 +52,7 @@ function pieces(code: string[], from: number, to: number, python: boolean): [num
     for (let i = from; i <= to; i++) {
       const l = code[i], starts = l.trim() && indent(l) === base && open <= 0 && !/^\s*(?:elif|else|except|finally)\b|^\s*[)\]}]/.test(l);
       if (starts) {
-        const decorated = start >= 0 && out.length + 1 && code.slice(start, i).filter(x => x.trim()).every(x => /^\s*@/.test(x) || indent(x) > base && /^\s*@/.test(code[start]));
+        const decorated = start >= 0 && out.length + 1 && code.slice(start, i).filter(x => x.trim()).every(x => /^\s*@/.test(x) || (indent(x) > base || /^\s*[)\]}]+\s*$/.test(x)) && /^\s*@/.test(code[start]));
         if (start >= 0 && !decorated) out.push([start, i - 1]);
         if (!decorated) start = i;
       }
@@ -64,7 +68,8 @@ function pieces(code: string[], from: number, to: number, python: boolean): [num
     for (const c of l) { if ('([{'.includes(c)) depth++; else if (')]}'.includes(c)) depth--; }
     // Java and C# put the bracket on the next line, chains go on with a dot, and decorators belong to what follows.
     const next = code.slice(i + 1, to + 1).find(x => x.trim()) ?? '';
-    if (depth <= 0 && !/^\s*(?:[{.?:&|+]|else\b|catch\b|finally\b|=>)/.test(next) && !/^\s*(?:@[\w.]+(?:\(.*\))?|\[[\w(). "=,]+\]|#\[.*\])\s*$/.test(l) && !/[=,(+&|?:]\s*$/.test(l)) { out.push([start, i]); start = -1; depth = 0; }
+    const decorator = /^\s*@[\w.]+\s*\(/.test(code[start]) && /^\s*[)\]}]*\)\s*$/.test(l); // @Component({ … }) over several lines
+    if (depth <= 0 && !decorator && !/^\s*(?:[{.?:&|+]|else\b|catch\b|finally\b|=>)/.test(next) && !/^\s*(?:@[\w.]+(?:\(.*\))?|\[[\w(). "=,]+\]|#\[.*\])\s*$/.test(l) && !/[=,(+&|?:]\s*$/.test(l)) { out.push([start, i]); start = -1; depth = 0; }
   }
   if (start >= 0) out.push([start, to]);
   return out;
@@ -99,7 +104,7 @@ export function splitBlocks(rel: string, src: string): CodeBlock[] {
       const block: CodeBlock = { from: a + 1, to: b + 1, title: name ? `${name} · ${t.title}` : t.title, kind: t.kind };
       // Small lines of the same kind stand together: all imports, or a few settings.
       const quiet = t.kind === 'imports' || t.kind === 'setup';
-      if (quiet && small && small.kind === t.kind && block.to - small.from < SMALL) { small.to = block.to; if (t.kind === 'setup' && small.title.split(', ').length < 4) small.title += `, ${t.title.replace(`${name} · `, '')}`; continue; }
+      if (quiet && small && small.kind === t.kind && block.to - small.from < (t.kind === 'imports' ? LONG : SMALL)) { small.to = block.to; if (t.kind === 'setup' && small.title.split(', ').length < 4) { if (!small.title.split(', ').includes(t.title)) small.title += `, ${t.title}`; } continue; }
       out.push(block); small = quiet ? block : null;
     }
   };

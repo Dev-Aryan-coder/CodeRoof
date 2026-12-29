@@ -2,6 +2,7 @@
 //   objects/<sha256>.gz   one text, stored once however often it is used
 //   before/<chat>.jsonl   what a file held right BEFORE the AI wrote to it (from the PreToolUse hook)
 //   answers/<answer>.json which files an answer changed, from which text to which
+//   seen/<answer>.json    the files that a code answer explains, as they were at that time
 // Only Node built-ins: the hook uses this file too.
 
 import * as crypto from 'crypto';
@@ -117,9 +118,24 @@ export function readAnswerCode(root: string, id: string): TurnFile[] | null {
   } catch { return null; }
 }
 
+export const hasSeenCode = (root: string, id: string) => fs.existsSync(dirOf(root, 'seen', `${sha(id)}.json`));
+/** Keeps the files that an explanation or a review is about, so that its line numbers stay right when the code changes later. */
+export function saveSeenCode(root: string, id: string, files: readonly { path: string; text: string }[]): void {
+  const stored = files.filter(f => !isSecretFile(f.path)).map(f => ({ path: f.path, hash: putText(root, f.text) })).filter(f => f.hash);
+  if (stored.length) { open(root, 'seen'); writeWhole(dirOf(root, 'seen', `${sha(id)}.json`), JSON.stringify({ v: 1, id, files: stored })); }
+}
+export function readSeenCode(root: string, id: string): { path: string; text: string }[] | null {
+  try {
+    const o = JSON.parse(fs.readFileSync(dirOf(root, 'seen', `${sha(id)}.json`), 'utf8')) as { id: string; files: { path: string; hash: string }[] };
+    if (o.id !== id) return null;
+    return o.files.flatMap(f => { const text = getText(root, f.hash); return text === null ? [] : [{ path: String(f.path), text }]; });
+  } catch { return null; }
+}
+
 /** The user deleted the answer: its code goes too. */
 export function forgetAnswerCode(root: string, id: string, tidy = true): void {
   fs.rmSync(answerFile(root, id), { force: true });
+  fs.rmSync(dirOf(root, 'seen', `${sha(id)}.json`), { force: true });
   if (tidy) tidyCode(root, MAX_STORE_BYTES, true);
 }
 
@@ -138,9 +154,9 @@ export function tidyCode(root: string, max = MAX_STORE_BYTES, always = false): v
   const used = new Map<string, number>(); // how many need this text
   const use = (h: unknown, d: number) => { if (typeof h === 'string') used.set(h, (used.get(h) ?? 0) + d); };
   for (const f of notes) for (const line of fs.readFileSync(f.p, 'utf8').split('\n')) { try { use(JSON.parse(line).hash, 1); } catch { /* half a line */ } }
-  const answers = list('answers').sort((a, b) => a.at - b.at).map(a => {
+  const answers = [...list('answers'), ...list('seen')].sort((a, b) => a.at - b.at).map(a => {
     let hashes: unknown[] = [];
-    try { hashes = (JSON.parse(fs.readFileSync(a.p, 'utf8')).files as StoredFile[]).flatMap(f => [f.before, f.after]); } catch { /* damaged */ }
+    try { hashes = (JSON.parse(fs.readFileSync(a.p, 'utf8')).files as (StoredFile & { hash?: string })[]).flatMap(f => [f.before, f.after, f.hash]); } catch { /* damaged */ }
     hashes.forEach(h => use(h, 1));
     return { ...a, hashes };
   });

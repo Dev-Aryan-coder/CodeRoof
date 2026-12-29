@@ -3,6 +3,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
+import { readable } from '../explain';
 import { Turn } from '../types';
 import { buildReportModel, FileModified, renderMarkdownReport, ReportModel, ReportVariant } from './model';
 
@@ -25,7 +26,7 @@ export async function renderReport(
   turns: readonly Turn[], projectName: string, format: ReportFormat, variant: ReportVariant = 'main',
   projectRoot?: string,
 ): Promise<Buffer> {
-  const model = buildReportModel(turns, projectName, new Date(), variant, projectRoot ? { fileModified: fileModifiedIn(projectRoot) } : {});
+  const model = buildReportModel(turns, projectName, new Date(), variant, projectRoot ? { fileModified: fileModifiedIn(projectRoot), readable: t => readable(projectRoot, t) } : {});
   return renderModel(model, format);
 }
 
@@ -41,7 +42,7 @@ export async function exportReport(
   variant: ReportVariant = 'main',
 ): Promise<ExportResult> {
   const projectName = path.basename(projectRoot);
-  const model = buildReportModel(turns, projectName, new Date(), variant, { fileModified: fileModifiedIn(projectRoot) });
+  const model = buildReportModel(turns, projectName, new Date(), variant, { fileModified: fileModifiedIn(projectRoot), readable: t => readable(projectRoot, t) });
   const data = await renderModel(model, format);
   const base = variant === 'code' ? 'CodeRoof-Code-Report' : 'CodeRoof-Report';
   const inReport = model.agreedCount;

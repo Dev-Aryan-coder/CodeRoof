@@ -203,7 +203,8 @@ describe('file summaries from /codebase-understand answers', () => {
     for (let i = 0; i < 30; i++) fs.writeFileSync(path.join(root, 'src', 'many', `m${i}.js`), `module.exports = { f${i}() { return ${i}; } };\n`);
     const out = renderUnderstand(root, await scanProject(root), []);
     expect(out.match(/^\| `/gm)).toHaveLength(8);
-    expect(out).toContain('5 batches in total');
+    expect(out).toContain('this batch: 8.');
+    expect(out).toMatch(/#### L1 · .*\n```js\n1 \| module\.exports/);
     expect(out).toContain('more file(s) after this batch');
   });
 });

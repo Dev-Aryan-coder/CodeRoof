@@ -3,6 +3,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { hasAnswerCode, saveAnswerCode, tidyCode } from './codeStore';
+import { keepSeen } from './explain';
 import { turnFiles } from './fileChanges';
 import { coderoofPaths } from './paths';
 import { isSafeTranscriptPath, projectFiles } from './projectFiles';
@@ -120,6 +121,7 @@ function ingestSession(projectRoot: string, sessionId: string, transcriptPath: s
       const outcome = store.upsert(turn);
       if (outcome === 'unchanged') store.addWrote(turn.id, wrote);
       if (wrote.length && store.get(turn.id) && (outcome !== 'unchanged' || !hasAnswerCode(projectRoot, turn.id))) keepCode(turn.id, r.stepIndex);
+      if (turn.kind && store.get(turn.id)) { try { keepSeen(projectRoot, turn); } catch (err) { result.errors.push(`Code of ${turn.id} not kept: ${String(err)}`); } }
       if (outcome === 'added') {
         result.added++;
         result.addedIds.push(turn.id);

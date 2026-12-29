@@ -2,10 +2,12 @@
 
 import * as fs from 'fs';
 import PDFDocument from 'pdfkit';
-import { Block, Inline, parseBlocks, parseInline } from './markdown';
+import { Block, Inline, LINE_NO, parseBlocks, parseInline, plainText } from './markdown';
 import { codeNote, fmtDate, ReportModel, staleWarning, STATUS_BADGE } from './model';
 
 type Doc = PDFKit.PDFDocument;
+/** "New idea — middleware: …", also in Hindi reports: the label stays in bold in front. */
+const IDEA = /^\*\*(?:New idea|Naya idea|नया)/i;
 
 const COLORS = { text: '#1f2328', muted: '#656d76', accent: '#2f6f4f', codeBg: '#f2f4f6', codeText: '#24292f', rule: '#d0d7de', note: '#fff8e5', warn: '#9a6700', warnBg: '#fff1d6' };
 /** Code Report status badges. */
@@ -21,6 +23,17 @@ const FONT_CANDIDATES = {
 };
 const STANDARD = { body: 'Helvetica', bold: 'Helvetica-Bold', italic: 'Helvetica-Oblique', mono: 'Courier', monoBold: 'Courier-Bold' };
 type FontKey = keyof typeof STANDARD;
+
+/** Arial has no Indian letters. An explanation in Hindi needs its own font. */
+const INDIC = /[\u0900-\u0DFF\u200C\u200D]+(?:[\s.,:;!?()-]*[\u0900-\u0DFF\u200C\u200D]+)*/g;
+const INDIC_FONTS: [string, string | undefined, string | undefined][] = [['C:/Windows/Fonts/Nirmala.ttc', 'NirmalaUI', 'NirmalaUI-Bold'], ['C:/Windows/Fonts/Nirmala.ttf', undefined, undefined], ['/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf', undefined, undefined]];
+function indicFont(doc: Doc): boolean {
+  for (const [file, name, bold] of INDIC_FONTS) {
+    if (!fs.existsSync(file)) continue;
+    try { doc.registerFont('indic', file, name); doc.registerFont('indicBold', file, bold); doc.font('indic').font('indicBold').font('body'); return true; } catch { /* the next one */ }
+  }
+  return false;
+}
 
 function setupFonts(doc: Doc): { unicode: boolean } {
   const found = Object.fromEntries(
@@ -53,24 +66,37 @@ export async function renderPdf(model: ReportModel): Promise<Buffer> {
   const done = new Promise<Buffer>(resolve => doc.on('end', () => resolve(Buffer.concat(chunks))));
 
   const { unicode } = setupFonts(doc);
-  const clean = makeCleaner(unicode);
+  const clean = makeCleaner(unicode), indic = unicode && /[\u0900-\u0DFF]/.test(JSON.stringify(model.sections)) && indicFont(doc);
   const left = doc.page.margins.left;
   const width = doc.page.width - doc.page.margins.left - doc.page.margins.right;
   const bottom = () => doc.page.height - doc.page.margins.bottom;
   const ensure = (h: number) => { if (doc.y + h > bottom()) doc.addPage(); };
 
   const inlineRuns = (runs: Inline[], size: number, opts: PDFKit.Mixins.TextOptions = {}) => {
+    if (indic) runs = runs.flatMap(r => {
+      const out: Inline[] = [];
+      let last = 0;
+      for (const m of r.text.matchAll(INDIC)) { if (m.index! > last) out.push({ ...r, text: r.text.slice(last, m.index) }); out.push({ ...r, code: false, text: m[0] }); last = m.index! + m[0].length; }
+      if (last < r.text.length) out.push({ ...r, text: r.text.slice(last) });
+      return out;
+    });
     if (runs.length === 0) return;
+    doc.font('body');
+    const ground = (doc as unknown as { _font: { ascender: number } })._font.ascender;
     runs.forEach((r, i) => {
       const font: FontKey = r.code ? 'mono' : r.bold ? 'bold' : r.italic ? 'italic' : 'body';
-      doc.font(font).fontSize(r.code ? size - 1 : size).fillColor(r.code ? COLORS.accent : COLORS.text);
-      doc.text(clean(r.text), { ...opts, continued: i < runs.length - 1 });
+      doc.font(indic && /[\u0900-\u0DFF]/.test(r.text) ? (r.bold ? 'indicBold' : 'indic') : font).fontSize(r.code ? size - 1 : size).fillColor(r.code ? COLORS.accent : COLORS.text);
+      // Every font has its own height. All words of a line stand on the same ground as the normal text.
+      doc.text(clean(r.text), { ...opts, baseline: -(ground * size) / 1000, continued: i < runs.length - 1 });
     });
   };
   const paragraph = (text: string, size = 10.5, opts: PDFKit.Mixins.TextOptions = {}) => {
     ensure(size * 2);
-    doc.x = (opts as { indentX?: number }).indentX ?? left;
+    // A new idea is what a learner looks for later: it gets a line at its side.
+    const idea = IDEA.test(text), top = doc.y, page = doc.bufferedPageRange().count;
+    doc.x = idea ? left + 12 : (opts as { indentX?: number }).indentX ?? left;
     inlineRuns(parseInline(text), size, { width: width - (doc.x - left), lineGap: 2, ...opts });
+    if (idea) { const from = doc.bufferedPageRange().count > page ? doc.page.margins.top : top; doc.moveTo(left + 3, from).lineTo(left + 3, doc.y).lineWidth(2.5).strokeColor(COLORS.accent).stroke(); doc.x = left; }
     doc.moveDown(0.35);
   };
 
@@ -78,39 +104,72 @@ export async function renderPdf(model: ReportModel): Promise<Buffer> {
     const size = 8.5;
     const pad = 6;
     doc.font('mono').fontSize(size);
-    const lines = clean(text).split('\n');
-    if (lang && lang !== 'table' && lang !== 'text') {
+    const lines = clean(text).split('\n'), withNumbers = lines.length > 0 && LINE_NO.test(lines[0]);
+    if (lang && lang !== 'table' && lang !== 'text' && !withNumbers) {
       ensure(30);
       doc.font('bold').fontSize(7.5).fillColor(COLORS.muted).text(lang.toUpperCase(), left, doc.y);
       doc.font('mono').fontSize(size);
     }
     doc.y += 2;
     lines.forEach((line, i) => {
-      const t = line.length ? line : ' ';
-      const h = doc.heightOfString(t, { width: width - pad * 2 }) + (i === 0 || i === lines.length - 1 ? pad / 2 : 0);
+      const no = withNumbers ? LINE_NO.exec(line) : null, side = no ? doc.widthOfString(no[1]) + 6 : 0;
+      const t = (no ? no[2] : line) || ' ';
+      const h = doc.heightOfString(t, { width: width - pad * 2 - side }) + (i === 0 || i === lines.length - 1 ? pad / 2 : 0);
       if (doc.y + h > bottom()) doc.addPage();
       const top = doc.y;
       doc.rect(left, top, width, h + 1).fill(COLORS.codeBg); // +1 avoids hairline gaps between lines
-      doc.fillColor(COLORS.codeText).font('mono').fontSize(size)
-        .text(t, left + pad, top + (i === 0 ? pad / 2 : 0), { width: width - pad * 2 });
+      const y = top + (i === 0 ? pad / 2 : 0);
+      doc.font('mono').fontSize(size);
+      if (no) doc.fillColor(COLORS.muted).text(no[1], left + pad, y, { lineBreak: false });
+      doc.fillColor(COLORS.codeText).text(t, left + pad + side, y, { width: width - pad * 2 - side });
       doc.y = top + h;
     });
     doc.x = left;
     doc.moveDown(0.6);
   };
 
-  const block = (b: Block) => {
+  const table = (rows: string[][]) => {
+    const size = 9, pad = 5, longest = rows[0].map((_, c) => Math.min(60, Math.max(8, ...rows.map(r => plainText(r[c]).length)))), sum = longest.reduce((a, b) => a + b, 0);
+    const w = longest.map(n => (width * n) / sum), x = w.map((_, c) => left + w.slice(0, c).reduce((a, b) => a + b, 0));
+    doc.y += 2;
+    rows.forEach((r, i) => {
+      doc.font(i ? 'body' : 'bold').fontSize(size);
+      const h = Math.max(...r.map((cell, c) => doc.heightOfString(clean(plainText(cell)) || ' ', { width: w[c] - pad * 2 - 4, lineGap: 1 }))) + pad * 2;
+      if (doc.y + h > bottom()) doc.addPage();
+      const top = doc.y;
+      if (i === 0) doc.rect(left, top, width, h).fill(COLORS.codeBg);
+      let end = top + h;
+      r.forEach((cell, c) => { doc.x = x[c] + pad; doc.y = top + pad; inlineRuns(parseInline(cell).map(q => ({ ...q, bold: q.bold || i === 0 })), size, { width: w[c] - pad * 2, lineGap: 1 }); end = Math.max(end, doc.y + pad - 1); });
+      doc.moveTo(left, end).lineTo(left + width, end).lineWidth(0.5).strokeColor(COLORS.rule).stroke();
+      doc.y = end;
+    });
+    doc.x = left;
+    doc.moveDown(0.7);
+  };
+
+  // Contents: pages are reserved now and filled at the end, when the page numbers are known.
+  const toc: { level: 0 | 1 | 2; text: string; page: number; id: string }[] = [], isCode = model.variant !== 'main';
+  const mark = (level: 0 | 1 | 2, text: string) => {
+    if (!isCode) return;
+    const id = `c${toc.length}`;
+    doc.addNamedDestination(id, 'XYZ', left, doc.y, null as unknown as number);
+    toc.push({ level, text: clean(plainText(text)), page: doc.bufferedPageRange().count - 1, id });
+  };
+
+  const block = (b: Block, next?: Block) => {
     switch (b.type) {
       case 'heading': {
-        const size = [0, 14, 12.5, 11.5, 11, 10.5, 10.5][b.level];
-        ensure(size * 3);
-        doc.moveDown(0.3);
+        const size = [0, 14, 13.5, 13, 11.5, 10.5, 10.5][b.level];
+        ensure(next?.type === 'code' ? Math.min(220, 60 + next.text.split('\n').length * 11) : size * 4);
+        doc.moveDown(b.level === 4 ? 0.8 : 0.5);
+        if (b.level === 3) mark(1, b.text); else if (b.level === 4) mark(2, b.text);
         doc.x = left;
         inlineRuns(parseInline(b.text).map(r => ({ ...r, bold: true })), size, { width });
         doc.moveDown(0.25);
         break;
       }
       case 'code': codeBlock(b.text, b.lang); break;
+      case 'table': table(b.rows); break;
       case 'list':
         b.items.forEach((item, i) => {
           ensure(20);
@@ -173,6 +232,15 @@ export async function renderPdf(model: ReportModel): Promise<Buffer> {
     doc.font('body').fontSize(11).fillColor(COLORS.text).text(model.emptyText);
   }
 
+  // ---- Contents (Code Report and Codebase Guide) ----
+  const planned = model.sections.flatMap(s => s.items.flatMap(it => [{ level: 0 }, ...parseBlocks(it.answer).flatMap(b => (b.type === 'heading' && (b.level === 3 || b.level === 4) ? [{ level: b.level - 2 }] : []))]));
+  const ROWS = 46, depth = planned.length > ROWS * 4 ? (planned.filter(p => p.level < 2).length > ROWS * 4 ? 0 : 1) : 2, rows = planned.filter(p => p.level <= depth).length;
+  // A short list stands on the first page, a long one gets its own pages.
+  const onCover = isCode && rows > 3 && doc.y + 40 + rows * 14.4 < bottom(), coverY = doc.y + 6;
+  const tocPages = isCode && rows > 3 && !onCover ? Math.ceil(rows / ROWS) : 0, tocAt = onCover ? 0 : doc.bufferedPageRange().count;
+  for (let i = 0; i < tocPages; i++) doc.addPage();
+  if (tocPages || onCover) doc.addPage();
+
   // ---- Agreed answers ----
   let n = 0;
   for (const s of model.sections) {
@@ -185,6 +253,7 @@ export async function renderPdf(model: ReportModel): Promise<Buffer> {
     for (const it of s.items) {
       n++;
       ensure(70);
+      mark(0, `${n}. ${it.prompt.replace(/\s+/g, ' ').trim()}`);
       doc.font('bold').fontSize(12).fillColor(COLORS.text)
         .text(`${n}. ${clean(it.prompt.replace(/\s+/g, ' ').trim())}`, left, doc.y, { width });
       if (!it.hideMeta) {
@@ -219,7 +288,7 @@ export async function renderPdf(model: ReportModel): Promise<Buffer> {
         doc.x = left;
         doc.moveDown(0.4);
       }
-      for (const b of parseBlocks(it.answer)) block(b);
+      parseBlocks(it.answer).forEach((b, i, all) => block(b, all[i + 1]));
       doc.moveDown(0.5);
       ensure(10);
       doc.moveTo(left, doc.y).lineTo(left + width, doc.y).lineWidth(0.5).strokeColor(COLORS.rule).stroke();
@@ -276,6 +345,17 @@ export async function renderPdf(model: ReportModel): Promise<Buffer> {
       doc.font('body').fontSize(9.5).fillColor(COLORS.text).text(`•  (replaced)  ${clean(t.replace(/\s+/g, ' ').slice(0, 160))}`, left + 6, doc.y, { width: width - 6 });
     }
   }
+
+  toc.filter(t => t.level <= depth).slice(0, onCover ? rows : tocPages * ROWS).forEach((t, i) => {
+    if (i % ROWS === 0) { doc.switchToPage(tocAt + i / ROWS); doc.font('bold').fontSize(15).fillColor(COLORS.accent).text(i ? 'Contents, continued' : 'Contents', left, onCover ? coverY : doc.page.margins.top, { lineBreak: false }); }
+    const y = (onCover ? coverY : doc.page.margins.top) + 28 + (i % ROWS) * 14.4, x = left + t.level * 14, size = t.level ? 9.5 : 10.5;
+    doc.font(t.level === 2 ? 'body' : 'bold').fontSize(size).fillColor(t.level === 1 ? COLORS.accent : COLORS.text);
+    let s = t.text;
+    while (s.length > 8 && doc.widthOfString(s) > width - 40 - t.level * 14) s = `${s.slice(0, -4).trimEnd()}…`;
+    doc.text(s, x, y, { lineBreak: false });
+    doc.font('body').fontSize(9.5).fillColor(COLORS.muted).text(String(t.page + 1), left, y, { width, align: 'right' });
+    doc.goTo(left, y, width, 13, t.id);
+  });
 
   // ---- Footer on every page ----
   const range = doc.bufferedPageRange();

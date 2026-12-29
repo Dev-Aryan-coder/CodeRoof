@@ -127,7 +127,7 @@ export function inSkippedDir(rel: string): boolean {
   return rel.split('/').slice(0, -1).some(d => SKIP_DIRS.has(d) || d.startsWith('.'));
 }
 
-function usable(root: string, rel: string): string | null {
+export function usable(root: string, rel: string): string | null {
   const abs = path.resolve(root, rel);
   const r = toRel(root, abs);
   if (r.startsWith('..') || path.isAbsolute(r)) return 'outside the project';

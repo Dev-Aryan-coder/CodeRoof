@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.0
+- **`/codeunderstand` explains all of the code, piece by piece.** CodeRoof cuts each file into blocks (imports, settings, every function, every address). The AI explains each block: in short, line by line, why it is written like this, new ideas with an everyday comparison, and an example with real values. Then: one example through all files, what to change where, and questions to check yourself.
+- **The real code stands next to the explanation**, with line numbers, in the editor, the dashboard, PDF, Word and Markdown. CodeRoof puts it there from your files. It is the code from the time of the answer, also when you change the file later.
+- **Nothing is left out in silence:** the report lists every piece that the AI did not explain. With "Check answers by itself" on, the AI is asked once to add it.
+- Long files come in parts: `/codeunderstand src/big.js part 2`.
+- `/codereview` shows for each problem the code, a real input that goes wrong, the repair and how to check it. `/codetest` explains each missing test. `/codebase-understand` uses the same blocks.
+- **New report design:** contents with page numbers, real tables, marked new ideas. Explanations in Hindi are printed correctly in the PDF.
+- Written-out passwords and keys are shown as `[HIDDEN]`.
+
 ## 0.6.0
 - **New: check answers by itself.** When the AI says "Done!", CodeRoof compares the answer with your files, on this computer and without any AI. Sentences that are clearly not true go back to the AI **once**, so that it does the work or corrects itself. Off until you switch it on (menu: "Check answers by itself"). It uses one more round of your editor's AI quota, only when something was untrue.
 - **Fewer "cannot check":** the AI now always gets the lines that this answer changed, before anything else.

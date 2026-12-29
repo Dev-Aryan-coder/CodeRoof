@@ -1,6 +1,7 @@
 // Read-only Markdown view of one turn (opened when you click a turn in the sidebar).
 
 import * as vscode from 'vscode';
+import { readable } from '../core/explain';
 import { LedgerService } from './ledgerService';
 import { turnMarkdown } from './ui/present';
 
@@ -30,7 +31,7 @@ export class TurnViewer implements vscode.TextDocumentContentProvider, vscode.Di
 
   provideTextDocumentContent(uri: vscode.Uri): string {
     const t = this.ledger?.get(uri.query);
-    return t ? turnMarkdown(t) : '# Turn not found\n\nIt may have been deleted.';
+    return t ? turnMarkdown(t, readable(this.ledger?.root, t)) : '# Turn not found\n\nIt may have been deleted.';
   }
 
   dispose(): void {

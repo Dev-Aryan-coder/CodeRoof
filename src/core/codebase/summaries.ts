@@ -5,6 +5,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
+import { blocksText } from '../explain';
 import { Turn } from '../types';
 import { buildMap, CodebaseMap, renderMap } from './map';
 import { CODEBASE, CodebaseIndex, codebaseDir, IndexedFile } from './scan';
@@ -37,7 +38,7 @@ function writeSummaries(root: string, c: SummaryCache): void {
 
 const cleanPath = (s: string) => s.replace(/[`*]/g, '').replace(/\s+[—–-]\s+.*$/, '').replace(/^\.\//, '').replace(/\\/g, '/').trim();
 
-/** "### src/app.js" sections of an answer → { path, text }. Other headings end a section. */
+/** "### src/app.js" sections of an answer → { path, text }. The next heading of level 1–3 ends a section. */
 export function parseSummaries(answer: string): { path: string; text: string }[] {
   const out: { path: string; text: string }[] = [];
   let cur: { path: string; lines: string[] } | null = null;
@@ -50,7 +51,7 @@ export function parseSummaries(answer: string): { path: string; text: string }[]
   };
   for (const line of answer.replace(/\r\n/g, '\n').split('\n')) {
     const h = line.match(/^(#{1,6})\s+(.*)$/);
-    if (h) {
+    if (h && !(cur && h[1].length > 3)) { // #### is a piece of code inside the file's section
       flush();
       if (h[1].length === 3) cur = { path: cleanPath(h[2]), lines: [] };
       continue;
@@ -129,13 +130,15 @@ export function renderUnderstand(root: string, index: CodebaseIndex, turns: read
   const cache = absorbSummaries(root, turns, index);
   const pending = pendingFiles(index, cache, turns, map);
   const sources = index.files.filter(f => !f.test).length;
-  const batch = pending.slice(0, CODEBASE.batch);
-  const batches = Math.ceil(pending.length / CODEBASE.batch);
+  // As many files as one good answer can explain: counted in lines, not only in files.
+  let size = 0, n = 0;
+  while (n < pending.length && n < CODEBASE.batch && (n === 0 || size + pending[n].lines <= CODEBASE.batchLines)) size += pending[n++].lines;
+  const batch = pending.slice(0, n);
   const out = [
     `# CodeRoof Pro — codebase understand`,
     '',
     `**Summaries:** ${sources - pending.length} of ${sources} files up to date · ${pending.length} need one (new, changed or disagreed)` +
-      (pending.length ? ` · this batch: ${batch.length} → ${batches} batch${batches === 1 ? '' : 'es'} in total.` : '.'),
+      (pending.length ? ` · this batch: ${batch.length}.` : '.'),
     `**Engine:** your IDE's AI (your own quota) — or, on Pro, the editor command *CodeRoof: Explain Files with CodeRoof AI* (1 codebase credit per file). Unchanged files are never analysed twice.`,
     `**Skipped by the scan:** ${index.skipped.secret} secret file(s) (never read), ${index.skipped.binary} binary, ${index.skipped.tooBig} over 200 KB.`,
     '',
@@ -155,5 +158,6 @@ export function renderUnderstand(root: string, index: CodebaseIndex, turns: read
     out.push(`| \`${f.path}\` | ${f.lines} | ${f.exports.slice(0, 5).join(', ') || '–'} | ${f.uses.length} | ${by.length} | ${st === 'missing' ? 'new' : st} |`);
   }
   if (pending.length > batch.length) out.push('', `${pending.length - batch.length} more file(s) after this batch — run /codebase-understand again.`);
+  out.push('', '## The code of this batch, in blocks', '', ...batch.flatMap(f => [blocksText(root, f.path, CODEBASE.batchLines), '']));
   return out.join('\n');
 }

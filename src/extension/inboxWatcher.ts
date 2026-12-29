@@ -79,7 +79,8 @@ export class InboxWatcher implements vscode.Disposable {
     if (all.length) this.lastAuto = all[all.length - 1].at;
     if (silent) return;
     for (const e of fresh) {
-      if (e.sent.length) { this.log(`Check by itself: ${e.sent.length} sentence(s) went back to the AI: ${e.sent.join(' | ')}`); vscode.window.setStatusBarMessage(`$(sync) CodeRoof sent ${e.sent.length} untrue ${e.sent.length === 1 ? 'sentence' : 'sentences'} back to the AI`, 15_000); }
+      if (e.sent[0]?.startsWith('not explained: ')) { this.log(`Explanation was not complete, ${e.sent.length} piece(s) went back to the AI: ${e.sent.join(' | ')}`); vscode.window.setStatusBarMessage(`$(sync) CodeRoof asked the AI to explain ${e.sent.length} more ${e.sent.length === 1 ? 'piece' : 'pieces'} of code`, 15_000); }
+      else if (e.sent.length) { this.log(`Check by itself: ${e.sent.length} sentence(s) went back to the AI: ${e.sent.join(' | ')}`); vscode.window.setStatusBarMessage(`$(sync) CodeRoof sent ${e.sent.length} untrue ${e.sent.length === 1 ? 'sentence' : 'sentences'} back to the AI`, 15_000); }
       else if (e.left?.length) { this.log(`Check by itself: still not true: ${e.left.join(' | ')}`); void vscode.window.showWarningMessage(`CodeRoof: the AI corrected itself, but ${e.left.length === 1 ? 'one sentence is' : `${e.left.length} sentences are`} still not true: "${e.left[0]}"`); }
       else { this.log('Check by itself: the AI repaired it.'); void vscode.window.showInformationMessage('CodeRoof found something untrue in the answer. The AI repaired it, and now nothing wrong is found.'); }
     }

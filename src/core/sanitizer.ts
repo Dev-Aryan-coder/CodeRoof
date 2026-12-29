@@ -35,6 +35,14 @@ export function redactSecrets(text: string): string {
   return SECRET_PATTERNS.reduce((t, [re, rep]) => t.replace(re, rep), text);
 }
 
+const NAMED_SECRET = /([A-Za-z0-9_]*(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key)[A-Za-z0-9_]*["']?\s*(?:(?::\s*\w+\s*)?[:=][^"'`\n]{0,80}|["'\])]*\s*(?:\|\||\?\?)\s*))(["'`])([^"'`\n]{4,})\2/gi;
+const GENERIC = 'password|passwd';
+/** Hides secrets in code that is shown to a person, line for line. Unlike redactSecrets it keeps `token = readToken()`: only written-out values go. */
+export function maskCode(text: string): string {
+  const lines = text.replace(/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g, m => '[REDACTED_PRIVATE_KEY]' + '\n'.repeat(m.split('\n').length - 1));
+  return SECRET_PATTERNS.filter(([re]) => !re.source.includes(GENERIC)).reduce((t, [re, rep]) => t.replace(re, rep), lines).replace(NAMED_SECRET, '$1$2[HIDDEN]$2');
+}
+
 export function truncate(text: string, max: number): string {
   return text.length <= max ? text : text.slice(0, max - 1) + '…';
 }

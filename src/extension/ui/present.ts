@@ -71,7 +71,7 @@ function verificationLines(t: Turn): string[] {
   ];
 }
 
-export function turnMarkdown(t: Turn): string {
+export function turnMarkdown(t: Turn, answer = t.answer): string {
   return [
     `# ${STATUS_SYMBOL[t.status]} ${STATUS_LABEL[t.status]}`,
     '',
@@ -84,9 +84,9 @@ export function turnMarkdown(t: Turn): string {
     '',
     t.prompt,
     '',
-    '## AI answered (verbatim)',
+    answer === t.answer ? '## AI answered (verbatim)' : '## AI answered (its own words, with the code from your files)',
     '',
-    t.answer,
+    answer,
     '',
   ].join('\n');
 }

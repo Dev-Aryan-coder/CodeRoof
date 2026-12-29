@@ -4,6 +4,8 @@
 import * as crypto from 'crypto';
 import * as path from 'path';
 import * as vscode from 'vscode';
+import { readable } from '../core/explain';
+import { isFileCodeKind, Turn } from '../core/types';
 import { acceptableSuggestions, AccountView, buildDashboardState, readSentToday } from '../core/dashboard';
 import { DECISIONS_REL } from '../core/decisions';
 import { fileModifiedIn } from '../core/reports/export';
@@ -50,6 +52,15 @@ export class DashboardPanel implements vscode.Disposable {
       vscode.workspace.onDidDeleteFiles(e => e.files.forEach(touchesCodeAnswer)),
       vscode.workspace.onDidCreateFiles(e => e.files.forEach(touchesCodeAnswer)),
     );
+  }
+
+  /** Code answers with their code. Kept, because the page is drawn again after every small change. */
+  private readonly coded = new Map<string, { of: string; text: string }>();
+  private withCode(root: string, t: Turn): Turn {
+    if (!isFileCodeKind(t.kind)) return t;
+    let c = this.coded.get(t.id);
+    if (c?.of !== t.answer) this.coded.set(t.id, c = { of: t.answer, text: readable(root, t) });
+    return { ...t, answer: c.text };
   }
 
   setLedger(ledger: LedgerService | undefined): void {
@@ -99,7 +110,7 @@ export class DashboardPanel implements vscode.Disposable {
       limit: info?.usage?.limit ?? null,
       state: await this.account.state(),
     };
-    const state = buildDashboardState(l?.turns() ?? [], {
+    const state = buildDashboardState((l?.turns() ?? []).map(t => this.withCode(l!.root, t)), {
       project: l ? path.basename(l.root) : 'Not connected',
       recording: l?.recording ?? false,
       classifierMode: this.classifier.mode(),

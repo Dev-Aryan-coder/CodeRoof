@@ -29,22 +29,44 @@ Tells the user whether their code can be tested now and gives the fewest tests t
 **Files:** <paths from the check, comma-separated>
 
 ## Ready to test?
-Yes / Not yet — one or two sentences why (e.g. "the database call is inside the handler, so it can't be tested without a database").
+Yes / Not yet — one or two sentences why (e.g. "the database call is inside the handler, so it can't be tested without a database"). If "Not yet": the smallest change that makes it possible.
+
+| What | Tested now? |
+|---|---|
+| `addTodo` puts a task in the list | yes, `test/todos.test.js` |
+| `addTodo` with an empty title | no |
 
 ## Missing tests
-- <function or behaviour> — normal case, edge case or error path that has no test.
 
-## Smallest test cases
-One code block per test file, in the project's framework, with file names. Above each test, one plain sentence: what it proves and what bug it would catch. For HTTP endpoints also list requests: method, URL, body, expected status.
+### 1. src/app.js:11-15 — an empty title
+
+**What this code should do:** in one or two plain sentences.
+
+**What nobody checks:** the case, and the bug that could slip in without anybody seeing it.
+
+**The test:** a code block in the project's framework, ready to paste, with the file name above it.
+
+**Read the test:** one short sentence for each step: what it prepares, what it calls, what it expects and why exactly that value.
+
+(3–6 tests, the most dangerous gap first)
 
 ## How to run
-The exact test command.
+The exact command, what you see when all is good, and what you see when a test fails.
+
+## Words to know
+| Word | Meaning in one line |
+|---|---|
 ```
 
 ## Rules
 
+- **Every missing test has its own `###` heading with `path:line` in it**, like `### 1. src/app.js:11-15 — title`. The lines are those of the code under test. CodeRoof puts that code under the heading, so do not copy it.
 - The first line **must** be `**Files:** ` followed by the comma-separated paths from the check table — CodeRoof uses it to file this answer under those files in the Code Report.
-- **Deep but simple.** Write for someone new to programming: short sentences, everyday words, and explain every technical word the first time you use it. Use real names, line numbers and an example from THIS project. A complete, clear explanation is better than a short one — never answer with a single vague sentence.
+- **Write for a beginner.** Short sentences of about 15 words, everyday words. Explain a technical word the first time you use it, with an everyday comparison when it helps. No "simply", "just" or "obviously".
+- **Write in the language of the user.** Asked in Hindi or Hinglish → explain in it. Keep `**Files:**` and the `path:line` in the headings as they are.
+- Write paths plainly (`src/app.js`), never as `file:///` links.
+- Work out the expected value from the code by hand. If the code gives a wrong value today, say so: this test will fail, and that is right.
+- For HTTP endpoints name the method, the address, the body and the expected status.
 - Write the tests in the answer only. Do not create test files unless the user asks in a later message.
 - Prefer 3–6 meaningful tests over many trivial ones.
 - Run the command from the **workspace root** (the folder that contains `.coderoof/`). Use the terminal tool; do not ask the user to run it.

@@ -9,6 +9,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
+import { missingBlocks, readSeen } from './explain';
 import { turnFiles } from './fileChanges';
 import { coderoofPaths } from './paths';
 import { isSafeTranscriptPath } from './projectFiles';
@@ -42,11 +43,23 @@ export function messageFor(points: readonly { text: string; reason: string }[]):
     + '\n\nFor each point: do the work now if the user asked for it. If the user did not ask for it, or you cannot do it, say plainly that it was not done. Change nothing else. Then write your answer again, only with things that are really true.';
 }
 
+/** An explanation that skips functions goes back once: the user asked for all of the code. */
+function unexplained(root: string, ev: StopEvent, t: { prompt: string; answer: string; stepIndex: number; files: string[] }, now: Date): string | null {
+  const again = ev.continuationActive === true || readAutoChecks(root).some(e => e.conversationId === ev.conversationId && e.stepIndex === t.stepIndex && e.sent.length > 0);
+  if (again) return null;
+  const gone = missingBlocks(t.answer, readSeen(root, t.files)).slice(0, 12).map(g => `${g.file} L${g.block.from}–${g.block.to} · ${g.block.title}`);
+  if (!gone.length) return null;
+  remember(root, { at: now.toISOString(), conversationId: ev.conversationId, stepIndex: t.stepIndex, sent: gone.map(g => `not explained: ${g}`) });
+  return `CodeRoof compared your explanation with the files. ${gone.length === 1 ? 'This piece of code has' : 'These pieces of code have'} no explanation yet:\n\n${gone.map(g => `- ${g}`).join('\n')}\n\nWrite your whole answer again in the same format, now with one \`#### L…\` heading and an explanation for each of them too. Change no files.`;
+}
+
 /** Returns the text that goes back to the AI, or null when the chat should simply end. */
 export async function autoCheck(root: string, ev: StopEvent, now = new Date()): Promise<string | null> {
   if (!isSafeTranscriptPath(ev.transcriptPath) || !fs.existsSync(ev.transcriptPath)) return null;
   const steps = parseTranscript(fs.readFileSync(ev.transcriptPath, 'utf8')), raw = extractTurns(steps), t = raw[raw.length - 1];
-  if (!t || t.isCoderoofCommand || t.codeKind || !t.answer.trim()) return null;
+  if (!t || t.isCoderoofCommand || !t.answer.trim()) return null;
+  if (t.codeKind === 'codeunderstand') return unexplained(root, ev, t, now);
+  if (t.codeKind) return null;
   const log = readAutoChecks(root), again = ev.continuationActive === true || log.some(e => e.conversationId === ev.conversationId && e.stepIndex === t.stepIndex && e.sent.length > 0);
 
   const files = turnFiles(root, steps, t.stepIndex, ev.conversationId);

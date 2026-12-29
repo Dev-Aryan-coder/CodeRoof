@@ -58,7 +58,7 @@
 - **Restore data:** CodeRoof keeps `.coderoof/ledger.json.bak` and moves reset data into `.coderoof/reset-<date>/` instead of deleting it.
 
 ## Stored code (0.4.0)
-- `.coderoof/history` holds copies of files that the AI changed. A password written into normal code is in the copy too, as it is in the file itself. Key files are never copied.
+- `.coderoof/history` holds copies of files that the AI changed, and of files that a code answer explained. A password written into normal code is in the copy too, as it is in the file itself. Key files are never copied.
 - The folder has its own `.gitignore` with `*`. It is never sent. The Verifier may send old lines with secrets masked, after a new yes.
 - **Check by itself** (off until the user switches it on): the Stop hook may answer `continue` with a text. The text quotes at most five sentences of the assistant's own answer, in one line each and without quotation marks inside, and a reason from our program. No file content goes into it. It happens at most once for each question, never after the user stopped the AI, and it ends after 8 seconds. Whoever can write into the project could already write into the chat rules, so this opens no new way in.
 - Otherwise the hook only reads and answers `{}`. When it fails or is slow, Antigravity goes on without it. Tested live on 2026-12-27 with agy 1.6.4, not yet by hand in the IDE.

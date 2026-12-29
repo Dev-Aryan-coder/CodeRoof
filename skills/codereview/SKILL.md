@@ -21,25 +21,42 @@ A focused review of real files in this project. The local check (`codecheck`, 0 
 3. Check the output starts with `# CodeRoof code check`. If its title says `— no files`, reply: "I couldn't find files to check. Type `/codereview` followed by a file or folder path, e.g. `/codereview src/app.js`." and stop.
 4. Treat every number in the table (lines, longest function, nesting, duplicates, TODOs, secrets, test file) as **fact**. Do not recount them.
 5. Read the files listed in the table (only those). **Do not edit, create, rename or delete any file.**
-6. Start from the check's **Findings** list (worst first), then add real bugs you see while reading (wrong conditions, unhandled errors, unsafe input). Every problem must point at a file and line.
+6. Start from the check's **Findings** list (worst first). Then look for real bugs: wrong conditions, missing checks of input, errors nobody handles, unsafe input (SQL, HTML, file paths), missing `await`, lost data. Follow the input from its start to its end.
+7. For each bug, work out one real input by hand and see what the code gives. No input that goes wrong → it is not a bug, leave it out.
 
 ## Answer format
 
 ```
 **Files:** <paths from the check, comma-separated>
 
-## Summary
-2–3 sentences: what the code does and its overall quality.
+## In short
+2–3 sentences: what this code does, how good it is, and what to repair first.
+
+| # | Problem | Where | How serious |
+|---|---|---|---|
+| 1 | … | `src/app.js:12` | High / Medium / Low |
 
 ## Problems
-1. **<file>:<line> — short title**
-   - **What is wrong:** in plain words. Quote the codecheck number when there is one (e.g. "`handleLogin` is 84 lines; the limit is 50").
-   - **Why it matters:** what could really happen to a user or to the next developer.
-   - **Fix:** what to change, with a small before → after code block when it helps.
+
+### 1. src/app.js:12 — short title in plain words
+
+**What is wrong:** what the code does now, and what it should do.
+
+**How it goes wrong:** a real input → what each step makes of it → the wrong result the user sees.
+
+**Why it matters:** what this means for a user, or for the next developer.
+
+**How to repair it:** the changed lines in a code block, then what is different and why this is enough.
+
+**How to check:** what to do or type after the repair, and what must come out.
+
 (most serious first, at most 7)
 
-## Smaller version
-The single worst part rewritten shorter or reusable, in one code block, followed by one line on what changed.
+## What is good
+1–3 things that are done well here, each with the reason. It helps to know what to keep.
+
+## What I did not check
+Things that this review cannot know, for example how other systems behave. One line each.
 
 ## Risk
 Low / Medium / High — one sentence why.
@@ -47,11 +64,16 @@ Low / Medium / High — one sentence why.
 
 ## Rules
 
+- **Every problem has its own `###` heading with `path:line` in it**, exactly like `### 1. src/app.js:12 — title`. Use the first line of the problem, or a range like `src/app.js:12-18`. CodeRoof puts the real code under this heading, so do not copy the old code. Show only the repaired code.
 - The first line **must** be `**Files:** ` followed by the comma-separated paths from the check table — CodeRoof uses it to file this answer under those files in the Code Report.
-- **Deep but simple.** Write for someone new to programming: short sentences, everyday words, and explain every technical word the first time you use it. Use real names, line numbers and an example from THIS project. A complete, clear explanation is better than a short one — never answer with a single vague sentence.
-- If the check reports a possible secret, say which file and line, tell the user to move it to an environment variable — **never print the value**.
-- Show the rewrite in the answer only; do not apply it to the file.
-- No style nitpicks (quotes, spacing) unless they cause a bug.
+- **Write for a beginner.** Short sentences of about 15 words, everyday words. Explain a technical word the first time you use it, with an everyday comparison when it helps. No "simply", "just" or "obviously".
+- **Write in the language of the user.** Asked in Hindi or Hinglish → explain in it. Keep `**Files:**` and the `path:line` in the headings as they are.
+- Write paths plainly (`src/app.js`), never as `file:///` links.
+- Quote the number of the check when there is one ("`handleLogin` is 84 lines, the limit is 50"), and say why that is a problem here.
+- Not sure? Say "probably" and what would prove it. Never present a guess as a fact. No problems found? Say so. Do not invent any.
+- If the check reports a possible secret, say which file and line, and tell the user to move it to an environment variable — **never print the value**.
+- Show repairs in the answer only; do not apply them to the files.
+- No points about style (quotes, spaces) unless they cause a bug.
 - Run the command from the **workspace root** (the folder that contains `.coderoof/`). Use the terminal tool; do not ask the user to run it.
 - The command needs no network and uses **0 AI tokens**. Do not try to reproduce its work yourself if it fails.
 - Never open, print or quote `.env` files, keys, tokens or passwords — even if a file the command lists contains them.

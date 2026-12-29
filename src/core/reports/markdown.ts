@@ -6,6 +6,8 @@ export type Inline = { text: string; bold?: boolean; italic?: boolean; code?: bo
 export type Block =
   | { type: 'heading'; level: number; text: string }
   | { type: 'code'; lang: string; text: string }
+  /** The first row is the head. Every row has the same number of cells. */
+  | { type: 'table'; rows: string[][] }
   | { type: 'list'; ordered: boolean; items: string[] }
   | { type: 'quote'; text: string }
   | { type: 'rule' }
@@ -32,12 +34,15 @@ export function parseBlocks(md: string): Block[] {
       blocks.push({ type: 'code', lang: fence[2] ?? '', text: body.join('\n') });
       continue;
     }
-    if (/^\s*\|.*\|\s*$/.test(line)) { // Markdown table → keep as monospace text
+    if (/^\s*\|.*\|\s*$/.test(line)) { // Markdown table
       flush();
       const rows: string[] = [];
       while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) rows.push(lines[i++].trim());
       i--;
-      blocks.push({ type: 'code', lang: 'table', text: rows.join('\n') });
+      const cells = rows.map(cellsOf), rule = cells.findIndex(r => r.every(c => /^:?-+:?$/.test(c)));
+      const body = cells.filter((_, k) => k !== rule), cols = Math.max(...body.map(r => r.length), 0);
+      if (rule !== 1 || cols > 8) blocks.push({ type: 'code', lang: 'table', text: rows.join('\n') }); // not a real table, or too wide for a page
+      else blocks.push({ type: 'table', rows: body.map(r => [...r, ...Array<string>(cols - r.length).fill('')]) });
       continue;
     }
     const h = line.match(/^(#{1,6})\s+(.*)$/);
@@ -66,11 +71,30 @@ export function parseBlocks(md: string): Block[] {
     if (q) { flush(); blocks.push({ type: 'quote', text: q[1] }); continue; }
 
     if (!line.trim()) { flush(); continue; }
+    if (/^\s*\*\*[^*]+\*\*/.test(line) && /^\*\*[^*]+(?::\*\*|\*\*:)/.test(line.trim())) flush(); // a label starts its own line
     para.push(line.trim());
   }
   flush();
   return blocks;
 }
+
+/** `| a | b \| c |` → a, b | c. A line inside `code` does not divide cells either. */
+function cellsOf(row: string): string[] {
+  const out: string[] = [''];
+  let code = false;
+  for (let i = 0, s = row.replace(/^\|/, '').replace(/\|$/, ''); i < s.length; i++) {
+    if (s[i] === '\\' && s[i + 1] === '|') { out[out.length - 1] += '|'; i++; continue; }
+    if (s[i] === '`') code = !code;
+    if (s[i] === '|' && !code) out.push(''); else out[out.length - 1] += s[i];
+  }
+  return out.map(c => c.trim());
+}
+
+/** Headings for the table of contents: files and the pieces of code in them. */
+export interface TocEntry { level: 0 | 1 | 2; text: string }
+export const plainText = (md: string) => parseInline(md).map(r => r.text).join('');
+/** The line number in front of code that CodeRoof added. */
+export const LINE_NO = /^(\s*\d+ \|)(?: (.*))?$/;
 
 /** **bold**, *italic* / _italic_, `code`, [text](url) → styled runs. Unknown syntax is left as-is. */
 export function parseInline(text: string): Inline[] {
