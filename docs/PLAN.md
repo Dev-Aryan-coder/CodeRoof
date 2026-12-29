@@ -12,7 +12,7 @@
 |---|---|---|---|
 | G1 | **Register** on the event page. Registration closes **31 Dec, 11:59 PM IST**. Up to 4 people | **27 Dec** | done |
 | G2 | Ask the organisers: may we build a new agent on top of our own existing product? Is Future AGI required or only a bonus? | 27 Dec | open |
-| G3 | Decide the licence. The repo says "All Rights Reserved", but judges must be able to run it. Ask the organisers, then add a written permission or choose another licence | 28 Dec | open |
+| G3 | Licence: PolyForm Strict 1.0.0 (run it for free, no copying, changing or selling) and an extra permission for the judges. Decided by the team on 29 Dec | 28 Dec | done |
 | G4 | Choose the track. Now: 06 Open Innovation. Alternative: 02 Engineering at enterprise scale (see Decisions) | 28 Dec | open |
 | G5 | Create keys for Groq and Future AGI. Put them only in your own environment, never in chat or git | 28 Dec | Groq done, Future AGI waiting |
 | G6 | Ask 3 to 5 real developers or classmates for 15 minutes between 3 and 5 Jan | 28 Dec | open |

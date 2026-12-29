@@ -5,7 +5,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { describe, expect, it } from 'vitest';
 
-const env = path.join(__dirname, '../../environment'), run = (...a: string[]) => spawnSync(process.execPath, [path.join(env, 'run.mjs'), ...a], { encoding: 'utf8', timeout: 90_000 });
+const env = path.join(__dirname, '../../environment'), run = (...a: string[]) => spawnSync(process.execPath, [path.join(env, 'run.mjs'), ...a], { encoding: 'utf8', timeout: 90_000, env: { ...process.env, CODEROOF_ENV_JOBS: '2' } });
 
 describe('practice environment', () => {
   it('suite.json is built from the files as they are now', () => {

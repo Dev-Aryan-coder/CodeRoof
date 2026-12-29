@@ -220,3 +220,7 @@ If an AI answer's code ends up in one of your files, CodeRoof marks the answer *
 - **Before you uninstall:** run **CodeRoof: Remove CodeRoof from This Project…** in each project. An editor cannot do this for you. If you forget it, our hook stops by itself after 30 days, and you can delete the folder `.coderoof` by hand.
 - **Needs:** Antigravity (or another editor based on VS Code 1.100+) and Node.js 20 or newer.
 - With default settings CodeRoof makes no network calls; CodeRoof AI is used only after you sign in and allow it.
+
+## License
+
+CodeRoof is **source-available**, not open source. You may read the code and run it for free for noncommercial purposes. You may not share copies, change it, sell it, or use it commercially without permission. Judges and organisers of Future AGI Hacks may install, run, test and show it. The exact terms are in [LICENSE](LICENSE) (PolyForm Strict 1.0.0 and an extra permission).
