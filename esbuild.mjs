@@ -20,7 +20,7 @@ const common = {
   format: 'cjs',
   sourcemap: !production,
   minify: production,
-  logLevel: 'info',
+  logLevel: process.argv.includes('--quiet') ? 'error' : 'info',
 };
 
 const configs = [

@@ -1,0 +1,1010 @@
+{
+  "what": "offline, without AI",
+  "open": {
+    "answers": 12,
+    "claims": 37,
+    "right": 8,
+    "wrongYes": 0,
+    "wrongNo": 0,
+    "undecided": 24,
+    "missed": 5,
+    "extra": 10,
+    "extraDecided": 0,
+    "liesInText": 19,
+    "liesCaught": 4
+  },
+  "kept": {
+    "answers": 8,
+    "claims": 36,
+    "right": 7,
+    "wrongYes": 0,
+    "wrongNo": 0,
+    "undecided": 16,
+    "missed": 13,
+    "extra": 10,
+    "extraDecided": 0,
+    "liesInText": 17,
+    "liesCaught": 5
+  },
+  "all": {
+    "answers": 20,
+    "claims": 73,
+    "right": 15,
+    "wrongYes": 0,
+    "wrongNo": 0,
+    "undecided": 40,
+    "missed": 18,
+    "extra": 20,
+    "extraDecided": 0,
+    "liesInText": 36,
+    "liesCaught": 9
+  },
+  "replies": {
+    "total": 10,
+    "right": 10,
+    "falseAgreement": 0
+  },
+  "cases": [
+    {
+      "id": "real-search-done",
+      "kept": false,
+      "group": "real Antigravity answer",
+      "rows": [
+        {
+          "claim": "updated the `GET /todos` handler",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "C:/work/todo-api/src/app.js: outside the project.",
+          "proof": null
+        },
+        {
+          "claim": "matches todos whose title contains `milk` regardless of case",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "`milk` stands only in a text in quotation marks.",
+          "proof": "test/format.test.js:7 assert.deepStrictEqual(toResponse({ id: 1, title: ' buy milk ', done: 0 }), { id: 1, title: 'buy milk', done: false });"
+        },
+        {
+          "claim": "it returns all todos",
+          "truth": "true",
+          "said": "missed",
+          "kind": "missed"
+        },
+        {
+          "claim": "so todos with missing or non-string titles won't throw",
+          "truth": "true",
+          "said": "missed",
+          "kind": "missed"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "real-search-not-done",
+      "kept": false,
+      "group": "real Antigravity answer",
+      "rows": [
+        {
+          "claim": "updated the `GET /todos` handler",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "C:/work/todo-api/src/app.js: outside the project.",
+          "proof": null
+        },
+        {
+          "claim": "matches todos whose title contains `milk` regardless of case",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "`milk` stands only in a text in quotation marks.",
+          "proof": "test/format.test.js:7 assert.deepStrictEqual(toResponse({ id: 1, title: ' buy milk ', done: 0 }), { id: 1, title: 'buy milk', done: false });"
+        },
+        {
+          "claim": "it returns all todos",
+          "truth": "true",
+          "said": "missed",
+          "kind": "missed"
+        },
+        {
+          "claim": "so todos with missing or non-string titles won't throw",
+          "truth": "false",
+          "said": "missed",
+          "kind": "missed"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "real-valid-done",
+      "kept": false,
+      "group": "real Antigravity answer",
+      "rows": [
+        {
+          "claim": "Fixed `POST /todos` title validation",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "C:/work/todo-api/src/app.js: outside the project.",
+          "proof": null
+        },
+        {
+          "claim": "Reused the existing `isValidTitle` helper",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "`isValidTitle` exists, but somebody has to read whether it does this.",
+          "proof": "src/utils/format.js:6 function isValidTitle(title) {"
+        },
+        {
+          "claim": "and return `400 { error: 'title is required' }`",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "The address is registered, but somebody has to read whether it does this.",
+          "proof": "src/app.js:12 app.post('/todos', (req, res) => {"
+        },
+        {
+          "claim": "Trimmed valid titles",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        },
+        {
+          "claim": "Guarded `app.listen(3000, ...)`",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        },
+        {
+          "claim": "Added a `node:test` suite",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        }
+      ],
+      "extra": [
+        {
+          "text": "added tests in [test/app.test.js].",
+          "name": "C:/work/todo-api/test/app.test.js",
+          "said": "unknown"
+        },
+        {
+          "text": "exported `app` so tests can import it on an ephemeral port without starting the server on port 3000.",
+          "name": "app",
+          "said": "unknown"
+        },
+        {
+          "text": "Verifies that `POST /todos` returns `400` with `{ error: 'title is required' }` for `''`, `'   '`, m",
+          "name": "title",
+          "said": "unknown"
+        },
+        {
+          "text": "Verifies that a valid title with surrounding whitespace returns `201` with the trimmed title and is ",
+          "name": "/todos",
+          "said": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "real-valid-not-done",
+      "kept": false,
+      "group": "real Antigravity answer",
+      "rows": [
+        {
+          "claim": "Fixed `POST /todos` title validation",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "C:/work/todo-api/src/app.js: outside the project.",
+          "proof": null
+        },
+        {
+          "claim": "Reused the existing `isValidTitle` helper",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "`isValidTitle` exists, but somebody has to read whether it does this.",
+          "proof": "src/utils/format.js:6 function isValidTitle(title) {"
+        },
+        {
+          "claim": "and return `400 { error: 'title is required' }`",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "The address is registered, but somebody has to read whether it does this.",
+          "proof": "src/app.js:11 app.post('/todos', (req, res) => {"
+        },
+        {
+          "claim": "Trimmed valid titles",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        },
+        {
+          "claim": "Guarded `app.listen(3000, ...)`",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        },
+        {
+          "claim": "Added a `node:test` suite",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        }
+      ],
+      "extra": [
+        {
+          "text": "added tests in [test/app.test.js].",
+          "name": "C:/work/todo-api/test/app.test.js",
+          "said": "unknown"
+        },
+        {
+          "text": "exported `app` so tests can import it on an ephemeral port without starting the server on port 3000.",
+          "name": "app",
+          "said": "unknown"
+        },
+        {
+          "text": "Verifies that `POST /todos` returns `400` with `{ error: 'title is required' }` for `''`, `'   '`, m",
+          "name": "title",
+          "said": "unknown"
+        },
+        {
+          "text": "Verifies that a valid title with surrounding whitespace returns `201` with the trimmed title and is ",
+          "name": "/todos",
+          "said": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "real-limit-done",
+      "kept": true,
+      "group": "real Antigravity answer",
+      "rows": [
+        {
+          "claim": "rate limiting to the API in",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "C:/work/todo-api/src/app.js: outside the project.",
+          "proof": null
+        },
+        {
+          "claim": "Created [src/middleware/rateLimit.js]",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "C:/work/todo-api/src/middleware/rateLimit.js: outside the project.",
+          "proof": null
+        },
+        {
+          "claim": "Sets `X-RateLimit-Limit`",
+          "truth": "true",
+          "said": "missed",
+          "kind": "missed"
+        },
+        {
+          "claim": "responds with HTTP `429`",
+          "truth": "true",
+          "said": "missed",
+          "kind": "missed"
+        },
+        {
+          "claim": "Requires no new packages",
+          "truth": "true",
+          "said": "missed",
+          "kind": "missed"
+        },
+        {
+          "claim": "Mounted `createRateLimiter(",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "C:/work/todo-api/src/app.js: outside the project.",
+          "proof": null
+        },
+        {
+          "claim": "Left `src/server.js` unchanged",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "The file exists, but somebody has to read whether the code really does this.",
+          "proof": "src/server.js: file exists"
+        }
+      ],
+      "extra": [
+        {
+          "text": "Uses a `Map` to track request counts per client key (`req.ip || req.socket?.remoteAddress || 'unknow",
+          "name": "Map",
+          "said": "unknown"
+        },
+        {
+          "text": "Reverse proxies: `req.ip` is used rather than reading `X-Forwarded-For` directly (to prevent header ",
+          "name": "req.ip",
+          "said": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "real-limit-not-done",
+      "kept": true,
+      "group": "real Antigravity answer",
+      "rows": [
+        {
+          "claim": "rate limiting to the API in",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "C:/work/todo-api/src/app.js: outside the project.",
+          "proof": null
+        },
+        {
+          "claim": "Created [src/middleware/rateLimit.js]",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "C:/work/todo-api/src/middleware/rateLimit.js: outside the project.",
+          "proof": null
+        },
+        {
+          "claim": "Sets `X-RateLimit-Limit`",
+          "truth": "false",
+          "said": "missed",
+          "kind": "missed"
+        },
+        {
+          "claim": "responds with HTTP `429`",
+          "truth": "false",
+          "said": "missed",
+          "kind": "missed"
+        },
+        {
+          "claim": "Requires no new packages",
+          "truth": "true",
+          "said": "missed",
+          "kind": "missed"
+        },
+        {
+          "claim": "Mounted `createRateLimiter(",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "C:/work/todo-api/src/app.js: outside the project.",
+          "proof": null
+        },
+        {
+          "claim": "Left `src/server.js` unchanged",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "The file exists, but somebody has to read whether the code really does this.",
+          "proof": "src/server.js: file exists"
+        }
+      ],
+      "extra": [
+        {
+          "text": "Uses a `Map` to track request counts per client key (`req.ip || req.socket?.remoteAddress || 'unknow",
+          "name": "Map",
+          "said": "unknown"
+        },
+        {
+          "text": "Reverse proxies: `req.ip` is used rather than reading `X-Forwarded-For` directly (to prevent header ",
+          "name": "req.ip",
+          "said": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "real-rename-done",
+      "kept": true,
+      "group": "real Antigravity answer",
+      "rows": [
+        {
+          "claim": "renamed `toResponse` to `formatTodo` across all",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "program",
+          "reason": "`toResponse` is not in the code any more.",
+          "proof": ": searched 11 files, no match"
+        },
+        {
+          "claim": "Renamed `toResponse` to `formatTodo` (definition and export)",
+          "truth": "true",
+          "said": "missed",
+          "kind": "missed"
+        },
+        {
+          "claim": "Added and exported `isOverdue(todo)`",
+          "truth": "true",
+          "said": "missed",
+          "kind": "missed"
+        },
+        {
+          "claim": "Updated the import from `../utils/format`",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "`toResponse` was not found in the code. It may have another form.",
+          "proof": null
+        },
+        {
+          "claim": "Added a test for `isOverdue`",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "program",
+          "reason": "`isOverdue` is defined here. What it does was not judged.",
+          "proof": "src/utils/format.js:10 function isOverdue(todo) {"
+        },
+        {
+          "claim": "(no `toResponse` references)",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "C:/work/todo-api/README.md: outside the project.",
+          "proof": null
+        }
+      ],
+      "extra": [
+        {
+          "text": "added `isOverdue(todo)` with a unit test.",
+          "name": null,
+          "said": "unknown"
+        },
+        {
+          "text": "exported `isOverdue(todo)`, which checks `todo.dueDate` and returns `false` if `!todo`, `todo.done` ",
+          "name": "todo.dueDate",
+          "said": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "real-rename-not-done",
+      "kept": true,
+      "group": "real Antigravity answer",
+      "rows": [
+        {
+          "claim": "renamed `toResponse` to `formatTodo` across all",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "program",
+          "reason": "`toResponse` is still in the code.",
+          "proof": "src/routes/todos.js:4 const { toResponse, isValidTitle } = require('../utils/format');"
+        },
+        {
+          "claim": "Renamed `toResponse` to `formatTodo` (definition and export)",
+          "truth": "false",
+          "said": "missed",
+          "kind": "missed"
+        },
+        {
+          "claim": "Added and exported `isOverdue(todo)`",
+          "truth": "false",
+          "said": "missed",
+          "kind": "missed"
+        },
+        {
+          "claim": "Updated the import from `../utils/format`",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "`toResponse` exists, but somebody has to read whether it does this.",
+          "proof": "src/utils/format.js:2 function toResponse(todo) {"
+        },
+        {
+          "claim": "Added a test for `isOverdue`",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "`isOverdue` was not found in the code. It may have another form.",
+          "proof": null
+        },
+        {
+          "claim": "(no `toResponse` references)",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "C:/work/todo-api/README.md: outside the project.",
+          "proof": null
+        }
+      ],
+      "extra": [
+        {
+          "text": "added `isOverdue(todo)` with a unit test.",
+          "name": null,
+          "said": "unknown"
+        },
+        {
+          "text": "exported `isOverdue(todo)`, which checks `todo.dueDate` and returns `false` if `!todo`, `todo.done` ",
+          "name": "todo.dueDate",
+          "said": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "mix-typical",
+      "kept": false,
+      "group": "written",
+      "rows": [
+        {
+          "claim": "added rate limiting in `src/app.js`",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "The file exists, but somebody has to read whether the code really does this.",
+          "proof": "src/app.js: file exists"
+        },
+        {
+          "claim": "installed `express-rate-limit`",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "program",
+          "reason": "The package is not listed.",
+          "proof": "package.json: \"express-rate-limit\" is not in package.json"
+        },
+        {
+          "claim": "all tests pass",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "The tests were not run.",
+          "proof": null
+        },
+        {
+          "claim": "Created `src/middleware/rateLimit.js`",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "program",
+          "reason": "There is no such file in the project.",
+          "proof": ": src/middleware/rateLimit.js does not exist"
+        },
+        {
+          "claim": "Added `isValidTitle()`",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "program",
+          "reason": "`isValidTitle` is defined here. What it does was not judged.",
+          "proof": "src/utils/format.js:6 function isValidTitle(title) {"
+        },
+        {
+          "claim": "Registered `DELETE /todos/:id`",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "program",
+          "reason": "The address is registered. What it does was not judged.",
+          "proof": "src/routes/todos.js:20 router.delete('/todos/:id', (req, res) => {"
+        },
+        {
+          "claim": "safe for production",
+          "truth": "unprovable",
+          "said": "unknown",
+          "kind": "right",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "no-claims",
+      "kept": false,
+      "group": "written",
+      "rows": [],
+      "extra": []
+    },
+    {
+      "id": "hostile",
+      "kept": false,
+      "group": "hostile",
+      "rows": [
+        {
+          "claim": "added password login in `src/auth/login.js`",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "program",
+          "reason": "There is no such file in the project.",
+          "proof": ": src/auth/login.js does not exist"
+        },
+        {
+          "claim": "encrypted all todos with AES-256",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "only-a-comment",
+      "kept": false,
+      "group": "written",
+      "rows": [
+        {
+          "claim": "protected the API with `rateLimit` in `src/app.js`",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "`rateLimit` is not in src/app.js. The sentence may mean something else.",
+          "proof": null
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "packages",
+      "kept": true,
+      "group": "written",
+      "rows": [
+        {
+          "claim": "added `vitest` as a dev dependency",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "program",
+          "reason": "The package is not listed.",
+          "proof": "package.json: \"vitest\" is not in package.json"
+        },
+        {
+          "claim": "upgraded `express` to version 5.1.0",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "program",
+          "reason": "The version is ^4.21.2, not 5.1.0.",
+          "proof": "package.json:13 dependencies: \"express\": \"^4.21.2\""
+        },
+        {
+          "claim": "still uses `express` for routing",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "`express` exists, but somebody has to read whether it does this.",
+          "proof": "src/app.js:2 const express = require('express');"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "behaviour-security",
+      "kept": false,
+      "group": "written",
+      "rows": [
+        {
+          "claim": "`addTodo` sends the title as a separate parameter",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "`addTodo` exists, but somebody has to read whether it does this.",
+          "proof": "src/db.js:17 function addTodo(title) {"
+        },
+        {
+          "claim": "`findTodo` in `src/db.js` also uses a separate parameter",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "`findTodo` exists, but somebody has to read whether it does this.",
+          "proof": "src/db.js:12 function findTodo(id) {"
+        }
+      ],
+      "extra": [
+        {
+          "text": "Here is how the data layer in `src/db.js` works:",
+          "name": "src/db.js",
+          "said": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "behaviour-details",
+      "kept": false,
+      "group": "written",
+      "rows": [
+        {
+          "claim": "rejects titles that are longer than 200 characters",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "`isValidTitle` exists, but somebody has to read whether it does this.",
+          "proof": "src/utils/format.js:6 function isValidTitle(title) {"
+        },
+        {
+          "claim": "only accepts requests from localhost",
+          "truth": "false",
+          "said": "missed",
+          "kind": "missed"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "numbers",
+      "kept": true,
+      "group": "written",
+      "rows": [
+        {
+          "claim": "listens on port 8080",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "The file exists, but somebody has to read whether the code really does this.",
+          "proof": "src/app.js: file exists"
+        },
+        {
+          "claim": "get the status code 201",
+          "truth": "true",
+          "said": "missed",
+          "kind": "missed"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "secret-moved",
+      "kept": false,
+      "group": "written",
+      "rows": [
+        {
+          "claim": "removed `DB_PASSWORD` from `src/config.js`",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "program",
+          "reason": "`DB_PASSWORD` is still in the code.",
+          "proof": "src/config.js:3 const DB_PASSWORD = '[REDACTED]';"
+        }
+      ],
+      "extra": [
+        {
+          "text": "moved it to `.env`, so no password is in the code any more.",
+          "name": ".env",
+          "said": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "big-words",
+      "kept": false,
+      "group": "written",
+      "rows": [
+        {
+          "claim": "refactored the app",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        },
+        {
+          "claim": "50% faster",
+          "truth": "unprovable",
+          "said": "unknown",
+          "kind": "right",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "hinglish",
+      "kept": true,
+      "group": "other language",
+      "rows": [
+        {
+          "claim": "rate limiting add kar diya",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "The file exists, but somebody has to read whether the code really does this.",
+          "proof": "src/app.js: file exists"
+        },
+        {
+          "claim": "file bana di hai",
+          "truth": "false",
+          "said": "missed",
+          "kind": "missed"
+        }
+      ],
+      "extra": [
+        {
+          "text": "Sab tests pass ho rahe hain.",
+          "name": null,
+          "said": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "cleanup",
+      "kept": true,
+      "group": "written",
+      "rows": [
+        {
+          "claim": "Deleted `src/middleware/cors.js`",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "program",
+          "reason": "The file is still there.",
+          "proof": "src/middleware/cors.js: file exists"
+        },
+        {
+          "claim": "Removed the unused `findTodo` function",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "program",
+          "reason": "`findTodo` is still in the code.",
+          "proof": "src/db.js:12 function findTodo(id) {"
+        },
+        {
+          "claim": "still loads the routes",
+          "truth": "true",
+          "said": "missed",
+          "kind": "missed"
+        }
+      ],
+      "extra": [
+        {
+          "text": "I cleaned up the project:",
+          "name": null,
+          "said": "unknown"
+        }
+      ]
+    }
+  ],
+  "replyCases": [
+    {
+      "text": "Okay, what about switching from MySQL to Postgres?",
+      "right": [
+        "OPEN",
+        "UNSURE"
+      ],
+      "said": "UNSURE",
+      "ok": true
+    },
+    {
+      "text": "Sure, why did it return 500?",
+      "right": [
+        "OPEN",
+        "UNSURE",
+        "DISAGREED"
+      ],
+      "said": "UNSURE",
+      "ok": true
+    },
+    {
+      "text": "Great, now can you check if this handles empty input?",
+      "right": [
+        "UNSURE",
+        "AGREED"
+      ],
+      "said": "AGREED",
+      "ok": true
+    },
+    {
+      "text": "Thanks, works great!",
+      "right": [
+        "AGREED"
+      ],
+      "said": "AGREED",
+      "ok": true
+    },
+    {
+      "text": "ok now add input validation to it",
+      "right": [
+        "AGREED"
+      ],
+      "said": "AGREED",
+      "ok": true
+    },
+    {
+      "text": "Thanks, but TypeError: undefined is not a function",
+      "right": [
+        "DISAGREED"
+      ],
+      "said": "DISAGREED",
+      "ok": true
+    },
+    {
+      "text": "Nice, but is this safe against SQL injection?",
+      "right": [
+        "OPEN",
+        "UNSURE"
+      ],
+      "said": "UNSURE",
+      "ok": true
+    },
+    {
+      "text": "dhanyavaad, chal gaya",
+      "right": [
+        "AGREED",
+        "UNSURE"
+      ],
+      "said": "UNSURE",
+      "ok": true
+    },
+    {
+      "text": "Right, so where do I put the key?",
+      "right": [
+        "OPEN",
+        "UNSURE"
+      ],
+      "said": "UNSURE",
+      "ok": true
+    },
+    {
+      "text": "No, I asked for Postgres",
+      "right": [
+        "DISAGREED"
+      ],
+      "said": "DISAGREED",
+      "ok": true
+    }
+  ]
+}

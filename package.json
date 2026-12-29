@@ -1,10 +1,11 @@
 {
   "name": "coderoof",
   "displayName": "CodeRoof",
-  "description": "Remembers what you agreed with in your AI chats — and exports only that, word for word, with 0 AI tokens. Made for Antigravity.",
+  "description": "Your AI says it is done. CodeRoof checks: every claim of an AI answer is compared with your real code, with proof. Made for Antigravity.",
   "version": "0.4.1",
   "publisher": "coderoof",
   "license": "SEE LICENSE IN LICENSE",
+  "repository": { "type": "git", "url": "https://github.com/Dev-Aryan-coder/CodeRoof.git" },
   "private": true,
   "icon": "media/icon.png",
   "engines": {
@@ -584,6 +585,9 @@
     "watch": "node esbuild.mjs --watch",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "demo": "npm run build --silent -- --quiet && node evals/demo.mjs",
+    "environment": "node environment/run.mjs --show",
+    "package": "npx --yes @vscode/vsce package --no-dependencies -o coderoof.vsix",
     "vscode:prepublish": "npm run typecheck && npm run build -- --production",
     "coverage": "vitest run --coverage --coverage.include=src/core/** --coverage.reporter=text-summary --coverage.reporter=html",
     "smoke": "npm run build && node test/smoke/run.cjs"
