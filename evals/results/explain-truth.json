@@ -1,0 +1,690 @@
+{
+ "judge": "Future AGI groundedness, turing_flash",
+ "mode": "truth",
+ "rows": [
+  {
+   "id": "src/app.js:9-9",
+   "version": "old",
+   "what": "piece 1",
+   "says": "- `L9` — Sets up the `GET /todos` **route** (a pairing of a web address and an action). When someone asks for `/todos`, it sends back the whole `todos` list as JSON. Without it, clients could not view the list of todos.\n| `GET /todos` handler | `src/app.js` L9 | `req`, `res` | JSON list of `todos` | Express when a client sends `GET /todos` |",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately describes the function of line 9 in the provided source code, which is to handle GET requests for the todos list. All claims regarding the route, the JSON response, and the purpose of the handler are directly supported by the provided context. No external knowledge or unsupported extrapolations were introduced."
+  },
+  {
+   "id": "src/app.js:9-9",
+   "version": "old",
+   "what": "piece 2",
+   "says": "- **route** — a rule connecting an HTTP method and URL path (like `GET /todos`) to the code that handles it.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output provides a definition of a route that is consistent with the code provided in the context. It correctly identifies the concept of connecting an HTTP method and URL path to handler code, which is exemplified by the app.get and app.post lines in the source. The explanation is strictly grounded in the provided context and does not introduce external information."
+  },
+  {
+   "id": "src/app.js:9-9",
+   "version": "new",
+   "what": "piece 1",
+   "says": "**In short:** Sends the full list of tasks back to whoever asks for `/todos`.\n- `L9` — registers a `GET` route for the path `/todos`. When a request arrives, Express runs the arrow function with `req` (the incoming request) and `res` (the outgoing reply). `res.json(todos)` converts the `todos` list to JSON and sends it back with status `200` by default.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The explanation accurately describes the functionality of the code on line 9 based on the provided context. It correctly identifies the route registration and the behavior of the response method without introducing external information or unsupported claims. The summary is strictly grounded in the provided code snippet."
+  },
+  {
+   "id": "src/app.js:9-9",
+   "version": "new",
+   "what": "piece 2",
+   "says": "**Why it is written like this:** `GET` is the standard request type for reading data without changing anything. Putting the whole handler on one line works because it only returns `todos` with no extra checks.\n**Example:** `todos` holds `[{ id: 1, title: \"Buy milk\", done: false }]` → client sends `GET /todos` → server replies with `200` and that exact JSON list.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately explains the GET handler on line 9 of the provided code. It correctly identifies that the handler returns the todos array and provides a valid example of how the JSON response would appear. The explanation is strictly grounded in the provided context without introducing external information."
+  },
+  {
+   "id": "src/app.js:11-15",
+   "version": "old",
+   "what": "piece 1",
+   "says": "- `L11–15` — Sets up the `POST /todos` route for creating a new todo. It builds a todo **object** (a group of named values) with a new `id` (then adds 1 to `nextId` using `++`), the `title` from `req.body.title`, and `done: false`. It pushes that object into `todos` and responds with **status code** (a numeric result code) `201` (\"Created\") and the new todo. Without it, users could not add todos.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately describes the functionality of lines 11-15 based on the provided code snippet. It correctly identifies the creation of the todo object, the incrementing of the ID, the push operation to the array, and the HTTP 201 response. All claims are directly traceable to the context provided."
+  },
+  {
+   "id": "src/app.js:11-15",
+   "version": "old",
+   "what": "piece 2",
+   "says": "| `POST /todos` handler | `src/app.js` L11–15 | `req` (expects `req.body.title`), `res` | Status `201` and the new todo object | Express when a client sends `POST /todos` |\n1. They send `POST /todos` with the JSON body `{ \"title\": \"Buy milk\" }`.\n3. `L11` matches the `POST /todos` route.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately describes the POST /todos handler found in lines 11-15 of the provided context. It correctly identifies the expected request body, the status code returned, and the logic for creating a new todo object. The steps provided are directly traceable to the code implementation and the expected behavior of an Express route."
+  },
+  {
+   "id": "src/app.js:11-15",
+   "version": "new",
+   "what": "piece 1",
+   "says": "**In short:** Creates a new task with the next available number, saves it to the list, and sends it back.\n- `L11` — registers a `POST` route at `/todos`, which is used for creating new items.\n- `L12` — creates a new task object with three fields: `id` gets `nextId++`, `title` comes from `req.body.title`, and `done` starts as `false`. `nextId++` uses the current number first and then adds `1` for next time.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately describes the functionality of lines 11 and 12 based on the provided code snippet. It correctly identifies the route registration, the creation of the todo object, and the incrementing behavior of the nextId variable. All claims are directly traceable to the context provided."
+  },
+  {
+   "id": "src/app.js:11-15",
+   "version": "new",
+   "what": "piece 2",
+   "says": "- `L13` — `todos.push(todo)` appends the new task to the end of the `todos` list.\n- `L14` — sends status `201` and the newly created `todo` as JSON. The caller learns the new `id` from this reply.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately describes the functionality of lines 13 and 14 based on the provided code snippet. Each claim is directly traceable to the logic defined in the context, and no external knowledge or unsupported speculation was introduced. The explanation correctly identifies the array operation and the HTTP response behavior."
+  },
+  {
+   "id": "src/app.js:11-15",
+   "version": "new",
+   "what": "piece 3",
+   "says": "**Why it is written like this:** The server generates `id` instead of trusting the caller. If two clients picked numbers themselves, both could choose `1` and clash. `done` starts as `false` because a brand-new task is not finished yet. Status `201` means \"Created,\" which is more specific than `200` (\"OK\") for new items. There is a bug here: it does not check whether `req.body` or `req.body.title` is missing or blank, so bad requests can crash or save `title: undefined` (check it with `/codereview`).",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately explains the logic of the provided code, specifically addressing the id generation, the default done status, and the HTTP 201 status code. The identification of the missing validation for req.body.title is a logical deduction based on the provided code snippet. The explanation remains strictly grounded in the provided context without introducing external information."
+  },
+  {
+   "id": "src/app.js:11-15",
+   "version": "new",
+   "what": "piece 4",
+   "says": "**Example:** `nextId` is `1` and client sends `POST /todos` with `{ \"title\": \"Buy milk\" }` → `todo` becomes `{ id: 1, title: \"Buy milk\", done: false }` and `nextId` becomes `2` → `todos` now has that one object → server replies `201` with `{ id: 1, title: \"Buy milk\", done: false }`.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately describes the logic of the POST /todos endpoint defined in the provided code. It correctly identifies how the todo object is constructed using the nextId variable, how it is added to the todos array, and the resulting server response. The explanation is strictly limited to the provided context without injecting external knowledge."
+  },
+  {
+   "id": "src/app.js:17-22",
+   "version": "old",
+   "what": "piece 1",
+   "says": "- `L17–22` — Sets up the `PATCH /todos/:id` route for updating one todo by its ID (`:id` is a placeholder in the URL). On `L18`, it turns `req.params.id` from text into a number with `Number(...)` and searches `todos` with `.find(...)`. On `L19`, if no match exists, it stops early with `return` and sends status `404` (\"Not found\") plus `{ error: 'not found' }`. On `L20–21`, it converts `req.body.done` to a **boolean** (strictly `true` or `false`) and sends back the updated todo. Without `L19`, updating a missing ID would crash the handler when trying to set `todo.done`.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately describes the functionality of the provided code snippet from lines 17 to 22. It correctly identifies the route setup, the ID conversion, the error handling for missing items, and the boolean conversion of the request body. Although the output is truncated, the information provided is fully grounded in the context."
+  },
+  {
+   "id": "src/app.js:17-22",
+   "version": "old",
+   "what": "piece 2",
+   "says": "| `PATCH /todos/:id` handler | `src/app.js` L17–22 | `req` (expects `req.params.id`, `req.body.done`), `res` | Updated todo object, or status `404` and `{ error: 'not found' }` | Express when a client sends `PATCH /todos/:id` |",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately summarizes the functionality of the PATCH handler defined in lines 17-22 of the provided code. It correctly identifies the expected request parameters, the logic for updating the todo status, and the possible response outcomes. All information is strictly derived from the provided context."
+  },
+  {
+   "id": "src/app.js:17-22",
+   "version": "new",
+   "what": "piece 1",
+   "says": "**In short:** Finds one task by its number, updates whether it is done, and returns the updated task (or an error if missing).\n- `L17` — registers a `PATCH` route at `/todos/:id`. The `:id` part acts as a placeholder that matches any value, like `/todos/2`.\n- `L18` — converts `req.params.id` from text to a number with `Number(...)`, then searches `todos` with `.find(...)` for the task whose `t.id` matches.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately describes the functionality of the provided code snippet from lines 17 and 18. Every claim made, such as the registration of the PATCH route and the conversion of the ID parameter, is directly traceable to the provided context. The explanation is concise and avoids injecting any external knowledge."
+  },
+  {
+   "id": "src/app.js:17-22",
+   "version": "new",
+   "what": "piece 2",
+   "says": "- `L19` — if no task matched, `todo` is `undefined`. `!todo` is true, so it immediately sends status `404` with `{ error: 'not found' }` and stops using `return`.\n- `L20` — sets `todo.done` to `Boolean(req.body.done)`, converting values like `1`, `0`, or `\"yes\"` into `true` or `false`. Because `todo` points to the object inside `todos`, this updates the stored list directly.\n- `L21` — sends back the updated `todo` as JSON with status `200`.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output includes external knowledge regarding how the Boolean constructor handles specific inputs like '1', '0', or 'yes', which is not present in the provided context. While the code logic is correctly identified, the explanation incorporates technical details about JavaScript type conversion that are not grounded in the source text. To improve, restrict the explanation strictly to the operations explicitly defined in the provided code lines."
+  },
+  {
+   "id": "src/app.js:17-22",
+   "version": "new",
+   "what": "piece 3",
+   "says": "**Why it is written like this:** `PATCH` is used for partial updates to an existing item. `return` on `L19` stops the function so it does not try to edit `undefined` or send a second reply. `Number(...)` is needed because `===` checks type as well as value, so `1 === \"1\"` would be `false`. There is a bug here: if `req.body` is missing it can throw, and if `done` is omitted `Boolean(undefined)` silently resets `todo.done` to `false` (check it with `/codereview`).",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately explains the code logic, such as the use of PATCH for updates, the purpose of the return statement on L19, and the necessity of Number() for type-safe comparison. The identified potential bugs regarding missing req.body and the behavior of Boolean(undefined) are logical deductions based on the provided code snippet. The explanation remains strictly grounded in the provided context without introducing external information."
+  },
+  {
+   "id": "src/app.js:17-22",
+   "version": "new",
+   "what": "piece 4",
+   "says": "**Example:** `todos` holds `[{ id: 1, title: \"Buy milk\", done: false }]` → client sends `PATCH /todos/1` with `{ \"done\": true }` → `req.params.id` is `\"1\"`, `Number(\"1\")` is `1`, `.find(...)` returns that task → `todo.done` becomes `true` → server replies `200` with `{ id: 1, title: \"Buy milk\", done: true }`. If the client sends `PATCH /todos/99`, `.find(...)` returns `undefined` → server replies `404` with `{ error: 'not found' }`.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately explains the PATCH endpoint logic by tracing the execution flow from the request parameters to the server response. It correctly identifies how the code handles both successful updates and 404 errors using the provided context. The explanation is strictly grounded in the provided code snippet and does not introduce external information."
+  },
+  {
+   "id": "src/utils/format.js:1-4",
+   "version": "old",
+   "what": "piece 1",
+   "says": "*(Note: No changes were made to `toResponse` or any file—this request asked for an explanation only, so `toResponse` remains in `src/utils/format.js`.)*\n- `L1` — A comment explaining that this file contains small helpers for shaping todos into API responses. Leaving it out only skips human notes.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output fails to explain the full content of the provided code, as it ignores the isValidTitle function defined on lines 6-8. Furthermore, the output includes meta-commentary about the request process rather than focusing solely on explaining the code functionality. To improve, the response should describe both exported functions and their specific logic without referencing the user's request or external file status."
+  },
+  {
+   "id": "src/utils/format.js:1-4",
+   "version": "old",
+   "what": "piece 2",
+   "says": "- `L2–4` — Defines `toResponse(todo)`, which is in this file and returns a clean object containing `id`, `title` with extra spaces at the start and end trimmed off (`.trim()`), and `done` converted to a boolean (`true` or `false`). Without it, callers using this helper would not get normalized spacing or a guaranteed boolean for `done`.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately describes the function defined in lines 2-4 of the provided code. It correctly identifies the trimming of the title and the boolean conversion of the done property. The explanation is fully grounded in the provided context without injecting external information."
+  },
+  {
+   "id": "src/utils/format.js:1-4",
+   "version": "old",
+   "what": "piece 3",
+   "says": "- `L10` — Uses `module.exports` to **export** (share) `toResponse` and `isValidTitle` so other files can load them with `require(...)`. Without this line, other files (including `test/format.test.js`) could not use either function.\nThe local check counted `0` named functions in `src/app.js` (because its handlers are inline arrow functions) and `2` functions in `src/utils/format.js` (longest: `toResponse`, 3 lines).",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output includes information about 'src/app.js' and specific function counts that are not present in the provided context. While the explanation of 'L10' is grounded, the inclusion of external analysis regarding other files violates the requirement to use only provided information. Please restrict the response strictly to the content found within the provided context."
+  },
+  {
+   "id": "src/utils/format.js:1-4",
+   "version": "old",
+   "what": "piece 4",
+   "says": "| `toResponse` | `src/utils/format.js` L2–4 | `todo` object | `{ id, title, done }` with trimmed title and boolean `done` | Exported for other files (test file: `test/format.test.js`) |\nIf instead they pass `{ title: '  Buy milk  ', done: 1 }` to `toResponse` in `src/utils/format.js`, `L3` returns `{ id: ..., title: 'Buy milk', done: true }`. Passing `'   '` to `isValidTitle` fails `title.trim().length > 0` on `L7` and returns `false`.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output references a test file 'test/format.test.js' which is not mentioned anywhere in the provided context. While the functional descriptions of 'toResponse' and 'isValidTitle' are accurate to the code, the inclusion of external file references violates the grounding requirement. Please remove references to files or information not explicitly present in the provided context."
+  },
+  {
+   "id": "src/utils/format.js:1-4",
+   "version": "new",
+   "what": "piece 1",
+   "says": "**In short:** Takes a task object and returns a clean copy with a trimmed title and a true/false `done` flag.\n- `L1` — a comment saying these helpers turn tasks into API responses.\n- `L2` — defines the function `toResponse`, which takes one input named `todo`.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately summarizes the function of the code provided in the context. It correctly identifies the purpose of the comment on L1 and the function definition on L2. The description of the return object matches the logic implemented in L3."
+  },
+  {
+   "id": "src/utils/format.js:1-4",
+   "version": "new",
+   "what": "piece 2",
+   "says": "- `L3` — returns a brand-new object with three fields: copies `todo.id`, calls `todo.title.trim()` to cut spaces at both ends, and calls `Boolean(todo.done)` to turn values like `0` or `1` into `false` or `true`.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately describes the functionality of line 3 in the provided context. It correctly identifies the object creation, the trimming of the title field, and the boolean conversion of the done field. The explanation is strictly grounded in the provided code snippet without introducing external information."
+  },
+  {
+   "id": "src/utils/format.js:1-4",
+   "version": "new",
+   "what": "piece 3",
+   "says": "**Why it is written like this:** Databases sometimes store `done` as `0` or `1` (as seen in `test/format.test.js`), and titles may arrive with extra spaces. Returning a fresh object guarantees only `id`, `title`, and `done` are exposed and never mutates the original input. There is a bug here: if `todo.title` is missing or not a string, `todo.title.trim()` crashes (check it with `/codereview`).",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output references 'test/format.test.js' and a '/codereview' command, neither of which are present in the provided context. While the explanation of the code's functionality is accurate, it relies on external information regarding database storage formats and testing files. To improve, the response should restrict its analysis strictly to the logic defined within the provided code snippet."
+  },
+  {
+   "id": "src/utils/format.js:1-4",
+   "version": "new",
+   "what": "piece 4",
+   "says": "**Example:** `toResponse({ id: 1, title: ' buy milk ', done: 0 })` → `id` stays `1`, `' buy milk '.trim()` becomes `'buy milk'`, `Boolean(0)` becomes `false` → returns `{ id: 1, title: 'buy milk', done: false }`.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately explains the toResponse function by tracing its logic to lines 2-4 of the provided context. It correctly identifies the trimming of the title and the boolean conversion of the done status without introducing external information. To improve, ensure the explanation also briefly mentions the purpose of the file as described in line 1."
+  },
+  {
+   "id": "src/utils/format.js:6-8",
+   "version": "old",
+   "what": "piece 1",
+   "says": "- `L6–8` — Defines `isValidTitle(title)`, which checks three things: `title` is text (`typeof title === 'string'`), it still has at least one character after trimming spaces (`title.trim().length > 0`), and its total length is at most `200` characters (`title.length <= 200`). It gives back `true` or `false`. Without all three checks, non-text values, blank spaces, or overly long titles would pass.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately describes the function defined in lines 6-8 of the provided source code. It correctly identifies the three validation conditions and explains their purpose based solely on the logic present in the context. The explanation is fully grounded and contains no external information or unsupported extrapolations."
+  },
+  {
+   "id": "src/utils/format.js:6-8",
+   "version": "old",
+   "what": "piece 2",
+   "says": "- `L10` — Uses `module.exports` to **export** (share) `toResponse` and `isValidTitle` so other files can load them with `require(...)`. Without this line, other files (including `test/format.test.js`) could not use either function.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output references 'test/format.test.js', which is not mentioned in the provided context. While the explanation of module.exports is technically accurate, it includes an external file reference that cannot be verified from the source text. To improve, remove the specific mention of the test file to ensure the response remains strictly grounded in the provided context."
+  },
+  {
+   "id": "src/utils/format.js:6-8",
+   "version": "old",
+   "what": "piece 3",
+   "says": "| `isValidTitle` | `src/utils/format.js` L6–8 | `title` | `true` or `false` | Exported for other files (test file: `test/format.test.js`) |\nIf instead they pass `{ title: '  Buy milk  ', done: 1 }` to `toResponse` in `src/utils/format.js`, `L3` returns `{ id: ..., title: 'Buy milk', done: true }`. Passing `'   '` to `isValidTitle` fails `title.trim().length > 0` on `L7` and returns `false`.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output references a test file 'test/format.test.js' and specific logic regarding 'id' values that are not present in the provided context. While the explanation of the functions is accurate to the code, it introduces external information not found in the source text. To improve, ensure all references are strictly limited to the provided file content."
+  },
+  {
+   "id": "src/utils/format.js:6-8",
+   "version": "new",
+   "what": "piece 1",
+   "says": "**In short:** Checks whether a title is real text, not blank spaces, and no longer than 200 characters.\n- `L6` — defines `isValidTitle`, taking one input named `title`.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately describes the function isValidTitle defined on line 6 of the provided context. It correctly identifies that the function validates if the input is a string, contains non-whitespace characters, and does not exceed 200 characters. All claims are directly supported by the code snippet provided in the context."
+  },
+  {
+   "id": "src/utils/format.js:6-8",
+   "version": "new",
+   "what": "piece 2",
+   "says": "- `L7` — checks three rules joined by `&&` (all three must be true): `typeof title === 'string'` makes sure it is text, `title.trim().length > 0` rejects empty or space-only text, and `title.length <= 200` enforces a length limit. Note that the 200-character check measures the untrimmed `title`, so spaces around a short title still count toward `200`.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately describes the logic of the isValidTitle function found on line 7 of the provided context. It correctly identifies the three conditions being checked and explains the behavior of the length constraint relative to whitespace. The explanation is fully grounded in the provided code snippet."
+  },
+  {
+   "id": "src/utils/format.js:6-8",
+   "version": "new",
+   "what": "piece 3",
+   "says": "**Why it is written like this:** Checking `typeof title === 'string'` first matters because `&&` stops early if the left side is false. If someone sends `123` or `null`, it safely returns `false` instead of crashing when calling `.trim()`. The length cap keeps overly long text out of storage.\n- `isValidTitle('   ')` → is a string (`true`) → `'   '.trim().length > 0` is `0 > 0` (`false`) → stops early and returns `false`.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately explains the logic of the isValidTitle function by referencing the short-circuiting behavior of the && operator and the specific conditions defined in the code. It correctly identifies that the function prevents errors by checking the type before calling .trim() and enforces a length constraint. All claims are directly supported by the provided code snippet."
+  },
+  {
+   "id": "src/utils/format.js:6-8",
+   "version": "new",
+   "what": "piece 4",
+   "says": "- `isValidTitle('buy milk')` → is a string (`true`) → `'buy milk'.trim().length` is `8 > 0` (`true`) → `'buy milk'.length` is `8 <= 200` (`true`) → returns `true`.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately explains the logic of the isValidTitle function by tracing the conditions defined in line 7 of the provided context. It correctly identifies the three checks performed: verifying the input is a string, ensuring the trimmed length is greater than zero, and confirming the total length does not exceed 200 characters. The example provided is consistent with the code logic and relies solely on the provided context."
+  },
+  {
+   "id": "src/db.js:6-10",
+   "version": "old",
+   "what": "piece 1",
+   "says": "- `L6–10` — Defines `query(sql, params = [])`. **SQL** is the text language apps use to ask a database to read, add, or delete data. **Params** (short for parameters) are extra values kept separate from the SQL text; `= []` means \"use an empty list if none are given.\" On `L8`, it logs the database name, the SQL text, and the values to the console. On `L9`, it always returns `rows`. Without this function, `findTodo`, `addTodo`, and the delete route could not run any database commands.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output includes a claim that the function is required for a 'delete route' to run database commands, but the provided context does not mention a delete route. Additionally, the definition of SQL as a language used to 'read, add, or delete data' relies on external knowledge not present in the provided snippet. To improve, ensure all functional claims are explicitly supported by the provided lines of code."
+  },
+  {
+   "id": "src/db.js:6-10",
+   "version": "new",
+   "what": "piece 1",
+   "says": "- `L6` — Starts `query` with two inputs: `sql` (the command text) and `params` (extra values). If the caller skips `params`, it defaults to `[]`.\n- `L7` — A comment noting that a real app would send `sql` to the server at `config.db.host` instead of logging it.\n- `L8` — Prints `[db todos]` (using `config.db.database`), followed by the `sql` text and the `params` list.\n- `L9` — Returns `rows`, which is always the empty list `[]`.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately describes the functionality of the query function defined in lines 6-10 of the provided context. It correctly identifies the parameters, the logging behavior, and the return value. All claims are directly supported by the provided source code."
+  },
+  {
+   "id": "src/db.js:6-10",
+   "version": "new",
+   "what": "piece 2",
+   "says": "- `L10` — Closes the `query` function.\n**Why it is written like this:** Keeping all database calls inside one `query` helper puts the logging and return step in one place instead of repeating it in `findTodo`, `addTodo`, and `DELETE /todos/:id`. No real database package is installed or connected in this project.\n**Example:** `query('DELETE FROM todos WHERE id = ?', ['7'])` → logs `[db todos] DELETE FROM todos WHERE id = ? [ '7' ]` → returns `[]`.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output references a 'DELETE /todos/:id' function, which is not present in the provided context. Additionally, the example provided in the output includes a specific log format that does not match the code in the context, as the context uses 'config.db.database' rather than the hardcoded string 'todos'. To improve accuracy, ensure all referenced functions and log outputs are strictly limited to the provided source code."
+  },
+  {
+   "id": "src/db.js:12-15",
+   "version": "old",
+   "what": "piece 1",
+   "says": "- `L6–10` — Defines `query(sql, params = [])`. **SQL** is the text language apps use to ask a database to read, add, or delete data. **Params** (short for parameters) are extra values kept separate from the SQL text; `= []` means \"use an empty list if none are given.\" On `L8`, it logs the database name, the SQL text, and the values to the console. On `L9`, it always returns `rows`. Without this function, `findTodo`, `addTodo`, and the delete route could not run any database commands.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output mentions a 'delete route' as a dependency of the query function, but there is no mention of a delete route in the provided context. Additionally, the explanation includes external definitions of SQL and parameters that are not present in the provided source code snippet. Please restrict the explanation to only the functions and logic explicitly defined in the provided context."
+  },
+  {
+   "id": "src/db.js:12-15",
+   "version": "old",
+   "what": "piece 2",
+   "says": "- `L12–15` — Defines `findTodo(id)` to look up one todo item by its ID. As the comment on `L13` notes, it is a demo planted for `/codebase-security`: `L14` builds the SQL string by gluing `id` directly onto the text with `+` instead of passing it separately in `params` (a pattern known as **SQL injection** risk when real user input reaches a real database). Without this function, the `GET` route could not look up a todo.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output includes a claim that 'Without this function, the GET route could not look up a todo,' which is not supported by the provided context. The context defines the database layer but does not contain information regarding the existence or requirements of a GET route. To improve, remove speculative claims about external components not present in the source material."
+  },
+  {
+   "id": "src/db.js:12-15",
+   "version": "old",
+   "what": "piece 3",
+   "says": "- `L17–20` — Defines `addTodo(title)` to insert a new todo item with `done` set to `false`. Unlike `findTodo`, `L19` puts `?` placeholders inside the SQL text and sends `[title, false]` separately in `params` (a **parameterized query**). Without this function, the `POST` route could not save a new todo.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output claims that 'Without this function, the POST route could not save a new todo,' which is an unsupported extrapolation as the provided context does not contain information about any POST routes. Additionally, the context provided is truncated and does not include the full file content, making the claim about the necessity of the function for a specific route unverifiable. To improve, remove references to external components like API routes that are not defined in the provided source cod"
+  },
+  {
+   "id": "src/db.js:12-15",
+   "version": "old",
+   "what": "piece 4",
+   "says": "- `L22` — Uses `module.exports` to share `query`, `findTodo`, and `addTodo` so other files can import them. Without this line, `require('../db')` in `src/routes/todos.js` would get an empty object and every call like `db.findTodo(...)` would fail.\n| `query` | `src/db.js` L6–10 | `sql` (string), `params` (array, default `[]`) | `rows` (always `[]` in this demo) | `findTodo`, `addTodo`, and `DELETE /todos/:id` in `src/routes/todos.js` |",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output references 'DELETE /todos/:id' and 'src/routes/todos.js', neither of which are present in the provided context. Additionally, the explanation regarding the consequences of missing module.exports relies on external knowledge about how Node.js require statements function, which is not explicitly stated in the provided text. To improve, ensure all referenced files and logic are strictly contained within the provided context."
+  },
+  {
+   "id": "src/db.js:12-15",
+   "version": "old",
+   "what": "piece 5",
+   "says": "| `findTodo` | `src/db.js` L12–15 | `id` (text from URL) | Result of `query(...)` (`[]`) | `GET /todos/:id` in `src/routes/todos.js` |\nIf the same caller then asks for **`GET /todos/3`**, L9 calls `db.findTodo(\"3\")`, `src/db.js` L14 logs `SELECT * FROM todos WHERE id = 3 []` and returns `[]`, so L10 sees `!found.length` is true and answers `404` with `{ \"error\": \"not found\" }`.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output references 'src/routes/todos.js' and specific line numbers like L9 and L10 which are not present in the provided context. Additionally, the output describes the behavior of an external route handler that is not defined in the provided source code. To improve, ensure the explanation is strictly limited to the logic defined within the provided src/db.js file."
+  },
+  {
+   "id": "src/db.js:12-15",
+   "version": "old",
+   "what": "piece 6",
+   "says": "- **Mixing up `params` and string joining:** `findTodo` (`src/db.js` L14) joins `id` straight into the SQL text with `+`, whereas `addTodo` (`L19`) and `DELETE` (`src/routes/todos.js` L21) use `?` placeholders and pass values in the second argument array.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output references a 'DELETE' function located at 'src/routes/todos.js' L21, which is not present in the provided context. The context only contains 'src/db.js' and does not include any information regarding external route files or their contents. To improve, ensure all cited file paths and code references are strictly limited to the provided source material."
+  },
+  {
+   "id": "src/db.js:12-15",
+   "version": "new",
+   "what": "piece 1",
+   "says": "- `L12` — Starts `findTodo`, taking one input: `id`, the to-do number to look up.\n- `L13` — A comment warning that this line deliberately mixes user text into SQL as a security demo.\n- `L14` — Joins `\"SELECT * FROM todos WHERE id = \"` and `id` with `+`, then passes that combined string to `query` and returns the result (`[]`).\n- `L15` — Closes the `findTodo` function.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately describes the function findTodo defined in lines 12-15 of the provided context. It correctly identifies the purpose of the function, the specific line containing the security warning, and the implementation details of the SQL query construction. All claims are directly traceable to the provided code snippet."
+  },
+  {
+   "id": "src/db.js:12-15",
+   "version": "new",
+   "what": "piece 2",
+   "says": "**Why it is written like this:** Normally you should not write it this way. This line was planted on purpose so a security scanner can flag SQL injection. Waiters passing raw text straight into the database command let callers change the command itself — see `/codereview`.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately identifies that the code in src/db.js was written to demonstrate a SQL injection vulnerability by concatenating user input directly into a query string. This explanation is directly supported by the comment on line 13 of the provided context. The response correctly notes that this practice is insecure and intended for security scanning purposes."
+  },
+  {
+   "id": "src/db.js:12-15",
+   "version": "new",
+   "what": "piece 3",
+   "says": "**Example:** `findTodo('5')` → builds `\"SELECT * FROM todos WHERE id = 5\"` → calls `query(\"SELECT * FROM todos WHERE id = 5\")` → logs `[db todos] SELECT * FROM todos WHERE id = 5 []` → returns `[]`.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately traces the execution flow of the findTodo function as defined in the provided context. It correctly identifies the string concatenation used to build the SQL query and the subsequent call to the query function. The explanation is strictly limited to the provided code and does not introduce external knowledge."
+  },
+  {
+   "id": "src/db.js:17-20",
+   "version": "old",
+   "what": "piece 1",
+   "says": "- `L6–10` — Defines `query(sql, params = [])`. **SQL** is the text language apps use to ask a database to read, add, or delete data. **Params** (short for parameters) are extra values kept separate from the SQL text; `= []` means \"use an empty list if none are given.\" On `L8`, it logs the database name, the SQL text, and the values to the console. On `L9`, it always returns `rows`. Without this function, `findTodo`, `addTodo`, and the delete route could not run any database commands.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output references a 'delete route' which is not present in the provided context. Additionally, the explanation claims that without the query function, the delete route could not run, which is an unsupported extrapolation as no delete route is defined in the provided code snippet."
+  },
+  {
+   "id": "src/db.js:17-20",
+   "version": "old",
+   "what": "piece 2",
+   "says": "- `L17–20` — Defines `addTodo(title)` to insert a new todo item with `done` set to `false`. Unlike `findTodo`, `L19` puts `?` placeholders inside the SQL text and sends `[title, false]` separately in `params` (a **parameterized query**). Without this function, the `POST` route could not save a new todo.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output includes the claim that 'Without this function, the POST route could not save a new todo,' which is an unsupported extrapolation not found in the provided context. While the code defines the function, the context does not contain information regarding the existence or requirements of a POST route. Please remove speculative claims about external routes to ensure the response is strictly grounded in the provided code."
+  },
+  {
+   "id": "src/db.js:17-20",
+   "version": "old",
+   "what": "piece 3",
+   "says": "- `L22` — Uses `module.exports` to share `query`, `findTodo`, and `addTodo` so other files can import them. Without this line, `require('../db')` in `src/routes/todos.js` would get an empty object and every call like `db.findTodo(...)` would fail.\n| `query` | `src/db.js` L6–10 | `sql` (string), `params` (array, default `[]`) | `rows` (always `[]` in this demo) | `findTodo`, `addTodo`, and `DELETE /todos/:id` in `src/routes/todos.js` |",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output references 'DELETE /todos/:id' in 'src/routes/todos.js', which is not present in the provided context. Additionally, the output makes claims about the behavior of 'require('../db')' in a separate file that cannot be verified from the provided snippet. Please ensure all referenced file paths and function usages are explicitly contained within the provided context."
+  },
+  {
+   "id": "src/db.js:17-20",
+   "version": "old",
+   "what": "piece 4",
+   "says": "| `addTodo` | `src/db.js` L17–20 | `title` (string) | Result of `query(...)` (`[]`) | `POST /todos` in `src/routes/todos.js` |\n4. L16 trims the extra spaces to `\"Buy milk\"` and calls `db.addTodo(\"Buy milk\")`.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output includes references to 'src/routes/todos.js' and a specific execution step involving 'Buy milk' that are not present in the provided context. The context only contains the source code for 'src/db.js' and does not describe any external route handlers or specific input processing steps. Please ensure the explanation is derived strictly from the provided code snippets."
+  },
+  {
+   "id": "src/db.js:17-20",
+   "version": "old",
+   "what": "piece 5",
+   "says": "- **Mixing up `params` and string joining:** `findTodo` (`src/db.js` L14) joins `id` straight into the SQL text with `+`, whereas `addTodo` (`L19`) and `DELETE` (`src/routes/todos.js` L21) use `?` placeholders and pass values in the second argument array.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output references a 'DELETE' function located at 'src/routes/todos.js' L21, which is not present in the provided context. While the analysis of 'findTodo' and 'addTodo' is grounded in the provided 'src/db.js' content, the inclusion of external file information violates the grounding criteria. Please restrict your analysis strictly to the provided code snippets."
+  },
+  {
+   "id": "src/db.js:17-20",
+   "version": "new",
+   "what": "piece 1",
+   "says": "- `L17` — Starts `addTodo`, taking one input: `title`, the text of the new task.\n- `L18` — A comment pointing out that this is the safe way to pass values to SQL.\n- `L19` — Calls `query` with placeholders (`?`) in `'INSERT INTO todos (title, done) VALUES (?, ?)'` and passes `[title, false]` separately as `params`. New tasks start with `done` set to `false`. Returns `[]`.\n- `L20` — Closes the `addTodo` function.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately describes the functionality of the addTodo function defined in lines 17-20 of the provided context. It correctly identifies the function parameters, the use of parameterized queries for security, and the default value assigned to the done field. All claims are directly supported by the provided code snippet."
+  },
+  {
+   "id": "src/db.js:17-20",
+   "version": "new",
+   "what": "piece 2",
+   "says": "**Why it is written like this:** Passing `[title, false]` as a separate list prevents SQL injection. A real database fills each `?` with data safely, so quotes or keywords inside `title` can never change the SQL command.\n**Example:** `addTodo('Buy milk')` → calls `query('INSERT INTO todos (title, done) VALUES (?, ?)', ['Buy milk', false])` → logs `[db todos] INSERT INTO todos (title, done) VALUES (?, ?) [ 'Buy milk', false ]` → returns `[]`.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately explains the purpose of the parameterized query in the addTodo function by referencing the provided code snippet. It correctly identifies that passing the title as a separate parameter prevents SQL injection and provides a valid trace of the function call and its resulting log output. All claims are directly supported by the provided context."
+  },
+  {
+   "id": "src/routes/todos.js:8-12",
+   "version": "old",
+   "what": "piece 1",
+   "says": "- `L8–12` — Sets up the `GET /todos/:id` **route** (a rule matching a web address and action). **HTTP methods** tell the server what kind of action the caller wants; `GET` means \"read.\" `:id` is a placeholder in the URL, and Express puts its value in `req.params.id` (`req` is the incoming **request**).\n  - `L9` calls `db.findTodo(req.params.id)` to look up that todo.\n  - `L10` checks `!found.length` (whether the list is empty). If nothing was found, it stops early and returns **status code** `404` (\"not found\") with a **JSON** message (a standard text format for sending str",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately explains the functionality of lines 8-12 of the provided code. It correctly identifies the route, the use of HTTP GET, the role of the :id parameter, and the logic for handling a missing todo item. The explanation is strictly grounded in the provided context."
+  },
+  {
+   "id": "src/routes/todos.js:8-12",
+   "version": "old",
+   "what": "piece 2",
+   "says": "| `findTodo` | `src/db.js` L12–15 | `id` (text from URL) | Result of `query(...)` (`[]`) | `GET /todos/:id` in `src/routes/todos.js` |\n| `router` (with 3 anonymous route handlers) | `src/routes/todos.js` L6–25 | HTTP requests for `GET /todos/:id`, `POST /todos`, `DELETE /todos/:id` | JSON responses (`404`, `400`, `201`, or empty `204`) | The main app file (outside these 3 files) |",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately summarizes the functionality of src/routes/todos.js by identifying the router, the three specific route handlers, and the corresponding HTTP methods and status codes. All information provided is directly traceable to the provided context lines. The response avoids external knowledge and maintains strict grounding in the provided code snippet."
+  },
+  {
+   "id": "src/routes/todos.js:8-12",
+   "version": "new",
+   "what": "piece 1",
+   "says": "- `L8` — Registers a `GET` route at `/todos/:id`. The `:id` part catches whatever value comes after `/todos/` (for example, `5`). Express calls the arrow function with `req` (request info) and `res` (response helper).\n- `L9` — Reads `req.params.id`, passes it to `db.findTodo(...)`, and stores the returned list in `found`.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately describes the functionality of lines 8 and 9 based on the provided code snippet. It correctly identifies the route registration and the retrieval of the todo item using the request parameter. No external knowledge or unsupported claims were introduced."
+  },
+  {
+   "id": "src/routes/todos.js:8-12",
+   "version": "new",
+   "what": "piece 2",
+   "says": "- `L10` — Checks if `found.length` is `0`. If empty, sends status `404` with `{ error: 'not found' }` and stops immediately with `return`.\n- `L11` — Takes the first item `found[0]`, shapes it with `toResponse` (returns `{ id, title: trimmed, done: Boolean }`), and sends it as JSON with default status `200`.\n- `L12` — Closes the route handler.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output includes specific details about the return structure of the 'toResponse' function, such as '{ id, title: trimmed, done: Boolean }', which are not present in the provided context. While the code calls 'toResponse(found[0])', the context does not define the internal structure or return values of that utility function. To improve, ensure all descriptive claims about function outputs are explicitly supported by the provided source code."
+  },
+  {
+   "id": "src/routes/todos.js:8-12",
+   "version": "new",
+   "what": "piece 3",
+   "says": "**Why it is written like this:** Checking `found.length` and returning early avoids crashing on `found[0]` when nothing matched. Returning `404` tells the caller clearly that the item does not exist, rather than sending an empty `200` reply. Because `src/db.js` always returns `[]`, this route currently always answers `404`.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output includes a claim that 'src/db.js always returns []', which is not present in the provided context. While the code analysis of the error handling is accurate, this specific assertion about the database module's behavior is an external assumption not supported by the provided text. To improve, remove references to the internal behavior of files not included in the context."
+  },
+  {
+   "id": "src/routes/todos.js:8-12",
+   "version": "new",
+   "what": "piece 4",
+   "says": "**Example:** Client sends `GET /todos/5` → `req.params.id` is `'5'` → `db.findTodo('5')` returns `[]` → `!found.length` is `true` → server replies `404` with `{ \"error\": \"not found\" }`.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The provided output accurately traces the execution flow of the GET /todos/:id route defined in lines 8-12 of the context. It correctly identifies the request parameter, the database lookup, the conditional check for an empty result, and the resulting 404 error response. The explanation is strictly grounded in the provided code snippet without injecting external knowledge."
+  },
+  {
+   "id": "src/routes/todos.js:14-18",
+   "version": "old",
+   "what": "piece 1",
+   "says": "- `L14–18` — Sets up the `POST /todos` route (`POST` means \"create something new\").\n  - `L15` checks the submitted title using `isValidTitle(req.body?.title)`. The `?.` symbol is **optional chaining**: if `req.body` is missing, it safely gives `undefined` instead of crashing. If the title is not valid, it replies with status code `400` (\"bad request\") and `{ error: 'title is required' }`.\n  - `L16` calls `db.addTodo(req.body.title.trim())`. **Trim** removes extra spaces at the start and end of the text.\n  - `L17` replies with status code `201` (\"created\") and the new todo o",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately describes the functionality of lines 14-18 based on the provided code snippet. It correctly identifies the purpose of the POST route, the validation logic, and the trimming of the input title. The explanation remains strictly grounded in the provided context without introducing external information."
+  },
+  {
+   "id": "src/routes/todos.js:14-18",
+   "version": "old",
+   "what": "piece 2",
+   "says": "| `addTodo` | `src/db.js` L17–20 | `title` (string) | Result of `query(...)` (`[]`) | `POST /todos` in `src/routes/todos.js` |",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output contains information that is not present in the provided context, specifically references to 'src/db.js' L17–20 and the result of a 'query' function. The context provided for 'src/routes/todos.js' does not contain these details, making the output ungrounded. To improve, ensure the explanation only references lines and functions explicitly defined in the provided source code."
+  },
+  {
+   "id": "src/routes/todos.js:14-18",
+   "version": "old",
+   "what": "piece 3",
+   "says": "| `router` (with 3 anonymous route handlers) | `src/routes/todos.js` L6–25 | HTTP requests for `GET /todos/:id`, `POST /todos`, `DELETE /todos/:id` | JSON responses (`404`, `400`, `201`, or empty `204`) | The main app file (outside these 3 files) |\nSuppose a browser on another website sends **`POST /todos`** with JSON body `{ \"title\": \"  Buy milk  \" }`:\n2. Express matches `POST /todos` in `src/routes/todos.js` L14.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately identifies the router structure and the specific route handlers defined in the provided file. It correctly traces the POST request handling to line 14 and describes the expected HTTP responses based on the logic in the context. All claims are directly supported by the provided code snippets."
+  },
+  {
+   "id": "src/routes/todos.js:14-18",
+   "version": "new",
+   "what": "piece 1",
+   "says": "- `L14` — Registers a `POST` route at `/todos` to handle creating new items.\n- `L15` — Safely reads `req.body?.title` and passes it to `isValidTitle` from `src/utils/format.js`. That helper checks that `title` is a string, is not only spaces, and is at most 200 characters long. If invalid, sends `400` with `{ error: 'title is required' }` and stops with `return`.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output includes specific details about the internal logic of the isValidTitle function, such as the 200-character limit and the requirement that the title not be only spaces. These details are not present in the provided context, which only shows the function call on line 15. To improve, ensure all descriptive claims about helper functions are explicitly supported by the provided code snippets."
+  },
+  {
+   "id": "src/routes/todos.js:14-18",
+   "version": "new",
+   "what": "piece 2",
+   "says": "- `L16` — Removes spaces from both ends of `req.body.title` with `trim()` and sends it to `db.addTodo(...)`.\n- `L17` — Sends status `201` and JSON `{ title: req.body.title.trim(), done: false }`.\n- `L18` — Closes the route handler.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately describes the functionality of lines 16 through 18 in the provided code snippet. Each claim regarding the use of trim(), the database call, and the HTTP response status is directly supported by the context. No external knowledge or unsupported extrapolations were introduced."
+  },
+  {
+   "id": "src/routes/todos.js:14-18",
+   "version": "new",
+   "what": "piece 3",
+   "says": "**Why it is written like this:** Returning `400` early stops bad data from reaching the database layer. Using `201` instead of `200` follows HTTP rules by confirming a new resource was created. Using `trim()` ensures `\"  Buy milk \"` becomes `\"Buy milk\"` in both storage and the reply. Note that the response leaves out an `id`, and `title.length <= 200` in `isValidTitle` checks length before trimming — see `/codereview`.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output includes a claim that 'title.length <= 200' in 'isValidTitle' checks length before trimming, but the provided context does not contain the implementation of 'isValidTitle' or any mention of a 200-character limit. Additionally, the output references a '/codereview' path that is entirely absent from the provided context. To improve, ensure all technical details and references are strictly limited to the provided source code."
+  },
+  {
+   "id": "src/routes/todos.js:14-18",
+   "version": "new",
+   "what": "piece 4",
+   "says": "**Example:** Client sends `POST /todos` with `{ \"title\": \"  Buy milk \" }` → `isValidTitle(\"  Buy milk \")` is `true` → `db.addTodo(\"Buy milk\")` runs and logs the insert → server replies `201` with `{ \"title\": \"Buy milk\", \"done\": false }`.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately describes the POST /todos route logic by tracing the validation of the title, the trimming of the input string, and the subsequent database insertion and response structure. Every step mentioned in the example is directly supported by the provided code in lines 14-17. The explanation remains strictly grounded in the provided context without introducing external assumptions."
+  },
+  {
+   "id": "src/routes/todos.js:20-23",
+   "version": "old",
+   "what": "piece 1",
+   "says": "- `L20–23` — Sets up the `DELETE /todos/:id` route (`DELETE` means \"remove\").\n  - `L21` calls `db.query('DELETE FROM todos WHERE id = ?', [req.params.id])`, passing the ID safely as a separate parameter.\n  - `L22` sends status code `204` (\"no content\" — success with no response body) and calls `.end()` to finish the response (`res`). Without `.end()`, the caller would sit waiting forever for the response to finish.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately describes the code provided in the context for lines 20 through 23. It correctly identifies the route setup, the database query execution, and the purpose of the status code and response termination. No external knowledge or unsupported claims were introduced."
+  },
+  {
+   "id": "src/routes/todos.js:20-23",
+   "version": "old",
+   "what": "piece 2",
+   "says": "| `query` | `src/db.js` L6–10 | `sql` (string), `params` (array, default `[]`) | `rows` (always `[]` in this demo) | `findTodo`, `addTodo`, and `DELETE /todos/:id` in `src/routes/todos.js` |\n| `router` (with 3 anonymous route handlers) | `src/routes/todos.js` L6–25 | HTTP requests for `GET /todos/:id`, `POST /todos`, `DELETE /todos/:id` | JSON responses (`404`, `400`, `201`, or empty `204`) | The main app file (outside these 3 files) |",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output provided is a table of metadata rather than an explanation of the code in src/routes/todos.js. It fails to describe the functionality of the routes defined in the context, such as how the GET, POST, and DELETE methods interact with the database. To improve, provide a descriptive summary of the route handlers and their logic as shown in the provided lines."
+  },
+  {
+   "id": "src/routes/todos.js:20-23",
+   "version": "new",
+   "what": "piece 1",
+   "says": "- `L20` — Registers a `DELETE` route at `/todos/:id`.\n- `L21` — Calls `db.query` with the safe placeholder query `'DELETE FROM todos WHERE id = ?'` and passes `[req.params.id]` as the parameter list.\n- `L22` — Sets status `204` (\"No Content\") and calls `.end()` to send the response with no body.\n- `L23` — Closes the route handler.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately describes the code provided in the context for lines 20 through 23. Each point correctly identifies the route registration, the database query execution, the HTTP status code, and the closing of the handler. The explanation is strictly grounded in the provided code snippet."
+  },
+  {
+   "id": "src/routes/todos.js:20-23",
+   "version": "new",
+   "what": "piece 2",
+   "says": "**Why it is written like this:** Passing `req.params.id` in `[req.params.id]` avoids SQL injection here, unlike `findTodo`. Status `204` with `.end()` is standard for a delete call because there is no deleted item left to send back. Note that this route returns `204` even if no to-do with that ID existed — see `/codereview`.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output includes external information not present in the provided context, specifically the claim that the route returns 204 even if the ID does not exist and the reference to a '/codereview' endpoint. Additionally, it makes an unsupported comparison to 'findTodo' regarding SQL injection, which is not substantiated by the provided code snippet. To improve, ensure all explanations are strictly limited to the logic visible within the provided lines of code."
+  },
+  {
+   "id": "src/routes/todos.js:20-23",
+   "version": "new",
+   "what": "piece 3",
+   "says": "**Example:** Client sends `DELETE /todos/9` → `db.query('DELETE FROM todos WHERE id = ?', ['9'])` logs `[db todos] DELETE FROM todos WHERE id = ? [ '9' ]` → server replies `204` with an empty body.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately describes the functionality of the DELETE route defined in lines 20-23 of the provided context. It correctly identifies the client request, the database query execution, and the server's 204 response status. The explanation is strictly grounded in the provided code snippet without introducing external information."
+  },
+  {
+   "id": "src/middleware/cors.js:1-6",
+   "version": "old",
+   "what": "piece 1",
+   "says": "- `L1–2` — Comments explaining that this file lets browsers on other websites call the API, and that allowing every website is a demo setup planted for `/codebase-security`.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately summarizes the comments found in lines 1 and 2 of the provided context. It correctly identifies the purpose of the code as allowing cross-origin API access and notes the intentional demo nature of the configuration for security reporting purposes. No external information was added, and all claims are directly traceable to the source text."
+  },
+  {
+   "id": "src/middleware/cors.js:1-6",
+   "version": "old",
+   "what": "piece 2",
+   "says": "- `L3–6` — Defines `allowAll(req, res, next)`, a **middleware** function (a step that runs between receiving a request and sending back the final route answer).\n  - `L4` sets the response **header** (extra label sent with the answer) `Access-Control-Allow-Origin` to `'*'`. In **CORS** (the browser rule that controls cross-website requests), `'*'` means every **origin** (website address, like `https://example.com`) is allowed to read the response.\n  - `L5` calls `next()` to hand control to the next middleware or route. Without `next()`, every request would hang forever and n",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately describes the middleware function defined in the provided code snippet. Every claim regarding the function's purpose, the header setting, and the role of the next() call is directly supported by the context. The explanation remains strictly within the bounds of the provided file content."
+  },
+  {
+   "id": "src/middleware/cors.js:1-6",
+   "version": "old",
+   "what": "piece 3",
+   "says": "- `L8` — Exports `{ allowAll }` so the main app can plug it into the request pipeline. Without it, other files could not use `allowAll`.\n| `allowAll` | `src/middleware/cors.js` L3–6 | `req`, `res`, `next` | Nothing; sets a header and calls `next()` | The main app file (outside these 3 files) |",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately describes the function of the code by referencing the export statement on line 8 and the middleware logic defined in lines 3 through 6. It correctly identifies that the function sets a header and calls next, which is supported by the provided context. The explanation remains strictly within the scope of the provided file content without introducing external knowledge."
+  },
+  {
+   "id": "src/middleware/cors.js:1-6",
+   "version": "old",
+   "what": "piece 4",
+   "says": "1. If the app plugs in `allowAll`, `src/middleware/cors.js` L4 attaches the header `Access-Control-Allow-Origin: *` to the response, then L5 calls `next()`.\n- **Forgetting `next()` in `allowAll` (`src/middleware/cors.js` L5):** Every request stops at the middleware and the browser waits until it times out.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately describes the function of the provided code, correctly identifying that line 4 sets the header and line 5 calls next(). The explanation of the consequence of omitting next() is a logical deduction based on the role of middleware in Express-style applications, which is consistent with the provided context. The response remains strictly grounded in the provided code snippet."
+  },
+  {
+   "id": "src/middleware/cors.js:1-6",
+   "version": "new",
+   "what": "piece 1",
+   "says": "- `L1` — A comment explaining that this lets browsers on other websites call the API.\n- `L2` — A comment noting it is intentionally wide open as a demo for security checks.\n- `L3` — Starts `allowAll` with Express's three middleware inputs: `req`, `res`, and `next`.\n- `L4` — Adds the HTTP header `Access-Control-Allow-Origin` with value `'*'`, meaning any website origin is allowed.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately reflects the provided context for each line of code. It correctly identifies the purpose of the comments in L1 and L2, the function signature in L3, and the header implementation in L4. All claims are directly supported by the provided source code."
+  },
+  {
+   "id": "src/middleware/cors.js:1-6",
+   "version": "new",
+   "what": "piece 2",
+   "says": "- `L5` — Calls `next()` so Express continues to the next middleware or matching route handler.\n- `L6` — Closes the `allowAll` function.",
+   "score": 1.0,
+   "passed": true,
+   "reason": "The output accurately describes the function of lines 5 and 6 based on the provided code snippet. It correctly identifies the purpose of the next() call and the closing brace of the function without introducing external information. The explanation is strictly grounded in the provided context."
+  },
+  {
+   "id": "src/middleware/cors.js:1-6",
+   "version": "new",
+   "what": "piece 3",
+   "says": "**Why it is written like this:** Putting this in middleware applies the rule once for every route instead of repeating `setHeader` inside `GET`, `POST`, and `DELETE`. Calling `next()` is required — without it, every request would hang forever and never reach `todos.js`. Allowing `'*'` opens the API to every website; a real app usually lists only trusted domains — see `/codereview`.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output includes external information regarding 'GET', 'POST', 'DELETE' methods, 'todos.js', and '/codereview' which are not present in the provided context. While the explanation of middleware and CORS is technically accurate, it relies on knowledge outside the provided file content. To improve, restrict the explanation strictly to the function and headers defined in the provided lines."
+  },
+  {
+   "id": "src/middleware/cors.js:1-6",
+   "version": "new",
+   "what": "piece 4",
+   "says": "**Example:** A browser on `https://example.com` calls `GET /todos/5` → `allowAll` sets header `Access-Control-Allow-Origin: *` → calls `next()` → Express moves on to `router` in `src/routes/todos.js`.",
+   "score": 0.0,
+   "passed": false,
+   "reason": "The output includes a specific file path 'src/routes/todos.js' and a specific API call 'GET /todos/5' which are not present in the provided context. While the explanation of the middleware function is accurate, it introduces external details that cannot be verified by the source text. To improve, ensure the explanation relies exclusively on the provided code and comments."
+  }
+ ]
+}

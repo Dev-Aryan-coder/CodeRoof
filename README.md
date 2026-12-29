@@ -108,6 +108,24 @@ An AI alone can never give a ✅ or ❌ here. First, our own code decides everyt
 | `detect_hallucination` | **10 of 10** | 0 |
 | Free word comparison, for contrast | 5 of 10 | 0 (it calls everything false) |
 
+**Did our new code explanations get better?** We gave the explanations of 12 functions, from version 0.5.0 and from version 0.7.0, to the same judge (`groundedness`, on 29 December). It did not learn which version wrote a text.
+
+| Future AGI says yes to | 0.5.0 | 0.7.0 |
+|---|---|---|
+| says simply what the code does | 12 of 12 | 12 of 12 |
+| explains every line | 4 of 12 | **11 of 12** |
+| gives a reason why it is written this way | 12 of 12 | 10 of 12 |
+| explains an idea with an everyday comparison | 0 of 12 | **11 of 12** |
+| short pieces of the text that the code clearly supports | 17 of 36 (47%) | **30 of 40 (75%)** |
+
+What to know about these numbers:
+- It is one small sample app and one run. The questions name what we wanted to improve.
+- The judge reads only about the first 600 characters. Our first tries were wrong because of that: it called true sentences about line 20 "invented". That try is [kept](evals/results/explain-truth-first-try.json) (24 of 36 and 30 of 40).
+- We read the 10 pieces of 0.7.0 that it refused. We found nothing false in them: they speak about other files, which the judge did not see. The same is true for part of the refused old ones.
+- A fifth question, "does it follow an example?", did not work with this eval (0 and 2 of 12, although all 12 new texts have one). It is in the results, but not in this table.
+
+([Texts](evals/explain-pairs.json), [depth](evals/results/explain-depth.json), [truth](evals/results/explain-truth.json), [script](evals/run_explain.py))
+
 **3. Our own eval set:** 20 AI answers with 73 claims, 36 of them lies. The number that matters most is *wrong ✅*: saying "true" to a lie.
 
 | Version | Right | Lies found | Wrong ✅ | Wrong ❌ |

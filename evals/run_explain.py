@@ -30,7 +30,13 @@ DEPTH = {
 }
 app = here.parent / "demo" / "todo-api"
 numbered = lambda f: f"### {f}\n" + "\n".join(f"L{i}: {l}" for i, l in enumerate((app / f).read_text(encoding="utf-8").splitlines(), 1))
-MORE = {"src/routes/todos.js": ["src/utils/format.js", "src/db.js"], "src/db.js": ["src/routes/todos.js"], "src/utils/format.js": ["src/routes/todos.js"], "src/middleware/cors.js": ["src/server.js"], "src/app.js": []}
+
+
+def around(rid):
+    """The function with its line numbers, then the rest of the file. The judge sees only about the first 600 characters of a context as well.
+    On the first try it got the file from line 1 and said "L20 does not exist" (24 of 36 old, 30 of 40 new pieces passed)."""
+    f, span = rid.split(":"); a, b = map(int, span.split("-")); lines = numbered(f).split("\n")
+    return "\n".join([lines[0], *lines[a:b + 1], "Other lines of the file:", *lines[1:a], *lines[b + 1:]])
 
 
 def pieces(text):
@@ -48,7 +54,7 @@ for r in rows:
     f = r["id"].split(":")[0]
     for side in ("old", "new"):
         if mode == "depth": jobs += [(r["id"], side, k, s, f"Code:\n{r['code']}\n\nThe text:\n{r[side]}") for k, s in DEPTH.items()]
-        else: jobs += [(r["id"], side, f"piece {i + 1}", p, "\n\n".join(map(numbered, [f, *MORE[f]]))) for i, p in enumerate(pieces(r[side]))]
+        else: jobs += [(r["id"], side, f"piece {i + 1}", p, around(r["id"])) for i, p in enumerate(pieces(r[side]))]
 
 
 def parts(text, size=700):
