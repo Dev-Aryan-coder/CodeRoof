@@ -114,8 +114,9 @@ An AI alone can never give a ✅ or ❌ here. First, our own code decides everyt
 | Without AI | 16 | 10 | **0** | 0 |
 | With `gpt-oss-20b` | 37 | 21 | **0** | 0 |
 | With `gpt-oss-120b`, first version of the prompt | 43 | 22 | **0** | 1 |
+| **With `gpt-oss-120b`, today's version** | **47** | **26** | **0** | **0** |
 
-The rest is "cannot check" or was not found as a claim. (Measured on 26 December.)
+Today's version, the other 26 claims: 9 got "cannot check", and 17 were not found as a claim. That second number is our weak spot (the first version missed only 3, but it needed twice as many AI requests: 114 instead of 55). 8 of the 20 answers were kept aside and not used for repairs: there it is 19 right, 0 wrong ✅ and 0 wrong ❌ out of 36. (Last row: 29 December, [all results](evals/results/after.json). Other rows: 26 December.)
 
 **4. Mistakes that our evals showed, and the repair.** Same 20 answers, same conditions, before and after:
 

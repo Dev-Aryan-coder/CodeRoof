@@ -274,18 +274,18 @@ Checked by running the code on 26 Dec:
   - [x] Write both into `docs/BUGS.md`, and say how each was found
 - **Done when:** wrong ✅ is lower than before, nothing else got worse, and the numbers of the 8 cases are shown separately
 - **Not in this phase:** new functions
-- **Result (26 Dec):** repairs done, the last measurement with the big model is open.
+- **Result (26 Dec):** repairs done. The last measurement with the big model was done on 29 Dec.
 
   | 73 claims | Right | Wrong ✅ | Wrong ❌ | Lies caught | Requests |
   |---|---|---|---|---|---|
   | Before Phase 4, big model (`step3-groq`) | 43 | 0 | 1 | 22 of 36 | 114 |
   | New design, small model (`step4-small-model`) | 36 | 0 | 0 | 17 of 36 | 71 |
   | + neutral second question, small model (`step5-small-model`) | 37 | 0 | 0 | 21 of 36 | 72 |
-  | **New design, big model** | **open** | | | | |
+  | **New design, big model** (`after`, 29 Dec) | **47** | **0** | **0** | **26 of 36** | **55** |
 
-  - Different models, so the rows cannot be compared directly. The first row used `gpt-oss-120b`, the others `gpt-oss-20b`.
+  - Different models, so the rows cannot be compared directly. The first and the last row used `gpt-oss-120b`, the others `gpt-oss-20b`.
   - Replies: 6 of 10 before, **10 of 10** now.
-  - The free Groq plan allows 100 requests a day **for each model**. One full measurement needs about 70.
+  - The free Groq plan allows 100 requests a day **for each model**. One full measurement needs about 55 to 70.
   - All mistakes and how each was found: [BUGS.md](./BUGS.md).
   - The decisions without a label were read by Claude and are right. A person should look too.
 
