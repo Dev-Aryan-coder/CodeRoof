@@ -7,7 +7,7 @@ import { setFileVerdict } from '../core/codebase/summaries';
 import { applyEvidence, EvidenceChange } from '../core/evidence';
 import { Verdict } from '../core/classifier/types';
 import { readConfig, writeConfig } from '../core/config';
-import { answerFiles, FileChange, toChanges } from '../core/fileChanges';
+import { answerFiles, earlierFiles, FileChange, toChanges } from '../core/fileChanges';
 import { forgetAnswerCode, tidyCode, TurnFile } from '../core/codeStore';
 import { markActive } from '../core/housekeeping';
 import { ingest, IngestResult } from '../core/ingest';
@@ -64,6 +64,10 @@ export class LedgerService implements vscode.Disposable {
   answerFiles(id: string): TurnFile[] | null {
     const t = this.store.get(id);
     return t ? answerFiles(this.root, t, this.store.getTranscriptPath(t.sessionId)) : null;
+  }
+  earlierFiles(id: string): string[] | null {
+    const t = this.store.get(id);
+    return t ? earlierFiles(this.root, t, this.store.all(), this.store.getTranscriptPath(t.sessionId)) : null;
   }
   fileChanges(id: string): FileChange[] | null {
     const f = this.answerFiles(id);

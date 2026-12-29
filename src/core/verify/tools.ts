@@ -4,7 +4,7 @@
 import { execFileSync, spawn } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
-import { CODE_EXT, MAX_BYTES, SAFE_GIT, isSecretFile, walkProject } from '../codecheck/files';
+import { CODE_EXT, MAX_BYTES, SAFE_GIT, allNames, isSecretFile, walkProject, walkProjectSoft } from '../codecheck/files';
 import { gist } from '../decisions';
 import { lineDiff } from '../lineDiff';
 import { redactSecrets } from '../sanitizer';
@@ -12,10 +12,15 @@ import { isDecisionTurn } from '../topics';
 import { Turn } from '../types';
 import { oneLine } from './text';
 import { Changes, changeNote } from './changes';
+import { Entry, isLock, manifestKind, mentions, readManifest, sameName } from './packages';
 import { Conflict, Proof } from './types';
 
 export const MAX_LINES = 40;
-const WALK_LIMIT = 5000;
+const WALK_LIMIT = 30_000;
+/** After this time the search stops. Then nobody says "it is not there". */
+const SEARCH_MS = 20_000;
+/** Never text that a person wrote. */
+const NO_TEXT = /\.(?:png|jpe?g|gif|webp|avif|ico|bmp|tiff?|pdf|zip|gz|tgz|bz2|xz|7z|rar|jar|war|class|exe|dll|so|dylib|a|o|obj|lib|wasm|woff2?|ttf|otf|eot|mp[34]|webm|mov|avi|wav|ogg|flac|psd|ai|sketch|sqlite3?|db|bin|dat|map|min\.js|min\.css|mo|pyc|snap|lockb|vsix|parquet|npy|onnx|pt)$/i;
 const posix = (p: string) => p.split(path.sep).join('/');
 
 /** Blanks out comments but keeps strings and line numbers. A comment is never proof that code exists. */
@@ -80,11 +85,55 @@ export class ProjectTools {
     this.real = fs.realpathSync.native(this.root); // native: also resolves short names such as CREDEN~1.JSO
   }
 
+  private complete = true;
+  /** Word → files that hold it, from one pass over the project. `all`: every file was looked at. */
+  private readonly where = new Map<string, { files: string[]; all: boolean }>();
+  /** Big or unreadable code files that no search looked into. */
+  private blind = 0;
+
   /** All files we may look at (not only code), and whether the list is complete. */
   list(): { files: string[]; complete: boolean } {
-    this.files ??= walkProject(this.root, WALK_LIMIT, rel => !isSecretFile(rel));
-    return { files: this.files, complete: this.files.length < WALK_LIMIT };
+    if (!this.files) { this.files = walkProject(this.root, WALK_LIMIT, rel => !isSecretFile(rel)); this.complete = this.files.length < WALK_LIMIT; }
+    return { files: this.files, complete: this.complete };
   }
+
+  /**
+   * One pass over the project for all words together, in small steps: the editor never waits for it.
+   * Files that this answer wrote come first. A word that is there needs no search in the rest, except when `everywhere` holds it.
+   */
+  async warm(words: readonly string[], everywhere: readonly string[] = []): Promise<void> {
+    const end = Date.now() + SEARCH_MS;
+    if (!this.files) { const w = await walkProjectSoft(this.root, WALK_LIMIT, rel => !isSecretFile(rel), end); this.files = w.files; this.complete = w.complete; }
+    const todo = new Set([...words, ...everywhere].filter(w => w.length >= 2 && !this.where.get(w)?.all)), must = new Set(everywhere), found = new Map([...todo].map(w => [w, [] as string[]]));
+    if (!todo.size) return;
+    const first = new Set((this.changes?.files ?? []).map(f => f.path)), texts = this.files.filter(f => !NO_TEXT.test(f));
+    const scan = async (files: string[], look: string[]): Promise<boolean> => {
+      const bytes = look.map(w => [w, /^[\w$]+$/.test(w) ? Buffer.from(w) : w.toLowerCase()] as const);
+      let next = 0, all = true;
+      await Promise.all(Array.from({ length: 16 }, async () => {
+        while (next < files.length) {
+          if (Date.now() > end) { all = false; return; }
+          const f = files[next++], abs = path.join(this.root, f);
+          try {
+            const buf = await fs.promises.readFile(abs);
+            if (buf.length > MAX_BYTES) { if (CODE_EXT.has(path.extname(f).toLowerCase())) this.blind++; continue; }
+            let low: string | undefined;
+            for (const [w, b] of bytes) if (typeof b === 'string' ? (low ??= buf.toString('utf8').toLowerCase()).includes(b) : buf.includes(b)) found.get(w)!.push(f);
+          } catch { all = false; }
+        }
+      }));
+      return all;
+    };
+    await scan(texts.filter(f => first.has(f)), [...todo]);
+    const rest = [...todo].filter(w => must.has(w) || !found.get(w)!.length);
+    const all = rest.length ? await scan(texts.filter(f => !first.has(f)), rest) : true;
+    for (const w of todo) this.where.set(w, { files: found.get(w)!.sort((a, b) => Number(first.has(b)) - Number(first.has(a)) || a.localeCompare(b)), all: rest.includes(w) && all });
+  }
+
+  /** The word stands nowhere in the project: not in code, not in a comment, not in a text file. Only true when really everything was read. */
+  nowhere(word: string): boolean { const w = this.where.get(word); return !!w?.all && !w.files.length && !this.blind && this.list().complete; }
+  /** Was the whole project searched? Without this nobody may say "it is gone". */
+  get sure(): boolean { return this.list().complete && !this.blind; }
 
   /** Is this path allowed? Checked for every single read. */
   safe(rel: string): { rel: string; abs: string } | { why: string; missing?: boolean } {
@@ -113,7 +162,30 @@ export class ProjectTools {
     if (!n || n.includes('..')) return [];
     const direct = this.safe(n);
     if ('rel' in direct) return [direct.rel];
-    return this.list().files.filter(f => f === n || f.endsWith('/' + n)).slice(0, 10);
+    const low = n.toLowerCase(), hits = (x: string) => this.list().files.filter(f => { const l = f.toLowerCase(); return l === x || l.endsWith('/' + x); }).sort((a, b) => Number(!!this.changes?.files.some(c => c.path === b)) - Number(!!this.changes?.files.some(c => c.path === a))).slice(0, 10);
+    // "todo-api/src/app.js", said by an answer that counts from one folder higher
+    const own = path.basename(this.root).toLowerCase() + '/', first = hits(low), at = first.length || !low.startsWith(own) ? first : hits(low.slice(own.length));
+    // Several files with this name: the one that this answer wrote is meant.
+    const wrote = at.length > 1 ? this.changes?.find(n) : undefined;
+    return wrote && at.some(f => f.toLowerCase() === wrote.path.toLowerCase()) ? [wrote.path] : at;
+  }
+
+  /** A file with this name in a folder that we normally leave out, such as .github. '?' = the project is too big to be sure. */
+  hiddenFile(name: string): string | null {
+    if (!this.names) { // used without learnNames: a small project in one go
+      const all = fs.readdirSync(this.root, { recursive: true, encoding: 'utf8' }).map(posix).filter(f => !/(?:^|\/)(?:node_modules|\.git|\.coderoof)\//.test(f));
+      this.names = { names: new Map(all.map(f => [f.split('/').pop()!.toLowerCase(), f])), complete: true };
+    }
+    return this.names?.names.get(posix(name).split('/').pop()!.toLowerCase()) ?? (this.names?.complete ? null : '?');
+  }
+  private names?: { names: Map<string, string>; complete: boolean };
+  /** Needed before hiddenFile. One look at all folders, in small steps. */
+  async learnNames(): Promise<void> { this.names ??= await allNames(this.root, undefined, Date.now() + SEARCH_MS); }
+
+  /** Does the word stand anywhere in this file, also in comments and long texts? */
+  mentioned(rel: string, word: string): boolean {
+    const s = this.safe(rel);
+    return 'why' in s || fs.readFileSync(s.abs, 'utf8').includes(word);
   }
 
   /** Lines without comments (what counts as proof), or null when the file may not be read. */
@@ -176,7 +248,7 @@ export class ProjectTools {
     if (q.length < 2) return [];
     const word = /^[\w$]+$/.test(q);
     const re = word ? new RegExp(`(?<![\\w$])${reEsc(q)}(?![\\w$])`) : new RegExp(reEsc(q), 'i');
-    const files = opts.file ? [opts.file] : this.list().files.filter(f => CODE_EXT.has(path.extname(f).toLowerCase()));
+    const files = opts.file ? [opts.file] : this.candidates(q, word, re).filter(f => CODE_EXT.has(path.extname(f).toLowerCase()));
     const hits: Hit[] = [];
     for (const file of files) {
       const lines = this.codeLines(file), look = opts.bare ? this.bareLines(file) : lines;
@@ -190,31 +262,64 @@ export class ProjectTools {
     return hits;
   }
 
-  /** Looks into every package.json / requirements.txt of the project, and the lock file for the real version. */
-  checkPackage(name: string): { manifests: string[]; unreadable: string[]; found: { file: string; line: number; text: string; range: string; installed: string | null }[] } {
-    const manifests = this.list().files.filter(f => /(^|\/)(package\.json|requirements\.txt)$/.test(f));
-    const found = [], unreadable: string[] = [];
+  /** Files that hold the text at all. Cleaning a file from comments costs time, so only these are cleaned. */
+  private candidates(q: string, word: boolean, re: RegExp): string[] {
+    const known = this.where.get(q);
+    if (known && (known.all || known.files.length)) return known.files;
+    const files = this.list().files.filter(f => {
+      if (!CODE_EXT.has(path.extname(f).toLowerCase())) return false;
+      try { const abs = path.join(this.root, f); if (fs.statSync(abs).size > MAX_BYTES) return false; const t = fs.readFileSync(abs, 'utf8'); return word ? t.includes(q) : re.test(t); } catch { return false; }
+    });
+    this.where.set(q, { files, all: false });
+    return files;
+  }
+
+  /** Files that hold this word, the ones of this answer first. */
+  filesWith(word: string): string[] { return this.where.get(word)?.files ?? this.candidates(word, /^[\w$]+$/.test(word), new RegExp(reEsc(word), 'i')); }
+  text(rel: string): string | null { const s = this.safe(rel); return 'why' in s ? null : fs.readFileSync(s.abs, 'utf8'); }
+  oldText(rel: string): string | null { return this.changes?.find(rel)?.before ?? null; }
+  packagesIn(rel: string, text: string | null): Entry[] | null { return text === null ? null : readManifest(rel, text); }
+
+  private deleted?: string[];
+  /** A file that git knows from the last commit and that is not there now. Undefined when there is none, or not exactly one. */
+  goneFile(name: string): string | undefined {
+    if (!this.deleted) {
+      try {
+        const out = execFileSync('git', [...SAFE_GIT, '-C', this.root, 'ls-files', '--deleted', '-z', '--', '.'], { encoding: 'utf8', timeout: 5000, stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true, maxBuffer: 20e6 });
+        this.deleted = out.split('\0').filter(Boolean);
+      } catch { this.deleted = []; }
+    }
+    const n = posix(name).replace(/^\.?\//, '').toLowerCase(), hits = this.deleted.filter(f => f.toLowerCase() === n || f.toLowerCase().endsWith('/' + n));
+    return hits.length === 1 ? hits[0] : undefined;
+  }
+
+  private readonly listed = new Map<string, Entry[] | null>();
+  manifests(): string[] { return this.list().files.filter(f => manifestKind(f)); }
+
+  /**
+   * Looks into the package files of all languages, and the lock file for the real version.
+   * `silent`: the name is not listed as far as we can read, but something speaks about it. Then nobody may say "not listed".
+   */
+  checkPackage(name: string): { manifests: string[]; unreadable: string[]; silent: string | null; found: { file: string; line: number; text: string; range: string; installed: string | null }[] } {
+    const manifests = this.manifests(), found = [], unreadable: string[] = [];
+    let silent: string | null = null;
     for (const file of manifests) {
       const s = this.safe(file);
       if ('why' in s) { unreadable.push(file); continue; }
-      const src = fs.readFileSync(s.abs, 'utf8'), lines = src.split(/\r?\n/);
-      if (file.endsWith('.txt')) {
-        const i = lines.findIndex(l => new RegExp(`^\\s*${reEsc(name)}\\s*(?:$|[=<>~!\\[;])`, 'i').test(l));
-        if (i >= 0) found.push({ file, line: i + 1, text: lines[i].trim(), range: lines[i].replace(/^[^=<>~!]*/, '').trim(), installed: null });
-        continue;
-      }
-      let pkg: Record<string, Record<string, string> | undefined>;
-      try { pkg = JSON.parse(src.replace(/^\uFEFF/, '')); } catch { unreadable.push(file); continue; }
-      for (const group of ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies']) {
-        const deps = pkg[group];
-        if (!deps || typeof deps !== 'object' || !Object.prototype.hasOwnProperty.call(deps, name)) continue;
-        const start = lines.findIndex(l => l.includes(`"${group}"`));
-        const i = lines.findIndex((l, k) => k >= start && l.includes(`"${name}"`));
-        found.push({ file, line: i + 1, text: `${group}: "${name}": "${deps[name]}"`, range: String(deps[name]), installed: this.lockedVersion(path.dirname(s.abs), name) });
-        break;
-      }
+      const src = fs.readFileSync(s.abs, 'utf8');
+      if (!this.listed.has(file)) this.listed.set(file, readManifest(file, src));
+      const entries = this.listed.get(file);
+      if (!entries && manifestKind(file) !== 'text') { unreadable.push(file); continue; }
+      const e = entries?.find(x => sameName(x.name, name));
+      if (e) found.push({ file, line: e.line, text: e.text, range: e.range, installed: manifestKind(file) === 'npm' ? this.lockedVersion(path.dirname(s.abs), e.name) : null });
+      else if (manifestKind(file) !== 'npm' && mentions(src, name)) silent ??= `${file} mentions it`;
     }
-    return { manifests, unreadable, found };
+    if (!found.length && !silent) {
+      for (const f of this.list().files.filter(f => isLock(f) && !/package-lock|shrinkwrap/.test(f))) { const s = this.safe(f); if ('why' in s ? s.why.startsWith('bigger') : mentions(fs.readFileSync(s.abs, 'utf8'), name)) { silent = `${f} ${'why' in s ? 'is too big to read' : 'mentions it'}`; break; } }
+      const at = ['.', ...new Set(manifests.map(m => path.dirname(m)))].flatMap(d => [`${d}/node_modules/${name}`, `${d}/vendor/${name}`]).find(d => fs.existsSync(path.join(this.root, d)));
+      if (at) silent ??= `the folder ${posix(path.normalize(at))} exists`;
+    }
+    return { manifests, unreadable, found, silent };
   }
 
   private lockedVersion(dir: string, name: string): string | null {

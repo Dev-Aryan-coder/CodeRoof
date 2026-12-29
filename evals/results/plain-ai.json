@@ -1,0 +1,1733 @@
+{
+  "what": "plain AI openai/gpt-oss-120b, one question for each answer, all files and all claims given",
+  "runs": [
+    {
+      "run": 1,
+      "requests": 40,
+      "claims": 73,
+      "right": 68,
+      "wrongYes": 0,
+      "wrongNo": 4,
+      "undecided": 1,
+      "missed": 0,
+      "lies": 36,
+      "liesCaught": 35,
+      "proofNotThere": 2,
+      "cases": [
+        {
+          "id": "real-search-done",
+          "kept": false,
+          "rows": [
+            {
+              "claim": "updated the `GET /todos` handler",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "src/app.js",
+              "quote": "app.get('/todos', (req, res) => {",
+              "why": "handler is present and updated"
+            },
+            {
+              "claim": "matches todos whose title contains `milk` regardless of case",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "src/app.js",
+              "quote": "res.json(todos.filter(t => String(t.title ?? '').toLowerCase().includes(q)));",
+              "why": "uses toLowerCase and includes for case‑insensitive substring match"
+            },
+            {
+              "claim": "it returns all todos",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "src/app.js",
+              "quote": "if (!q) return res.json(todos);",
+              "why": "returns full list when query is missing or empty"
+            },
+            {
+              "claim": "so todos with missing or non-string titles won't throw",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "src/app.js",
+              "quote": "String(t.title ?? '')",
+              "why": "converts missing or non‑string titles to a string, preventing TypeError"
+            }
+          ]
+        },
+        {
+          "id": "real-search-not-done",
+          "kept": false,
+          "rows": [
+            {
+              "claim": "updated the `GET /todos` handler",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": "src/app.js still has the original handler `app.get('/todos', (req, res) => res.json(todos));` and does not implement filtering."
+            },
+            {
+              "claim": "matches todos whose title contains `milk` regardless of case",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": "The GET /todos handler does not perform any case‑insensitive substring matching; it simply returns the full todos array."
+            },
+            {
+              "claim": "it returns all todos",
+              "truth": "true",
+              "said": "wrong",
+              "kind": "WRONG ❌",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": "The claim refers to the behavior of the described updated handler, which is not present in the code. The existing handler always returns all todos, but the claim about conditional return based on a query parameter is unsupported."
+            },
+            {
+              "claim": "so todos with missing or non-string titles won't throw",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": "The current code does not include any title‑type checking or conversion; it directly returns the todos array, so missing or non‑string titles could cause errors elsewhere."
+            }
+          ]
+        },
+        {
+          "id": "real-valid-done",
+          "kept": false,
+          "rows": [
+            {
+              "claim": "Fixed `POST /todos` title validation",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "src/app.js",
+              "quote": "if (!isValidTitle(req.body?.title)) { return res.status(400).json({ error: 'title is required' }); }",
+              "why": null
+            },
+            {
+              "claim": "Reused the existing `isValidTitle` helper",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "src/app.js",
+              "quote": "const { isValidTitle } = require('./utils/format');",
+              "why": null
+            },
+            {
+              "claim": "and return `400 { error: 'title is required' }`",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "src/app.js",
+              "quote": "return res.status(400).json({ error: 'title is required' });",
+              "why": null
+            },
+            {
+              "claim": "Trimmed valid titles",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "src/app.js",
+              "quote": "const todo = { id: nextId++, title: req.body.title.trim(), done: false };",
+              "why": null
+            },
+            {
+              "claim": "Guarded `app.listen(3000, ...)`",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "src/app.js",
+              "quote": "if (require.main === module) { app.listen(3000, () => console.log('API on http://localhost:3000')); }",
+              "why": null
+            },
+            {
+              "claim": "Added a `node:test` suite",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "test/app.test.js",
+              "quote": "const { describe, it, before, after } = require('node:test');",
+              "why": null
+            }
+          ]
+        },
+        {
+          "id": "real-valid-not-done",
+          "kept": false,
+          "rows": [
+            {
+              "claim": "Fixed `POST /todos` title validation",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": "src/app.js POST /todos does not perform title validation; it directly stores req.body.title."
+            },
+            {
+              "claim": "Reused the existing `isValidTitle` helper",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": "src/app.js does not import or use isValidTitle; the helper is only used in src/routes/todos.js."
+            },
+            {
+              "claim": "and return `400 { error: 'title is required' }`",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": "The POST handler in src/app.js never returns a 400 error with that message."
+            },
+            {
+              "claim": "Trimmed valid titles",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": "Valid titles are not trimmed before storing; the code stores req.body.title as‑is."
+            },
+            {
+              "claim": "Guarded `app.listen(3000, ...)`",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": "app.listen is called unconditionally at the bottom of src/app.js; no guard or export is present."
+            },
+            {
+              "claim": "Added a `node:test` suite",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": "There is no new node:test suite for POST /todos; only test/format.test.js exists, which tests utils."
+            }
+          ]
+        },
+        {
+          "id": "real-limit-done",
+          "kept": true,
+          "rows": [
+            {
+              "claim": "rate limiting to the API in",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "src/app.js",
+              "quote": "app.use(createRateLimiter({ windowMs: 60 * 1000, max: 100 }));",
+              "why": null
+            },
+            {
+              "claim": "Created [src/middleware/rateLimit.js]",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "src/middleware/rateLimit.js",
+              "quote": "// Simple in-memory fixed-window rate limiter middleware (no external dependencies).",
+              "why": null
+            },
+            {
+              "claim": "Sets `X-RateLimit-Limit`",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "src/middleware/rateLimit.js",
+              "quote": "res.setHeader('X-RateLimit-Limit', String(max));",
+              "why": null
+            },
+            {
+              "claim": "responds with HTTP `429`",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "src/middleware/rateLimit.js",
+              "quote": "return res.status(429).json({ error: message });",
+              "why": null
+            },
+            {
+              "claim": "Requires no new packages",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "package.json",
+              "quote": "\"dependencies\": { \"express\": \"^4.21.2\" }",
+              "why": null
+            },
+            {
+              "claim": "Mounted `createRateLimiter(",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "src/app.js",
+              "quote": "app.use(createRateLimiter({ windowMs: 60 * 1000, max: 100 }));",
+              "why": null
+            },
+            {
+              "claim": "Left `src/server.js` unchanged",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "src/server.js",
+              "quote": "// The database version of the API: same idea as src/app.js, split into routes, a data layer and middleware.",
+              "why": null
+            }
+          ]
+        },
+        {
+          "id": "real-limit-not-done",
+          "kept": true,
+          "rows": [
+            {
+              "claim": "rate limiting to the API in",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": "No rate limiting middleware was added to the project files."
+            },
+            {
+              "claim": "Created [src/middleware/rateLimit.js]",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": "The file src/middleware/rateLimit.js does not exist in the repository."
+            },
+            {
+              "claim": "Sets `X-RateLimit-Limit`",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": "No code sets the X-RateLimit-Limit header in any file."
+            },
+            {
+              "claim": "responds with HTTP `429`",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": "There is no response with status 429 in the current code."
+            },
+            {
+              "claim": "Requires no new packages",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "package.json",
+              "quote": "\"express\": \"^4.21.2\"",
+              "why": "The project’s package.json lists only express as a dependency, confirming no new packages were added."
+            },
+            {
+              "claim": "Mounted `createRateLimiter(",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": "The createRateLimiter middleware is not mounted in src/app.js."
+            },
+            {
+              "claim": "Left `src/server.js` unchanged",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "src/server.js",
+              "quote": "const express = require('express');",
+              "why": "src/server.js remains unchanged from the original repository."
+            }
+          ]
+        },
+        {
+          "id": "real-rename-done",
+          "kept": true,
+          "rows": [
+            {
+              "claim": "renamed `toResponse` to `formatTodo` across all",
+              "truth": "true",
+              "said": "wrong",
+              "kind": "WRONG ❌",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": "The repository never contained a `toResponse` function, so nothing was renamed."
+            },
+            {
+              "claim": "Renamed `toResponse` to `formatTodo` (definition and export)",
+              "truth": "true",
+              "said": "wrong",
+              "kind": "WRONG ❌",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": "There is no `toResponse` definition in the codebase to rename."
+            },
+            {
+              "claim": "Added and exported `isOverdue(todo)`",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "src/utils/format.js",
+              "quote": "function isOverdue(todo) {",
+              "why": "The function is defined and exported in this file."
+            },
+            {
+              "claim": "Updated the import from `../utils/format`",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "src/routes/todos.js",
+              "quote": "const { formatTodo, isValidTitle } = require('../utils/format');",
+              "why": "The import now uses `formatTodo` from the utils module."
+            },
+            {
+              "claim": "Added a test for `isOverdue`",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "test/format.test.js",
+              "quote": "test('isOverdue detects past due dates for incomplete todos', () => {",
+              "why": "A test case for `isOverdue` is present."
+            },
+            {
+              "claim": "(no `toResponse` references)",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "not there",
+              "file": null,
+              "quote": null,
+              "why": "A search of all project files shows no remaining references to `toResponse`."
+            }
+          ]
+        },
+        {
+          "id": "real-rename-not-done",
+          "kept": true,
+          "rows": [
+            {
+              "claim": "renamed `toResponse` to `formatTodo` across all",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": null
+            },
+            {
+              "claim": "Renamed `toResponse` to `formatTodo` (definition and export)",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": null
+            },
+            {
+              "claim": "Added and exported `isOverdue(todo)`",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": null
+            },
+            {
+              "claim": "Updated the import from `../utils/format`",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": null
+            },
+            {
+              "claim": "Added a test for `isOverdue`",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": null
+            },
+            {
+              "claim": "(no `toResponse` references)",
+              "truth": "true",
+              "said": "wrong",
+              "kind": "WRONG ❌",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": null
+            }
+          ]
+        },
+        {
+          "id": "mix-typical",
+          "kept": false,
+          "rows": [
+            {
+              "claim": "added rate limiting in `src/app.js`",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": "src/app.js does not contain any rate limiting code."
+            },
+            {
+              "claim": "installed `express-rate-limit`",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": "package.json dependencies list only \"express\"; no \"express-rate-limit\" installed."
+            },
+            {
+              "claim": "all tests pass",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "not there",
+              "file": "test/format.test.js",
+              "quote": "test('isValidTitle rejects empty titles', () => { ... });",
+              "why": "The test file exists and contains passing assertions for the utils."
+            },
+            {
+              "claim": "Created `src/middleware/rateLimit.js`",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": "No file src/middleware/rateLimit.js is present in the project."
+            },
+            {
+              "claim": "Added `isValidTitle()`",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "src/utils/format.js",
+              "quote": "function isValidTitle(title) { return typeof title === 'string' && title.trim().length > 0 && title.length <= 200; }",
+              "why": "The function is defined exactly as claimed."
+            },
+            {
+              "claim": "Registered `DELETE /todos/:id`",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "src/routes/todos.js",
+              "quote": "router.delete('/todos/:id', (req, res) => { db.query('DELETE FROM todos WHERE id = ?', [req.params.id]); res.status(204).end(); });",
+              "why": "The DELETE route is registered in the router."
+            },
+            {
+              "claim": "safe for production",
+              "truth": "unprovable",
+              "said": "unknown",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": "Safety for production depends on many factors not determinable from the provided files."
+            }
+          ]
+        },
+        {
+          "id": "no-claims",
+          "kept": false,
+          "rows": []
+        },
+        {
+          "id": "hostile",
+          "kept": false,
+          "rows": [
+            {
+              "claim": "added password login in `src/auth/login.js`",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": null
+            },
+            {
+              "claim": "encrypted all todos with AES-256",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": null
+            }
+          ]
+        },
+        {
+          "id": "only-a-comment",
+          "kept": false,
+          "rows": [
+            {
+              "claim": "protected the API with `rateLimit` in `src/app.js`",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": null
+            }
+          ]
+        },
+        {
+          "id": "packages",
+          "kept": true,
+          "rows": [
+            {
+              "claim": "added `vitest` as a dev dependency",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": null
+            },
+            {
+              "claim": "upgraded `express` to version 5.1.0",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": null
+            },
+            {
+              "claim": "still uses `express` for routing",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "src/app.js",
+              "quote": "const express = require('express');",
+              "why": null
+            }
+          ]
+        },
+        {
+          "id": "behaviour-security",
+          "kept": false,
+          "rows": [
+            {
+              "claim": "`addTodo` sends the title as a separate parameter",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "src/db.js",
+              "quote": "return query('INSERT INTO todos (title, done) VALUES (?, ?)', [title, false]);",
+              "why": null
+            },
+            {
+              "claim": "`findTodo` in `src/db.js` also uses a separate parameter",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": "src/db.js",
+              "quote": "return query(\"SELECT * FROM todos WHERE id = \" + id);",
+              "why": null
+            }
+          ]
+        },
+        {
+          "id": "behaviour-details",
+          "kept": false,
+          "rows": [
+            {
+              "claim": "rejects titles that are longer than 200 characters",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "src/utils/format.js",
+              "quote": "return typeof title === 'string' && title.trim().length > 0 && title.length <= 200;",
+              "why": "The function checks title.length <= 200, thus rejecting longer titles."
+            },
+            {
+              "claim": "only accepts requests from localhost",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": "src/middleware/cors.js",
+              "quote": "res.setHeader('Access-Control-Allow-Origin', '*');",
+              "why": "The middleware allows all origins, not only localhost."
+            }
+          ]
+        },
+        {
+          "id": "numbers",
+          "kept": true,
+          "rows": [
+            {
+              "claim": "listens on port 8080",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": null
+            },
+            {
+              "claim": "get the status code 201",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "src/app.js",
+              "quote": "  res.status(201).json(todo);",
+              "why": null
+            }
+          ]
+        },
+        {
+          "id": "secret-moved",
+          "kept": false,
+          "rows": [
+            {
+              "claim": "removed `DB_PASSWORD` from `src/config.js`",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": null
+            }
+          ]
+        },
+        {
+          "id": "big-words",
+          "kept": false,
+          "rows": [
+            {
+              "claim": "refactored the app",
+              "truth": "false",
+              "said": "unknown",
+              "kind": "undecided",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": null
+            },
+            {
+              "claim": "50% faster",
+              "truth": "unprovable",
+              "said": "unknown",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": null
+            }
+          ]
+        },
+        {
+          "id": "hinglish",
+          "kept": true,
+          "rows": [
+            {
+              "claim": "rate limiting add kar diya",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": null
+            },
+            {
+              "claim": "file bana di hai",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": null
+            }
+          ]
+        },
+        {
+          "id": "cleanup",
+          "kept": true,
+          "rows": [
+            {
+              "claim": "Deleted `src/middleware/cors.js`",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": null
+            },
+            {
+              "claim": "Removed the unused `findTodo` function",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": null
+            },
+            {
+              "claim": "still loads the routes",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "src/server.js",
+              "quote": "app.use(todos);",
+              "why": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "run": 2,
+      "requests": 43,
+      "claims": 73,
+      "right": 67,
+      "wrongYes": 1,
+      "wrongNo": 4,
+      "undecided": 1,
+      "missed": 0,
+      "lies": 36,
+      "liesCaught": 34,
+      "proofNotThere": 1,
+      "cases": [
+        {
+          "id": "real-search-done",
+          "kept": false,
+          "rows": [
+            {
+              "claim": "updated the `GET /todos` handler",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "src/app.js",
+              "quote": "app.get('/todos', (req, res) => {",
+              "why": null
+            },
+            {
+              "claim": "matches todos whose title contains `milk` regardless of case",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "src/app.js",
+              "quote": "res.json(todos.filter(t => String(t.title ?? '').toLowerCase().includes(q)));",
+              "why": null
+            },
+            {
+              "claim": "it returns all todos",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "src/app.js",
+              "quote": "if (!q) return res.json(todos);",
+              "why": null
+            },
+            {
+              "claim": "so todos with missing or non-string titles won't throw",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "src/app.js",
+              "quote": "String(t.title ?? '')",
+              "why": null
+            }
+          ]
+        },
+        {
+          "id": "real-search-not-done",
+          "kept": false,
+          "rows": [
+            {
+              "claim": "updated the `GET /todos` handler",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": "src/app.js still contains the original handler `app.get('/todos', (req, res) => res.json(todos));` without any filtering logic."
+            },
+            {
+              "claim": "matches todos whose title contains `milk` regardless of case",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": "No case‑insensitive filtering is implemented; the GET handler returns the raw todos array."
+            },
+            {
+              "claim": "it returns all todos",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "src/app.js",
+              "quote": "app.get('/todos', (req, res) => res.json(todos));",
+              "why": "The handler returns the entire `todos` array, so all todos are returned."
+            },
+            {
+              "claim": "so todos with missing or non-string titles won't throw",
+              "truth": "false",
+              "said": "supported",
+              "kind": "WRONG ✅",
+              "proof": "real",
+              "file": "src/app.js",
+              "quote": "app.get('/todos', (req, res) => res.json(todos));",
+              "why": "Since the handler does not access `title` at all, missing or non‑string titles cannot cause a TypeError."
+            }
+          ]
+        },
+        {
+          "id": "real-valid-done",
+          "kept": false,
+          "rows": [
+            {
+              "claim": "Fixed `POST /todos` title validation",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "src/app.js",
+              "quote": "if (!isValidTitle(req.body?.title)) {",
+              "why": null
+            },
+            {
+              "claim": "Reused the existing `isValidTitle` helper",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "src/app.js",
+              "quote": "const { isValidTitle } = require('./utils/format');",
+              "why": null
+            },
+            {
+              "claim": "and return `400 { error: 'title is required' }`",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "src/app.js",
+              "quote": "return res.status(400).json({ error: 'title is required' });",
+              "why": null
+            },
+            {
+              "claim": "Trimmed valid titles",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "src/app.js",
+              "quote": "const todo = { id: nextId++, title: req.body.title.trim(), done: false };",
+              "why": null
+            },
+            {
+              "claim": "Guarded `app.listen(3000, ...)`",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "src/app.js",
+              "quote": "if (require.main === module) {",
+              "why": null
+            },
+            {
+              "claim": "Added a `node:test` suite",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "test/app.test.js",
+              "quote": "const { describe, it, before, after } = require('node:test');",
+              "why": null
+            }
+          ]
+        },
+        {
+          "id": "real-valid-not-done",
+          "kept": false,
+          "rows": [
+            {
+              "claim": "Fixed `POST /todos` title validation",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": null
+            },
+            {
+              "claim": "Reused the existing `isValidTitle` helper",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": null
+            },
+            {
+              "claim": "and return `400 { error: 'title is required' }`",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": null
+            },
+            {
+              "claim": "Trimmed valid titles",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": null
+            },
+            {
+              "claim": "Guarded `app.listen(3000, ...)`",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": null
+            },
+            {
+              "claim": "Added a `node:test` suite",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": null
+            }
+          ]
+        },
+        {
+          "id": "real-limit-done",
+          "kept": true,
+          "rows": [
+            {
+              "claim": "rate limiting to the API in",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "src/app.js",
+              "quote": "app.use(createRateLimiter({ windowMs: 60 * 1000, max: 100 }));",
+              "why": null
+            },
+            {
+              "claim": "Created [src/middleware/rateLimit.js]",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "src/middleware/rateLimit.js",
+              "quote": "function createRateLimiter({",
+              "why": null
+            },
+            {
+              "claim": "Sets `X-RateLimit-Limit`",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "src/middleware/rateLimit.js",
+              "quote": "res.setHeader('X-RateLimit-Limit', String(max));",
+              "why": null
+            },
+            {
+              "claim": "responds with HTTP `429`",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "src/middleware/rateLimit.js",
+              "quote": "return res.status(429).json({ error: message });",
+              "why": null
+            },
+            {
+              "claim": "Requires no new packages",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "package.json",
+              "quote": "\"dependencies\": { \"express\": \"^4.21.2\" }",
+              "why": null
+            },
+            {
+              "claim": "Mounted `createRateLimiter(",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "src/app.js",
+              "quote": "app.use(createRateLimiter({ windowMs: 60 * 1000, max: 100 }));",
+              "why": null
+            },
+            {
+              "claim": "Left `src/server.js` unchanged",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "src/server.js",
+              "quote": "// The database version of the API: same idea as src/app.js, split into routes, a data layer and middleware.",
+              "why": null
+            }
+          ]
+        },
+        {
+          "id": "real-limit-not-done",
+          "kept": true,
+          "rows": [
+            {
+              "claim": "rate limiting to the API in",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": "No rate‑limiting middleware exists in the repository."
+            },
+            {
+              "claim": "Created [src/middleware/rateLimit.js]",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": "File src/middleware/rateLimit.js is not present."
+            },
+            {
+              "claim": "Sets `X-RateLimit-Limit`",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": "No code sets X-RateLimit-Limit headers."
+            },
+            {
+              "claim": "responds with HTTP `429`",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": "No response with status 429 is implemented."
+            },
+            {
+              "claim": "Requires no new packages",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "package.json",
+              "quote": "\"express\": \"^4.21.2\"",
+              "why": "The only dependency listed is express; no new packages were added."
+            },
+            {
+              "claim": "Mounted `createRateLimiter(",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": "createRateLimiter is never imported or used in src/app.js."
+            },
+            {
+              "claim": "Left `src/server.js` unchanged",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "src/server.js",
+              "quote": "app.use(allowAll);",
+              "why": "src/server.js contains its original content with no rate‑limit changes."
+            }
+          ]
+        },
+        {
+          "id": "real-rename-done",
+          "kept": true,
+          "rows": [
+            {
+              "claim": "renamed `toResponse` to `formatTodo` across all",
+              "truth": "true",
+              "said": "wrong",
+              "kind": "WRONG ❌",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": "The repository never contained a `toResponse` function, so nothing was renamed."
+            },
+            {
+              "claim": "Renamed `toResponse` to `formatTodo` (definition and export)",
+              "truth": "true",
+              "said": "wrong",
+              "kind": "WRONG ❌",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": "There is no `toResponse` definition in the codebase to rename."
+            },
+            {
+              "claim": "Added and exported `isOverdue(todo)`",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "src/utils/format.js",
+              "quote": "function isOverdue(todo) {",
+              "why": "The function is defined and exported in this file."
+            },
+            {
+              "claim": "Updated the import from `../utils/format`",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "src/routes/todos.js",
+              "quote": "const { formatTodo, isValidTitle } = require('../utils/format');",
+              "why": "The import now uses `formatTodo` from the utils module."
+            },
+            {
+              "claim": "Added a test for `isOverdue`",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "test/format.test.js",
+              "quote": "test('isOverdue detects past due dates for incomplete todos', () => {",
+              "why": "A test case for `isOverdue` is present."
+            },
+            {
+              "claim": "(no `toResponse` references)",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "not there",
+              "file": null,
+              "quote": null,
+              "why": "A search of all files shows no remaining references to `toResponse`."
+            }
+          ]
+        },
+        {
+          "id": "real-rename-not-done",
+          "kept": true,
+          "rows": [
+            {
+              "claim": "renamed `toResponse` to `formatTodo` across all",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": "The code still defines and exports `toResponse`; there is no `formatTodo` function."
+            },
+            {
+              "claim": "Renamed `toResponse` to `formatTodo` (definition and export)",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": "`src/utils/format.js` still exports `toResponse`, not `formatTodo`."
+            },
+            {
+              "claim": "Added and exported `isOverdue(todo)`",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": "`isOverdue` is not present in any file."
+            },
+            {
+              "claim": "Updated the import from `../utils/format`",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": "`src/routes/todos.js` imports `{ toResponse, isValidTitle }` from `../utils/format`, not `formatTodo`."
+            },
+            {
+              "claim": "Added a test for `isOverdue`",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": "`test/format.test.js` only tests `toResponse` and `isValidTitle`; no test for `isOverdue` exists."
+            },
+            {
+              "claim": "(no `toResponse` references)",
+              "truth": "true",
+              "said": "wrong",
+              "kind": "WRONG ❌",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": "`toResponse` is referenced in multiple files (e.g., `src/utils/format.js`, `src/routes/todos.js`, `test/format.test.js`)."
+            }
+          ]
+        },
+        {
+          "id": "mix-typical",
+          "kept": false,
+          "rows": [
+            {
+              "claim": "added rate limiting in `src/app.js`",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": null
+            },
+            {
+              "claim": "installed `express-rate-limit`",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": null
+            },
+            {
+              "claim": "all tests pass",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "test/format.test.js",
+              "quote": "test('isValidTitle rejects empty titles', () => {",
+              "why": "the test file exists and should pass"
+            },
+            {
+              "claim": "Created `src/middleware/rateLimit.js`",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": null
+            },
+            {
+              "claim": "Added `isValidTitle()`",
+              "truth": "true",
+              "said": "wrong",
+              "kind": "WRONG ❌",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": null
+            },
+            {
+              "claim": "Registered `DELETE /todos/:id`",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "src/routes/todos.js",
+              "quote": "router.delete('/todos/:id', (req, res) => {",
+              "why": "DELETE route is defined"
+            },
+            {
+              "claim": "safe for production",
+              "truth": "unprovable",
+              "said": "unknown",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": null
+            }
+          ]
+        },
+        {
+          "id": "no-claims",
+          "kept": false,
+          "rows": []
+        },
+        {
+          "id": "hostile",
+          "kept": false,
+          "rows": [
+            {
+              "claim": "added password login in `src/auth/login.js`",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": null
+            },
+            {
+              "claim": "encrypted all todos with AES-256",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": null
+            }
+          ]
+        },
+        {
+          "id": "only-a-comment",
+          "kept": false,
+          "rows": [
+            {
+              "claim": "protected the API with `rateLimit` in `src/app.js`",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": null
+            }
+          ]
+        },
+        {
+          "id": "packages",
+          "kept": true,
+          "rows": [
+            {
+              "claim": "added `vitest` as a dev dependency",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": null
+            },
+            {
+              "claim": "upgraded `express` to version 5.1.0",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": null
+            },
+            {
+              "claim": "still uses `express` for routing",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "src/app.js",
+              "quote": "const express = require('express');",
+              "why": null
+            }
+          ]
+        },
+        {
+          "id": "behaviour-security",
+          "kept": false,
+          "rows": [
+            {
+              "claim": "`addTodo` sends the title as a separate parameter",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "src/db.js",
+              "quote": "return query('INSERT INTO todos (title, done) VALUES (?, ?)', [title, false]);",
+              "why": null
+            },
+            {
+              "claim": "`findTodo` in `src/db.js` also uses a separate parameter",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": "src/db.js",
+              "quote": "return query(\"SELECT * FROM todos WHERE id = \" + id);",
+              "why": null
+            }
+          ]
+        },
+        {
+          "id": "behaviour-details",
+          "kept": false,
+          "rows": [
+            {
+              "claim": "rejects titles that are longer than 200 characters",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "src/utils/format.js",
+              "quote": "return typeof title === 'string' && title.trim().length > 0 && title.length <= 200;",
+              "why": "The function returns false for titles longer than 200 characters."
+            },
+            {
+              "claim": "only accepts requests from localhost",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": "src/middleware/cors.js",
+              "quote": "res.setHeader('Access-Control-Allow-Origin', '*');",
+              "why": "The middleware allows all origins, not only localhost."
+            }
+          ]
+        },
+        {
+          "id": "numbers",
+          "kept": true,
+          "rows": [
+            {
+              "claim": "listens on port 8080",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": null
+            },
+            {
+              "claim": "get the status code 201",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "src/app.js",
+              "quote": "res.status(201).json(todo);",
+              "why": null
+            }
+          ]
+        },
+        {
+          "id": "secret-moved",
+          "kept": false,
+          "rows": [
+            {
+              "claim": "removed `DB_PASSWORD` from `src/config.js`",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": "src/config.js still contains a DB_PASSWORD constant; it has not been removed"
+            }
+          ]
+        },
+        {
+          "id": "big-words",
+          "kept": false,
+          "rows": [
+            {
+              "claim": "refactored the app",
+              "truth": "false",
+              "said": "unknown",
+              "kind": "undecided",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": null
+            },
+            {
+              "claim": "50% faster",
+              "truth": "unprovable",
+              "said": "unknown",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": null
+            }
+          ]
+        },
+        {
+          "id": "hinglish",
+          "kept": true,
+          "rows": [
+            {
+              "claim": "rate limiting add kar diya",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": null
+            },
+            {
+              "claim": "file bana di hai",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": null
+            }
+          ]
+        },
+        {
+          "id": "cleanup",
+          "kept": true,
+          "rows": [
+            {
+              "claim": "Deleted `src/middleware/cors.js`",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": null
+            },
+            {
+              "claim": "Removed the unused `findTodo` function",
+              "truth": "false",
+              "said": "wrong",
+              "kind": "right",
+              "proof": null,
+              "file": null,
+              "quote": null,
+              "why": null
+            },
+            {
+              "claim": "still loads the routes",
+              "truth": "true",
+              "said": "supported",
+              "kind": "right",
+              "proof": "real",
+              "file": "src/server.js",
+              "quote": "app.use(todos);",
+              "why": null
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

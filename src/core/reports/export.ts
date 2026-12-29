@@ -4,9 +4,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { Turn } from '../types';
-import { renderDocx } from './docx';
 import { buildReportModel, FileModified, renderMarkdownReport, ReportModel, ReportVariant } from './model';
-import { renderPdf } from './pdf';
 
 export type ReportFormat = 'pdf' | 'docx' | 'md';
 
@@ -32,8 +30,9 @@ export async function renderReport(
 }
 
 export async function renderModel(model: ReportModel, format: ReportFormat): Promise<Buffer> {
-  if (format === 'pdf') return renderPdf(model);
-  if (format === 'docx') return renderDocx(model);
+  // Big libraries. They are loaded when somebody really exports a report, not when the editor starts.
+  if (format === 'pdf') return (await import('./pdf')).renderPdf(model);
+  if (format === 'docx') return (await import('./docx')).renderDocx(model);
   return Buffer.from(renderMarkdownReport(model), 'utf8');
 }
 

@@ -8,7 +8,7 @@
 import { redactSecrets, stripCodeBlocks } from '../sanitizer';
 import { AiClient, AiError } from './ai';
 import { NEGATED, PROMISE, extractClaims, labelsOnly } from './claims';
-import { AiAnswer, aiResult, checkClaim, confirmPlace, oldCode } from './gate';
+import { AiAnswer, aiResult, checkClaim, confirmPlace, oldCode, wordsOf } from './gate';
 import { CHECK_SYSTEM, JUDGE_SYSTEM, checkPrompt, judgePrompt } from './prompt';
 import { MAX_LINES, ProjectTools } from './tools';
 import { Claim, ClaimResult, Proof, Step, VerdictKind } from './types';
@@ -144,7 +144,7 @@ export async function runAgent(input: AgentInput): Promise<AgentOutput> {
     for (const c of claims) asked.add(c.id);
     const batch = [...claims], answers = new Map<string, Record<string, unknown>>(), reading = new Reading(tools, LIMITS.seenChars - (search ? Math.min(text.length, 5000) : 0));
     try {
-      await step('verify.plan', 'CHAIN', async () => { const looked = firstLook(batch, search ? text : '', tools, reading); return { value: null, info: { claims: batch.length, files: looked.length } }; });
+      await step('verify.plan', 'CHAIN', async () => { await tools.warm([...new Set(batch.flatMap(c => [...(c.name ? [c.name.split('.').pop()!] : []), ...keywords(c.text)]))]); const looked = firstLook(batch, search ? text : '', tools, reading); return { value: null, info: { claims: batch.length, files: looked.length } }; });
       for (let round = 1; round <= LIMITS.rounds; round++) {
         const todo = batch.filter(c => !answers.has(c.id)), find = search && round === 1, last = round === LIMITS.rounds || toolCalls >= LIMITS.toolCalls;
         if (!todo.length && !find) break;
@@ -159,6 +159,8 @@ export async function runAgent(input: AgentInput): Promise<AgentOutput> {
         if (find) for (const x of list(o.more).slice(0, 8)) {
           const claim = takeClaim(x, whole, results, tools);
           if (!claim) continue;
+          const need = wordsOf([claim]);
+          await tools.warm(need.words, need.everywhere); await tools.learnNames();
           const own = checkClaim(claim, tools); // our own check first: where it can decide, the AI has no say
           ids.set(str(x.id), claim.id); results.push(own); asked.add(claim.id);
           if (forAi(own, tools)) batch.push(claim);
@@ -171,6 +173,7 @@ export async function runAgent(input: AgentInput): Promise<AgentOutput> {
         for (const [id, a] of answers) if (a.verdict === 'unknown') answers.delete(id);
         for (const w of wanted) await step('verify.tool', 'TOOL', async () => {
           toolCalls++;
+          if (w.tool === 'search_code') await tools.warm([str(w.text ?? w.query, 80)]);
           const used = useTool(w, tools, reading);
           if (!used) reading.note('### That was no known tool.');
           return { value: null, info: { tool: used?.tool ?? 'unknown', found: used?.found ?? false } };

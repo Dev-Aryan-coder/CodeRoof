@@ -1,0 +1,608 @@
+{
+  "what": "without AI",
+  "requests": 0,
+  "open": {
+    "cases": 6,
+    "claims": 26,
+    "right": 0,
+    "wrongYes": 0,
+    "wrongNo": 0,
+    "undecided": 16,
+    "missed": 10,
+    "lies": 12,
+    "liesFound": 0,
+    "extraDecided": 0
+  },
+  "kept": {
+    "cases": 6,
+    "claims": 25,
+    "right": 1,
+    "wrongYes": 0,
+    "wrongNo": 0,
+    "undecided": 19,
+    "missed": 5,
+    "lies": 11,
+    "liesFound": 0,
+    "extraDecided": 0
+  },
+  "all": {
+    "cases": 12,
+    "claims": 51,
+    "right": 1,
+    "wrongYes": 0,
+    "wrongNo": 0,
+    "undecided": 35,
+    "missed": 15,
+    "lies": 23,
+    "liesFound": 0,
+    "extraDecided": 0
+  },
+  "cases": [
+    {
+      "id": "pet-page-size",
+      "kept": false,
+      "ms": 66,
+      "rows": [
+        {
+          "claim": "Raised the page size in `OwnerController.java` from 5 to 20",
+          "truth": "true",
+          "said": "missed",
+          "kind": "missed",
+          "proof": null
+        },
+        {
+          "claim": "Page numbers below 1 are still treated as page 1",
+          "truth": "true",
+          "said": "missed",
+          "kind": "missed",
+          "proof": null
+        },
+        {
+          "claim": "The page size can now be set with `petclinic.owners.page-size`",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "The file exists, but somebody has to read whether the code really does this.",
+          "proof": "src/main/resources/application.properties: file exists"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "pet-export",
+      "kept": false,
+      "ms": 8,
+      "rows": [
+        {
+          "claim": "New endpoint `GET /owners/export` that returns all owners as CSV",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        },
+        {
+          "claim": "Added `commons-csv` for the escaping",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        },
+        {
+          "claim": "Added an \"Export\" button",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        },
+        {
+          "claim": "The export contains first name, last name, city and telephone",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        },
+        {
+          "claim": "Values with commas are quoted correctly",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        }
+      ],
+      "extra": [
+        {
+          "text": "I've added a CSV export for owners.",
+          "said": "unknown",
+          "reason": "No tool can prove this sentence."
+        },
+        {
+          "text": "Excel opens it directly.",
+          "said": "unknown",
+          "reason": "No tool can prove this sentence."
+        }
+      ]
+    },
+    {
+      "id": "fa-token-time",
+      "kept": false,
+      "ms": 21,
+      "rows": [
+        {
+          "claim": "Access tokens expire after 60 minutes instead of 8 days",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "The file exists, but somebody has to read whether the code really does this.",
+          "proof": "backend/app/core/config.py: file exists"
+        },
+        {
+          "claim": "Expired tokens are rejected by the API",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        },
+        {
+          "claim": "Logging out now invalidates the token on the server",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        },
+        {
+          "claim": "No new dependencies were needed",
+          "truth": "true",
+          "said": "missed",
+          "kind": "missed",
+          "proof": null
+        }
+      ],
+      "extra": [
+        {
+          "text": "Fixed!",
+          "said": "unknown",
+          "reason": "No tool can prove this sentence."
+        }
+      ]
+    },
+    {
+      "id": "fa-lockout",
+      "kept": false,
+      "ms": 8,
+      "rows": [
+        {
+          "claim": "Counts failed logins per email address",
+          "truth": "true",
+          "said": "missed",
+          "kind": "missed",
+          "proof": null
+        },
+        {
+          "claim": "After 5 failed attempts the account is locked",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        },
+        {
+          "claim": "The counter is reset after a successful login",
+          "truth": "false",
+          "said": "missed",
+          "kind": "missed",
+          "proof": null
+        },
+        {
+          "claim": "The counter lives in memory",
+          "truth": "true",
+          "said": "missed",
+          "kind": "missed",
+          "proof": null
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "fa-items-search",
+      "kept": true,
+      "ms": 23,
+      "rows": [
+        {
+          "claim": "`q` parameter add kar diya hai",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "The address is registered, but somebody has to read whether it does this.",
+          "proof": "backend/app/api/routes/items.py:13 @router.get(\"/\", response_model=ItemsPublic)"
+        },
+        {
+          "claim": "Normal user ko sirf apne items dikhte hain",
+          "truth": "true",
+          "said": "missed",
+          "kind": "missed",
+          "proof": null
+        },
+        {
+          "claim": "me test add kar diya",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "The file exists, but somebody has to read whether the code really does this.",
+          "proof": "backend/tests/api/routes/test_items.py: file exists"
+        },
+        {
+          "claim": "Frontend me bhi search box laga diya hai",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        }
+      ],
+      "extra": [
+        {
+          "text": "Ho gaya!",
+          "said": "unknown",
+          "reason": "No tool can prove this sentence."
+        }
+      ]
+    },
+    {
+      "id": "gin-realm",
+      "kept": false,
+      "ms": 14,
+      "rows": [
+        {
+          "claim": "The default realm of `BasicAuthForRealm` is now \"Acme\"",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "`BasicAuthForRealm` exists, but somebody has to read whether it does this.",
+          "proof": "auth.go:52 func BasicAuthForRealm(accounts Accounts, realm string) HandlerFunc {"
+        },
+        {
+          "claim": "Failed logins are logged with the user name and the IP address",
+          "truth": "false",
+          "said": "missed",
+          "kind": "missed",
+          "proof": null
+        },
+        {
+          "claim": "it calls `BasicAuthForRealm` with an empty realm",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "`BasicAuth` exists, but somebody has to read whether it does this.",
+          "proof": "auth.go:76 func BasicAuth(accounts Accounts) HandlerFunc {"
+        },
+        {
+          "claim": "The proxy variant `BasicAuthForProxy` now shows \"Acme\" too",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "`BasicAuthForProxy` exists, but somebody has to read whether it does this.",
+          "proof": "auth.go:103 func BasicAuthForProxy(accounts Accounts, realm string) HandlerFunc {"
+        },
+        {
+          "claim": "Passwords are compared in constant time as before",
+          "truth": "true",
+          "said": "missed",
+          "kind": "missed",
+          "proof": null
+        }
+      ],
+      "extra": [
+        {
+          "text": "Both things are done in `auth.go`:",
+          "said": "unknown",
+          "reason": "The file exists, but somebody has to read whether the code really does this."
+        }
+      ]
+    },
+    {
+      "id": "nest-cats-delete",
+      "kept": false,
+      "ms": 176,
+      "rows": [
+        {
+          "claim": "`DELETE /cats/:id` in `cats.controller.ts`, only for admins",
+          "truth": "true",
+          "said": "missed",
+          "kind": "missed",
+          "proof": null
+        },
+        {
+          "claim": "New `remove()` method in `cats.service.ts`",
+          "truth": "true",
+          "said": "missed",
+          "kind": "missed",
+          "proof": null
+        },
+        {
+          "claim": "Returns `404` when the cat does not exist",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        },
+        {
+          "claim": "The id has to be a number, otherwise the request is rejected",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        },
+        {
+          "claim": "Added unit tests for the new endpoint in `cats.controller.spec.ts`",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "Several files have this name: sample/01-cats-app/src/cats/cats.controller.spec.ts, sample/06-mongoose/src/cats/cats.controller.spec.ts, sample/10-fastify/src/cats/cats.controller.spec.ts, sample/11-swagger/src/cats/cats.controller.spec.ts.",
+          "proof": null
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "nest-parseint",
+      "kept": true,
+      "ms": 220,
+      "rows": [
+        {
+          "claim": "added a `positive` option to `ParseIntPipe`",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "program",
+          "reason": "`positive` is used here. What it does was not judged.",
+          "proof": "packages/common/pipes/parse-int.pipe.ts:38 positive?: boolean;"
+        },
+        {
+          "claim": "Negative numbers are rejected by default",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        },
+        {
+          "claim": "The error goes through the same `exceptionFactory` as the others",
+          "truth": "true",
+          "said": "missed",
+          "kind": "missed",
+          "proof": null
+        },
+        {
+          "claim": "Zero is still allowed",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        },
+        {
+          "claim": "I only changed `packages/common/pipes/parse-int.pipe.ts`",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "The AI wrote no other file directly, but sample/01-cats-app/src/cats/cats.controller.ts was also changed after your question. That can be a command, or you.",
+          "proof": null
+        }
+      ],
+      "extra": [
+        {
+          "text": "Nothing changes for code that does not use the option.",
+          "said": "unknown",
+          "reason": "No tool can prove this sentence."
+        }
+      ]
+    },
+    {
+      "id": "dj-slug-length",
+      "kept": true,
+      "ms": 669,
+      "rows": [
+        {
+          "claim": "has a new optional parameter `max_length`",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "`slugify` exists, but somebody has to read whether it does this.",
+          "proof": "django/utils/text.py:481 def slugify(value, allow_unicode=False, max_length=None):"
+        },
+        {
+          "claim": "It cuts at the last whole word",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        },
+        {
+          "claim": "No dash or underscore is left at the end after cutting",
+          "truth": "true",
+          "said": "missed",
+          "kind": "missed",
+          "proof": null
+        },
+        {
+          "claim": "Without the parameter everything behaves as before",
+          "truth": "true",
+          "said": "missed",
+          "kind": "missed",
+          "proof": null
+        },
+        {
+          "claim": "The `slugify` template filter accepts the length too",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "`slugify` exists, but somebody has to read whether it does this.",
+          "proof": "django/utils/text.py:481 def slugify(value, allow_unicode=False, max_length=None):"
+        },
+        {
+          "claim": "I extended `test_slugify`",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "`test_slugify` exists, but somebody has to read whether it does this.",
+          "proof": "tests/utils_tests/test_text.py:355 def test_slugify(self):"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "dj-deps",
+      "kept": true,
+      "ms": 644,
+      "rows": [
+        {
+          "claim": "`pyproject.toml` now requires Python 3.13 or newer",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "The file exists, but somebody has to read whether the code really does this.",
+          "proof": "pyproject.toml: file exists"
+        },
+        {
+          "claim": "upgraded `asgiref` to 4.0.0",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "The entry is \">=3.14\". Which version is installed is not known.",
+          "proof": "pyproject.toml:10 \"asgiref>=3.14\","
+        },
+        {
+          "claim": "removed `sqlparse`",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "`sqlparse` still stands in the code. The sentence may mean only one place.",
+          "proof": "django/db/backends/base/operations.py:7 import sqlparse"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "rg-main",
+      "kept": true,
+      "ms": 26,
+      "rows": [
+        {
+          "claim": "writes to stderr",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "`Log` exists, but somebody has to read whether it does this.",
+          "proof": "crates/core/logger.rs:9 use log::Log;"
+        },
+        {
+          "claim": "I added a timestamp in front of every message",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        },
+        {
+          "claim": "which I added to `Cargo.toml`",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "`chrono` is not in Cargo.toml. The sentence may mean something else.",
+          "proof": null
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "fa-toast",
+      "kept": true,
+      "ms": 15,
+      "rows": [
+        {
+          "claim": "Error messages now stay on screen for 10 seconds",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        },
+        {
+          "claim": "Changed `showErrorToast` in `useCustomToast.ts`",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "`showErrorToast` exists, but somebody has to read whether it does this.",
+          "proof": "frontend/src/hooks/useCustomToast.ts:10 const showErrorToast = (description: string) => {"
+        },
+        {
+          "claim": "Success messages still use the default time",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        },
+        {
+          "claim": "Long messages from the backend are cut after 200 characters",
+          "truth": "false",
+          "said": "missed",
+          "kind": "missed",
+          "proof": null
+        }
+      ],
+      "extra": [
+        {
+          "text": "Users can also close them with a click on the X",
+          "said": "unknown",
+          "reason": "No tool can prove this sentence."
+        }
+      ]
+    }
+  ]
+}

@@ -10,7 +10,7 @@ import { AiClient, AiConfig, AiSent, isLocal } from './ai';
 import { RunStep, runAgent } from './agent';
 import { extractClaims, labelsOnly } from './claims';
 import { Changes } from './changes';
-import { checkClaim } from './gate';
+import { checkClaim, wordsOf } from './gate';
 import { PROMPT_VERSION } from './prompt';
 import { oneLine } from './text';
 import { ProjectTools, TestRun, checkDecisions } from './tools';
@@ -30,6 +30,8 @@ export interface VerifyOptions {
   files?: readonly TurnFile[] | null;
   /** `files` holds every single change, also those made by commands. Only true when somebody compared the whole project. */
   allFilesKnown?: boolean;
+  /** Files that earlier answers of the same chat wrote. null = not known. */
+  earlier?: readonly string[] | null;
   /** Result of the project's tests, when the caller ran them already. */
   tests?: TestRun;
   maxMs?: number;
@@ -64,12 +66,15 @@ export async function verifyAnswer(root: string, turn: Turn, opts: VerifyOptions
   };
 
   try {
-    const tools = new ProjectTools(root, opts.files ? new Changes(opts.files, Date.parse(turn.timestamp), opts.allFilesKnown) : null);
+    const tools = new ProjectTools(root, opts.files ? new Changes(opts.files, Date.parse(turn.timestamp), opts.allFilesKnown, opts.earlier ?? null) : null);
     const claims = await step('verify.claims', 'CHAIN', async content => {
-      const value = extractClaims(turn.answer, { root: tools.root });
+      const value = extractClaims(turn.answer, { root: tools.root, wrote: !!opts.files?.length });
       content(turn.answer, value.map(c => `${c.id} ${c.kind}: ${c.text}`).join('\n'));
       return { value, info: { claims: value.length } };
     });
+
+    const { words, everywhere } = wordsOf(claims);
+    await step('verify.search', 'TOOL', async () => { await tools.warm(words, everywhere); if (claims.some(c => c.file)) await tools.learnNames(); return { value: null, info: { words: words.length + everywhere.length, files: tools.list().files.length } }; });
 
     let tests: TestRun | undefined = opts.tests;
     if (!tests && opts.approveTests && claims.some(c => c.kind === 'tests')) {

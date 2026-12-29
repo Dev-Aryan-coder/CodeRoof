@@ -54,6 +54,41 @@ export function walkProject(root: string, limit = MAX_WALK, accept: (rel: string
   return out.sort();
 }
 
+/** The same walk in small steps, so that the editor stays usable meanwhile. */
+export async function walkProjectSoft(root: string, limit: number, accept: (rel: string) => boolean, deadline = Infinity): Promise<{ files: string[]; complete: boolean }> {
+  const out: string[] = [], stack = [root];
+  while (stack.length && out.length < limit) {
+    if (Date.now() > deadline) return { files: out.sort(), complete: false };
+    // 16 folders at once: the disk works, the editor does not wait.
+    const dirs = stack.splice(-16);
+    const lists = await Promise.all(dirs.map(d => fs.promises.readdir(d, { withFileTypes: true }).catch(() => [] as fs.Dirent[])));
+    lists.forEach((entries, i) => {
+      for (const e of entries) {
+        if (e.isDirectory()) { if (!SKIP_DIRS.has(e.name) && !e.name.startsWith('.')) stack.push(path.join(dirs[i], e.name)); } else if (e.isFile()) {
+          const rel = toRel(root, path.join(dirs[i], e.name));
+          if (accept(rel)) out.push(rel);
+        }
+      }
+    });
+  }
+  return { files: out.sort().slice(0, limit), complete: !stack.length && out.length <= limit };
+}
+
+/** File names (small letters) → place, also in folders that are normally left out (.github, dist, vendor ...), but not in node_modules or .git. */
+export async function allNames(root: string, limit = 60_000, deadline = Infinity): Promise<{ names: Map<string, string>; complete: boolean }> {
+  const stack = [root], names = new Map<string, string>();
+  while (stack.length) {
+    if (names.size > limit || Date.now() > deadline) return { names, complete: false };
+    const dirs = stack.splice(-16), lists = await Promise.all(dirs.map(d => fs.promises.readdir(d, { withFileTypes: true }).catch(() => [] as fs.Dirent[])));
+    lists.forEach((entries, i) => {
+      for (const e of entries) {
+        if (e.isDirectory()) { if (!/^(?:node_modules|\.git|\.coderoof|__pycache__|site-packages)$/.test(e.name)) stack.push(path.join(dirs[i], e.name)); } else { const n = e.name.toLowerCase(); if (!names.has(n)) names.set(n, toRel(root, path.join(dirs[i], e.name))); }
+      }
+    });
+  }
+  return { names, complete: true };
+}
+
 export interface PickedFiles {
   files: string[];
   /** How they were chosen — shown to the user. */

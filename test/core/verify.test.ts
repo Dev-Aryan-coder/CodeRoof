@@ -185,7 +185,7 @@ describe('tracing', () => {
   it('normal projects: steps in order, no text and no code', async () => {
     const root = project(APP), { seen, b } = rec();
     await verifyAnswer(root, turn('Added `start()` in `src/app.js` for the PRIVATE-WORD.'), { tracer: tracerFrom(b, false) });
-    expect(seen.map(s => s.name)).toEqual(['coderoof.verify', 'verify.claims', 'verify.check', 'verify.decision']);
+    expect(seen.map(s => s.name)).toEqual(['coderoof.verify', 'verify.claims', 'verify.search', 'verify.check', 'verify.decision']);
     expect(seen[1].parent).toBe(seen[0]);
     expect(JSON.stringify(seen.map(s => s.attrs))).not.toMatch(/PRIVATE|start|app\.js|function/);
   });

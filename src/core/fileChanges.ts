@@ -200,3 +200,16 @@ export function answerFiles(root: string, turn: { id: string; sessionId: string;
   try { text = fs.readFileSync(transcriptPath, 'utf8'); } catch { return null; }
   return turnFiles(root, parseTranscript(text), turn.stepIndex, turn.sessionId);
 }
+
+/** Files that earlier answers of the same chat wrote. An AI often sums up old work as well, and that is no lie. */
+export function earlierFiles(root: string, turn: { id: string; sessionId: string; stepIndex: number }, turns: readonly { id: string; sessionId: string; stepIndex: number }[], transcriptPath: string | undefined): string[] | null {
+  const older = turns.filter(t => t.sessionId === turn.sessionId && t.stepIndex < turn.stepIndex).sort((a, b) => b.stepIndex - a.stepIndex);
+  if (older.length > 40) return null; // a very long chat: not looked up, so not known
+  const out = new Set<string>();
+  for (const t of older) {
+    const files = answerFiles(root, t, transcriptPath);
+    if (!files) return null;
+    for (const f of files) out.add(f.path);
+  }
+  return [...out];
+}

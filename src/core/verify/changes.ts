@@ -9,7 +9,12 @@ const key = (p: string) => p.replace(/\\/g, '/').replace(/^\.?\//, '').toLowerCa
 export class Changes {
   private readonly byPath: Map<string, TurnFile>;
   /** `since` = when the user asked (ms), NaN when not known. `complete` = nothing else was changed, by nobody. */
-  constructor(readonly files: readonly TurnFile[], readonly since: number, readonly complete = false) { this.byPath = new Map(files.map(f => [key(f.path), f])); }
+  constructor(readonly files: readonly TurnFile[], readonly since: number, readonly complete = false, private readonly earlier: readonly string[] | null = null) { this.byPath = new Map(files.map(f => [key(f.path), f])); }
+
+  /** Could an earlier answer of this chat have written it? Not known: files of the last 12 hours count as "could be". */
+  maybeEarlier(rel: string, changedAt: number): boolean {
+    return this.complete ? false : this.earlier ? this.earlier.some(f => key(f) === key(rel)) : changedAt > this.since - 12 * 3_600_000;
+  }
 
   /** Full path, or the end of one. Undefined when nothing or more than one fits. */
   find(name: string): TurnFile | undefined {

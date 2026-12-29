@@ -14,7 +14,7 @@ import { renderCodecheck, runCodecheck } from '../core/codecheck';
 import { renderCodeReportFacts } from '../core/codecheck/codeReport';
 import { isConnected, readConfig } from '../core/config';
 import { countByStatus, preview, setManualStatus } from '../core/ledgerOps';
-import { answerFiles } from '../core/fileChanges';
+import { answerFiles, earlierFiles } from '../core/fileChanges';
 import { exportReport, ReportFormat } from '../core/reports/export';
 import { LedgerStore } from '../core/store';
 import { openTracer } from '../core/telemetry';
@@ -93,7 +93,7 @@ async function verify(root: string, store: LedgerStore, args: string[]) {
     else { console.error(`Nothing is sent to ${hostOf(ai)}. Checking without AI.`); ai = null; }
   }
   const run = await verifyAnswer(root, turn, {
-    tracer, ai, turns: store.all(), files: answerFiles(root, turn, store.getTranscriptPath(turn.sessionId)), onSend: s => logSent(root, s),
+    tracer, ai, turns: store.all(), files: answerFiles(root, turn, store.getTranscriptPath(turn.sessionId)), earlier: earlierFiles(root, turn, store.all(), store.getTranscriptPath(turn.sessionId)), onSend: s => logSent(root, s),
     approveTests: cmd => yes(`\nThe answer says that tests pass. Run them now?\n  ${cmd}\n  in ${root}\nThis starts code of this project. (y/n) `),
   });
   await tracer.finish();

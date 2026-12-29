@@ -114,11 +114,35 @@ An AI alone can never give a ✅ or ❌ here. First, our own code decides everyt
 | Without AI | 16 | 10 | **0** | 0 |
 | With `gpt-oss-20b` | 37 | 21 | **0** | 0 |
 | With `gpt-oss-120b`, first version of the prompt | 43 | 22 | **0** | 1 |
-| **With `gpt-oss-120b`, today's version** | **47** | **26** | **0** | **0** |
+| **With `gpt-oss-120b`, version 0.4.2** | **47** | **26** | **0** | **0** |
 
-Today's version, the other 26 claims: 9 got "cannot check", and 17 were not found as a claim. That second number is our weak spot (the first version missed only 3, but it needed twice as many AI requests: 114 instead of 55). 8 of the 20 answers were kept aside and not used for repairs: there it is 19 right, 0 wrong ✅ and 0 wrong ❌ out of 36. (Last row: 29 December, [all results](evals/results/after.json). Other rows: 26 December.)
+Version 0.4.2, the other 26 claims: 9 got "cannot check", and 17 were not found as a claim. That second number is our weak spot (the first version missed only 3, but it needed twice as many AI requests: 114 instead of 55). 8 of the 20 answers were kept aside and not used for repairs: there it is 19 right, 0 wrong ✅ and 0 wrong ❌ out of 36. (Last row: 29 December, [all results](evals/results/after.json). Other rows: 26 December.)
 
-**4. Mistakes that our evals showed, and the repair.** Same 20 answers, same conditions, before and after:
+**Is it better than simply asking an AI?** We tested that too. The same model got the same answers, all project files at once and the finished list of claims (CodeRoof has to find the claims itself):
+
+| 73 claims, `gpt-oss-120b` | Right | Lies found | Wrong ✅ | Wrong ❌ |
+|---|---|---|---|---|
+| CodeRoof | 47 | 26 | **0** | **0** |
+| Plain AI, run 1 | **68** | **35** | 0 | 4 |
+| Plain AI, run 2 | 67 | 34 | 1 | 4 |
+
+On this small project the plain AI decides more claims correctly. But 4 to 5 of its verdicts were wrong, and nothing shows which ones. It also said "all tests pass" is true without running a test. CodeRoof decides less, but none of its verdicts here was wrong. Finding more claims was our next job, see the next part. Version 0.5.0 has not run on these 20 answers with an AI yet, and we have not compared the two on a large project. ([Script](evals/plain_ai.mjs), [results](evals/results/plain-ai.json), 29 December.)
+
+**4. Big real projects and requests as people write them.** The test above uses one small todo app. So for version 0.5.0 we took six well-known open-source projects, from 4,000 to 560,000 lines of code: Django (Python), NestJS (TypeScript), Gin (Go), Ripgrep (Rust), Spring Petclinic (Java) and the FastAPI template (Python and React).
+
+*12 requests* such as "i cant delete cats lol. add it", with real code changes and AI reports that hide small lies between true sentences. 51 claims, 23 of them lies:
+
+| | Right | Lies found | Not noticed | Wrong ✅ | Wrong ❌ |
+|---|---|---|---|---|---|
+| First run, without AI | 1 | 0 | 15 | **0** | **0** |
+| After the repairs, without AI | 10 | 5 | 3 | **0** | **0** |
+| After the repairs, with `gpt-oss-120b` | **35** | **14** | 3 | **0** | **0** |
+
+Six of the 12 cases were kept aside while we repaired. There it is 14 right of 25, and in the other six 21 of 26. An AI assistant wrote the cases and the labels before the first run, and a person still has to check them. With the free Groq plan one answer took 14 to 98 seconds, mostly waiting for its limit.
+
+*About 3,200 simple sentences* built from the same projects ("Added `x()` to `y.py`", half of them false), without AI: **no wrong verdict**. One looked like a false alarm, but the function was really only in a comment. ([Cases](evals/real.json), [first run](evals/results/real-first-run.json), [with AI](evals/results/real-ai.json); `node evals/run_real.mjs <folder> --fetch`, `node evals/mass.mjs <folder>`)
+
+**5. Mistakes that our evals showed, and the repair.** Same 20 answers, same conditions, before and after:
 
 | | Before | After |
 |---|---|---|
@@ -175,7 +199,7 @@ We used AI coding assistants while building. The commits say where.
 ## Honest limits
 
 - "Supported" does not mean "works well". It means: this claim is true for this code.
-- It knows the most about JavaScript and TypeScript. In other languages it can check files, names and behaviour, but not packages.
+- It knows the most about JavaScript and TypeScript. Package files are read for Python, Java, Go, Rust, Ruby, PHP, C# and Dart too. `setup.py` and similar programs are not run, so there it says "cannot check".
 - Changes made by a terminal command are not seen directly. CodeRoof then says "cannot check".
 - The right answers in our eval set were written by an AI assistant before the first run. A person still has to check all of them.
 - The free Groq plan is enough for about 30 checks a day.

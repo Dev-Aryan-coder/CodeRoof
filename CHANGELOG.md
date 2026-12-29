@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.0
+- **Fewer false alarms.** Package files of Python, Java, Go, Rust, Ruby, PHP, C# and Dart are read. Before, a package in `pyproject.toml` could be called wrong. When anything in the project speaks for a claim, the answer is "cannot check", not "wrong".
+- **Much faster on big projects.** 4,000 files: about 1.3 seconds instead of 19, and the editor does not freeze any more. PDF and Word parts are loaded only for an export.
+- **Finds more claims:** tables, points below a file name, sentences such as "Tokens expire after 15 minutes", and Hindi in Latin letters.
+- **More lies found without AI:** work in a file that was not changed, "from 5 to 20", "no new packages", names and addresses that stand nowhere. What earlier answers of the same chat did is not called a lie.
+- Addresses are understood in Spring, NestJS, FastAPI, Flask, Go, ASP.NET, Rails and Next.js, also with a prefix.
+- New tests with six big open-source projects (`evals/run_real.mjs`, `evals/mass.mjs`).
+
 ## 0.4.2
 - Narrow window: the first answer no longer hides under the menu after choosing a view.
 - The tab of an answer is called "CodeRoof answer" instead of a long number.

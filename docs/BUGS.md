@@ -99,3 +99,26 @@ Newest first. Each entry says how the mistake was really found.
 - **Repair:** history is part of the reset, "Delete for good", "Remove CodeRoof from This Project", and the hook stops after 30 days without a sign of the extension.
 - **Test:** `housekeeping.test.ts` and a step in the smoke test
 - **Kind:** missing case
+
+## 2026-12-29 A true sentence about a Python package was called wrong
+- **Seen:** "Added the `httpx` package" got ❌ in a project with `requirements.txt` and `pyproject.toml`. The package was in the second one.
+- **Cause:** only two kinds of package files were known, and "not found there" was taken for "not there".
+- **Repair:** `packages.ts` reads the files of nine languages. "Wrong" needs that no package file, lock file or folder mentions the name.
+- **Test:** `verifyLanguages.test.ts`, "no false alarms with packages"
+- **Found by:** a try with a Python project. All our tests until then used one JavaScript project.
+- **Kind:** wrong assumption
+
+## 2026-12-29 The editor stood still for seconds
+- **Seen:** 1,500 files and one claim without a file name: 6.9 seconds without any reaction. 4,000 files: 19 seconds in all.
+- **Cause:** every file was read and cleaned from comments, again for each claim, in one go.
+- **Repair:** one pass for all words in small steps. Only files that hold the word are cleaned.
+- **Test:** "a big project does not stop the editor"
+- **Found by:** measuring with an artificial big project
+- **Kind:** slow design
+
+## 2026-12-29 Our own test was too easy
+- **Seen:** no missed claim in the 20 old answers, but 15 of 51 in new ones with sloppy requests and natural reports.
+- **Cause:** the rules had been repaired with the old answers in view.
+- **Repair:** new cases, half of them kept aside, and the first run is saved.
+- **Found by:** an idea of the user: write the requests like real people do
+- **Kind:** weak test
