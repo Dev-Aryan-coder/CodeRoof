@@ -56,10 +56,12 @@ class NextModel extends Error { constructor(why: string, readonly gone: boolean)
 
 export interface AiSent { model: string; host: string; /** Exactly what is sent. */ text: string; what: string }
 interface Route { cfg: AiConfig; model: string }
-interface Reply { error?: { code?: string | number; message?: string; failed_generation?: string }; choices?: { message?: { content?: string }; error?: { code?: string | number } }[] }
+interface Reply { usage?: { prompt_tokens?: number; completion_tokens?: number }; error?: { code?: string | number; message?: string; failed_generation?: string }; choices?: { message?: { content?: string }; error?: { code?: string | number } }[] }
 
 export class AiClient {
   requests = 0;
+  /** Who gave the last answer, and what it cost in tokens (all tries together). For the trace. */
+  last = { model: '', tokensIn: 0, tokensOut: 0 };
   /** Models that really answered in this run. */
   readonly used = new Set<string>();
   private readonly gone = new Set<string>();
@@ -82,6 +84,7 @@ export class AiClient {
 
   /** One question, one JSON object. Goes on to the next model when one is used up or down. Throws AiError with a reason that people understand. */
   async ask(what: string, system: string, user: string, opts: { maxTokens?: number; second?: boolean } = {}): Promise<Record<string, unknown>> {
+    this.last = { model: '', tokensIn: 0, tokensOut: 0 };
     await this.pickModel();
     const routes: Route[] = services(this.cfg).flatMap((cfg, i) => {
       const main = i ? cfg.model : this.model, both = [...new Set([main, cfg.second ?? main])];
@@ -109,6 +112,7 @@ export class AiClient {
     const messages = [{ role: 'system', content: system }, { role: 'user', content: redactSecrets(user) }];
     const router = isOpenRouter(cfg);
     let plain = false, waits = 0;
+    this.last.model = model;
     for (let attempt = 0; ; attempt++) {
       const left = this.timeLeft();
       if (left < 2000) throw new AiError('The time was over.');
@@ -131,6 +135,7 @@ export class AiClient {
         if (!slow && attempt < 1 && this.timeLeft() > 5000) { await new Promise(r => setTimeout(r, 1000)); continue; } // a short network problem
         throw new NextModel(slow ? 'The AI did not answer in time.' : 'The AI server cannot be reached.', true);
       }
+      this.last.tokensIn += Number(body.usage?.prompt_tokens) || 0; this.last.tokensOut += Number(body.usage?.completion_tokens) || 0;
       // OpenRouter also reports errors inside of an answer with status 200.
       const error = body.error ?? body.choices?.[0]?.error, code = Number(error?.code), status = !res.ok ? res.status : error ? (code >= 400 && code < 600 ? code : 502) : 200;
 

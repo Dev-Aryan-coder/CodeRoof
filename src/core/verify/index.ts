@@ -52,6 +52,8 @@ export async function verifyAnswer(root: string, turn: Turn, opts: VerifyOptions
     try {
       const { value, info } = await fn((i, o) => span.content(i, o));
       span.set(info);
+      // The names that Future AGI knows, so that its page can show model and tokens.
+      if (kind === 'LLM') span.set({ 'gen_ai.request.model': String(info.model ?? ''), 'gen_ai.usage.input_tokens': Number(info.tokensIn) || 0, 'gen_ai.usage.output_tokens': Number(info.tokensOut) || 0, 'gen_ai.usage.total_tokens': (Number(info.tokensIn) || 0) + (Number(info.tokensOut) || 0) });
       steps.push({ name, ms: Date.now() - t, info });
       return value;
     } catch (e) {

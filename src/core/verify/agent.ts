@@ -152,7 +152,7 @@ export async function runAgent(input: AgentInput): Promise<AgentOutput> {
           const q = checkPrompt({ answer: find ? text : null, claims: todo.map(c => ({ id: c.id, text: labelsOnly(c.text).slice(0, 300), file: c.file ?? c.hint })), files: tools.list().files.slice(0, 60), seen: reading.text(), last, changes: !!tools.changes?.files.length });
           const value = await ai.ask('check claims', CHECK_SYSTEM, q, { maxTokens: 2400 });
           content(q, JSON.stringify(value));
-          return { value, info: { batch: b, round, more: find ? list(value.more).length : 0, answers: list(value.answers).length, tools: last ? 0 : list(value.tools).length } };
+          return { value, info: { ...ai.last, batch: b, round, more: find ? list(value.more).length : 0, answers: list(value.answers).length, tools: last ? 0 : list(value.tools).length } };
         });
 
         const ids = new Map<string, string>(); // N1 of the AI → C9 of ours
@@ -238,8 +238,9 @@ async function decide(claims: Claim[], answers: ReadonlyMap<string, Record<strin
     for (const g of groups) {
       let ask = g;
       // A claim that it says nothing about was forgotten, not refused. It is asked once more.
-      for (let round = 1; ask.length && round <= 2; round++) await step('verify.second', 'LLM', async () => {
-        const o = await ai.ask('second reader', JUDGE_SYSTEM, judgePrompt(ask.map(w => ({ id: w.claim.id, claim: labelsOnly(w.claim.text).slice(0, 300) + (w.claim.file ? `   (file: ${w.claim.file})` : ''), place: w.proof.line ? `${w.proof.file}:${w.proof.line}` : null })), code(ask), !!tools.changes?.files.length), { maxTokens: 2000, second: true });
+      for (let round = 1; ask.length && round <= 2; round++) await step('verify.second', 'LLM', async content => {
+        const q = judgePrompt(ask.map(w => ({ id: w.claim.id, claim: labelsOnly(w.claim.text).slice(0, 300) + (w.claim.file ? `   (file: ${w.claim.file})` : ''), place: w.proof.line ? `${w.proof.file}:${w.proof.line}` : null })), code(ask), !!tools.changes?.files.length), o = await ai.ask('second reader', JUDGE_SYSTEM, q, { maxTokens: 2000, second: true });
+        content(q, JSON.stringify(o));
         // Usually {"answers":[{"id","is"}]}, but models also write {"C1":"true"} or use another name for the list.
         const pairs = [...Object.values(o).flatMap(v => list(v).map(a => [a.id ?? a.statement, a.is ?? a.answer ?? a.verdict])), ...Object.entries(o)];
         const said = new Map(pairs.map(([id, is]) => [(/C\d+/.exec(String(id)) ?? [''])[0], String(is).toLowerCase()] as const).filter(([id, is]) => id && ['true', 'false', 'unclear'].includes(is)));
@@ -247,7 +248,7 @@ async function decide(claims: Claim[], answers: ReadonlyMap<string, Record<strin
         for (const w of yes) agreed.add(w.claim.id);
         const silent = ask.filter(w => !said.has(w.claim.id)), asked = ask.length;
         ask = silent;
-        return { value: null, info: { asked, agreed: yes.length, silent: silent.length } };
+        return { value: null, info: { ...ai.last, asked, agreed: yes.length, silent: silent.length } };
       });
     }
   } finally {
