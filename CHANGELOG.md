@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.2
+- Narrow window: the first answer no longer hides under the menu after choosing a view.
+- The tab of an answer is called "CodeRoof answer" instead of a long number.
+- Traces for Future AGI carry the AI model, the tokens and a status for every step. Still no text and no code.
+- New for developers and judges: `npm run demo`, and a practice environment for coding agents (`npm run environment`).
+- New license: free to run for noncommercial purposes, see LICENSE.
+
 ## 0.4.1
 - **Reset** now also moves the stored code. New choice: **Delete for good**.
 - New: **Storage and Clean Up…** shows the space used and deletes old answers, stored code or earlier resets.
