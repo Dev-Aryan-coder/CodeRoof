@@ -7,7 +7,8 @@ import { turnMarkdown } from './ui/present';
 export const TURN_SCHEME = 'coderoof-turn';
 
 export function turnUri(id: string): vscode.Uri {
-  return vscode.Uri.from({ scheme: TURN_SCHEME, path: `/${encodeURIComponent(id)}.md` });
+  // The path is what the tab shows, the id travels in the query.
+  return vscode.Uri.from({ scheme: TURN_SCHEME, path: '/CodeRoof answer.md', query: id });
 }
 
 export class TurnViewer implements vscode.TextDocumentContentProvider, vscode.Disposable {
@@ -28,8 +29,7 @@ export class TurnViewer implements vscode.TextDocumentContentProvider, vscode.Di
   }
 
   provideTextDocumentContent(uri: vscode.Uri): string {
-    const id = decodeURIComponent(uri.path.replace(/^\//, '').replace(/\.md$/, ''));
-    const t = this.ledger?.get(id);
+    const t = this.ledger?.get(uri.query);
     return t ? turnMarkdown(t) : '# Turn not found\n\nIt may have been deleted.';
   }
 

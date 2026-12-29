@@ -503,7 +503,7 @@
   function setView(/** @type {string} */ v) {
     ui.view = v; ui.viewChosen = true; ui.shown = 80; ui.selected.clear();
     renderNav(); renderList();
-    $('.main').scrollIntoView({ block: 'start' });
+    window.scrollTo(0, 0); // not scrollIntoView: the first answer would slide under the sticky bars
   }
 
   // ---------- events ----------

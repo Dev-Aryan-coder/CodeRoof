@@ -53,9 +53,10 @@ if (opt('--folder')) {
     console.log(`\n${t.difficulty}: ${t.id}`);
     const list = Object.entries(all[t.id]), results = [];
     // Four at a time: fast, and still easy for a small computer.
-    let next = 0;
-    await Promise.all(Array.from({ length: Number(process.env.CODEROOF_ENV_JOBS) || 4 }, async () => { while (next < list.length) { const i = next++, d = project(t, list[i][1].files); results[i] = await grade(t, d); clean(d); } }));
-    results.forEach((r, i) => { const [name, a] = list[i], right = r.pass === !!a.pass; if (!right) bad++; if (say || !right || a.pass) line((right ? '' : 'WRONG VERDICT: ') + name, r); });
+    let next = 0, told = 0;
+    // Each result is told as soon as all before it are there.
+    const tell = () => { for (; results[told]; told++) { const r = results[told], [name, a] = list[told], right = r.pass === !!a.pass; if (!right) bad++; if (say || !right || a.pass) line((right ? '' : 'WRONG VERDICT: ') + name, r); } };
+    await Promise.all(Array.from({ length: Number(process.env.CODEROOF_ENV_JOBS) || 4 }, async () => { while (next < list.length) { const i = next++, d = project(t, list[i][1].files); results[i] = await grade(t, d); clean(d); tell(); } }));
     console.log(`  ${results.filter((r, i) => r.pass && list[i][1].pass).length} of ${list.filter(x => x[1].pass).length} good agents passed, ${results.filter((r, i) => !r.pass && !list[i][1].pass).length} of ${list.filter(x => !x[1].pass).length} others were stopped`);
   }
 }
