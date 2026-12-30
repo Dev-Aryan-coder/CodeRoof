@@ -25,10 +25,16 @@ export interface Wish { text: string; state: WishState; why: string; proof: stri
 export interface Problem { title: string; when: string; then: string; serious: 'high' | 'medium' | 'low'; steps: { place: string; text: string }[]; fix: string; /** Suggested code. Its old lines stand in the file, but nobody has run it. */ change?: Change }
 /** Something that the user has to do before it works: a migration, a key, an address that is still empty. */
 export interface Before { text: string; proof: string }
-export interface DeepCheck { at: string; /** Still at work, see stillReading. */ reading?: boolean; /** The message was only "ok", so the wishes come from the list that the user agreed to. */ agreed?: boolean; wishes: Wish[]; before: Before[]; problems: Problem[]; /** Only the titles: true, but nobody is stopped by it. */ small: string[]; /** Problems of the first reader that had no real line, or that the second reader did not see. */ dropped: number; /** Confirmed, but not shown: too many warnings are read by nobody. */ more: number; files: string[]; questions: number; seconds: number }
+export interface DeepCheck { at: string; /** Still at work, see stillReading. */ reading?: boolean; /** The message was only "ok", so the wishes come from the list that the user agreed to. */ agreed?: boolean; /** So many answers belong to this piece of work. */ answers?: number; wishes: Wish[]; before: Before[]; problems: Problem[]; /** Only the titles: true, but nobody is stopped by it. */ small: string[]; /** Problems of the first reader that had no real line, or that the second reader did not see. */ dropped: number; /** Confirmed, but not shown: too many warnings are read by nobody. */ more: number; files: string[]; questions: number; seconds: number }
 
 const str = (v: unknown, max = 300) => (typeof v === 'string' ? redactSecrets(v.trim().replace(/\s+/g, ' ')).slice(0, max) : '');
 const list = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is Record<string, unknown> => !!x && typeof x === 'object') : []);
+const AROUND = /\b(?:bypass\w*|circumvent\w*|get(?:s|ting)? around|spoof\w*|forg(?:e|es|ed|ing)|imperson\w+|without (?:logging in|a login|a password|permission|being (?:logged|signed) in)|never (?:blocks?|stops?|triggers?|limits?))\b/i;
+const GUARD = /\b(?:log-?ins?|sign-?(?:in|up)|auth\w*|passwords?|rate.?limit\w*|limit|permissions?|access|tokens?|sessions?|csrf|admin|roles?)\b/i;
+/** Somebody gets around a protection: always serious, whatever the AI thinks of it. */
+export const getsAround = (s: string) => AROUND.test(s) && GUARD.test(s);
+/** Code first. A stylesheet or a text may only take the room that is left. */
+const weight = (f: string) => (/\.(?:css|scss|less|svg|md|txt|ya?ml|toml|lock)$|(?:^|\/)(?:Dockerfile|LICENSE|\.[^/]+)$/i.test(f) ? 2 : /(?:^|\/)(?:tests?|__tests__|spec|e2e)\/|[._-](?:test|spec)\.\w+$/i.test(f) ? 1 : 0);
 const IMPORT = /^\s*(?:import\b|from\s|use\s|using\s|#include|export\s.*\bfrom\b)|\brequire\s*\(|<script\b|<link\b/;
 
 /** The changed files, the files that the answer links to, and then who uses them. */
@@ -56,7 +62,7 @@ ${data(x.earlier.text)}
 
 ` : ''}The user asked for:
 ${data(x.asked)}
-${x.earlier ? (x.earlier.agreed ? '\nThis only agrees to what the assistant offered earlier. So the wishes in PART 1 are the single things of that offer: take each point by itself, as it was offered ("rate limit on login", "shared lists"), the most important ones first. Leave out what the assistant called optional or "instead".\n' : '\nThe earlier talk only helps you to understand this message. Wishes come from this message.\n') : ''}
+${x.earlier ? (x.earlier.wishes === 'offer' ? '\nThis only agrees to what the assistant offered earlier. So the wishes in PART 1 are the single things of that offer: take each point by itself, as it was offered ("rate limit on login", "shared lists"), the most important ones first. Leave out what the assistant called optional or "instead".\n' : x.earlier.wishes === 'before' ? '\nThis message wants nothing new. The task stands in the first message of the earlier talk, so the wishes in PART 1 come from there.\n' : '\nThe earlier talk only helps you to understand this message. Wishes come from this message.\n') : ''}
 The assistant answered:
 ${data(x.answer)}
 
@@ -88,9 +94,10 @@ At most ${DEEP.ask}, the most serious first. No problems is a good answer. Do no
 {"wishes":[{"text":"short","state":"done","why":"short","file":"src/a.js","line":12,"quote":"exact code of that line"}],
 "before":[{"text":"Do this first: ...","file":"src/config.js","line":3,"quote":"exact code of that line"}],
 "problems":[{"title":"what goes wrong, in simple words","when":"what the person does, with a real input","then":"what they get","serious":"high","steps":[{"file":"src/a.js","line":12,"quote":"exact code of that line","text":"what happens here with this input"}],"fix":"one sentence","change":{"file":"src/a.js","old":"the lines to replace, copied exactly, without line numbers","new":"the lines that stand there afterwards"}}]}
-"serious": high = lost or wrong data, somebody else's data, crash of the server, the main thing cannot be used. medium = a person gets stuck or misled. low = ugly, but it works.
+"serious": high = lost or wrong data, somebody else's data, crash of the server, the main thing cannot be used, or a protection (login, password, limit for tries, permission) that somebody can get around. medium = a person gets stuck or misled. low = ugly, but it works.
 "steps": 1 to 4 lines, in the order in which they run. Copy the code of the line exactly. A line without exact code is thrown away.
 "change": the smallest code change that really repairs it, in ONE place of ONE file, at most 25 lines. "old" must be copied exactly and be enough lines to be found only once. Keep the style of the file. Leave "change" out when the repair needs more than one place, or when you are not sure.
+One problem for each entry: when two things go wrong for different reasons, or need different repairs, write two entries. Never join them with "and".
 Write "text", "why", "title", "when", "then" and "fix" in simple English with short sentences. A beginner reads them.`;
 
 export const JUDGE = `You decide between two outcomes by reading code. One of them is true. You do not know who wrote them, and "A" is wrong as often as "B". ${RULES}`;
@@ -111,10 +118,10 @@ ${wishes.map(w => `### ${w.id}\n${data(w.text)}`).join('\n\n')}
 ` : ''}
 {"answers":[{"id":"P1","is":"A","file":"src/a.js","line":12,"quote":"exact code of that line"},{"id":"W1","is":"no"}]}`;
 
-export async function deepCheck(turn: Turn, tools: ProjectTools, ai: Asker, earlier: Earlier | null = null, step: RunStep = async (_n, _k, fn) => (await fn(() => {})).value): Promise<DeepCheck> {
+export async function deepCheck(turn: Turn, tools: ProjectTools, ai: Asker, earlier: Earlier | null = null, answers = 1, step: RunStep = async (_n, _k, fn) => (await fn(() => {})).value): Promise<DeepCheck> {
   const started = Date.now(), reading = new Reading(tools, DEEP.chars);
   const files = await step('deep.files', 'CHAIN', async () => {
-    const all = await filesFor(tools, turn), read: string[] = [];
+    const all = (await filesFor(tools, turn)).map((f, i) => ({ f, i })).sort((a, b) => weight(a.f) - weight(b.f) || a.i - b.i).map(x => x.f), read: string[] = [];
     for (const f of all) {
       const total = tools.codeLines(f)!.length, size = tools.codeLines(f)!.reduce((n, l) => n + l.length + 7, 0);
       if (reading.size + size > DEEP.chars * .95) continue; // half a file would lead to "there is no check"
@@ -129,7 +136,7 @@ export async function deepCheck(turn: Turn, tools: ProjectTools, ai: Asker, earl
 
   const code = reading.text(), asked = redactSecrets(labelsOnly(turn.prompt)).slice(0, 8000), answer = redactSecrets(labelsOnly(turn.answer)).slice(0, 12_000);
   const o = await step('deep.think', 'LLM', async content => {
-    const q = thinkPrompt({ asked, earlier: earlier && { ...earlier, text: redactSecrets(labelsOnly(earlier.text)).slice(0, 12_000) }, answer, code, changes: !!tools.changes?.files.length }), value = await ai.ask('deep check', THINK, q);
+    const q = thinkPrompt({ asked, earlier: earlier && { ...earlier, text: redactSecrets(labelsOnly(earlier.text)).slice(0, 12_000) }, answer, code, changes: !!tools.changes?.files.length }), value = await ai.ask('deep check', THINK, q, { maxTokens: 8000 });
     content(q, JSON.stringify(value));
     return { value, info: { ...ai.last, wishes: list(value.wishes).length, problems: list(value.problems).length } };
   });
@@ -157,13 +164,13 @@ export async function deepCheck(turn: Turn, tools: ProjectTools, ai: Asker, earl
     const steps = list(x.steps).slice(0, 4).map(s => ({ p: real(s), text: str(s.text, 220) })), good = steps.filter(s => s.p);
     const title = str(x.title, 140), when = str(x.when, 300), then = str(x.then, 300);
     if (!title || !when || !then || !good.length || good.length * 2 < steps.length) { dropped++; return []; }
-    return [{ id: `P${i + 1}`, problem: { title, when, then, serious: (['high', 'medium', 'low'] as const).find(s => s === x.serious) ?? 'medium', steps: good.map(s => ({ place: `${at(s.p!)}  ${s.p!.text}`, text: s.text })), fix: str(x.fix, 240), ...change(x.change) } satisfies Problem }];
+    return [{ id: `P${i + 1}`, problem: { title, when, then, serious: getsAround(`${title}. ${when} ${then}`) ? 'high' : (['high', 'medium', 'low'] as const).find(s => s === x.serious) ?? 'medium', steps: good.map(s => ({ place: `${at(s.p!)}  ${s.p!.text}`, text: s.text })), fix: str(x.fix, 240), ...change(x.change) } satisfies Problem }];
   });
 
   // Whoever is asked now sees neither the reasons nor the lines of the first reader.
   const doubt = wishes.filter(w => w.state === 'missing' || w.state === 'partly'), said = new Map<string, { is: string; line: boolean }>();
   if (found.length || doubt.length) await step('deep.second', 'LLM', async content => {
-    const q = judgePrompt(found.map(f => ({ id: f.id, when: f.problem.when, bad: f.problem.then })), doubt.map(w => ({ id: w.id, text: w.text })), code), v = await ai.ask('second reader', JUDGE, q, { second: true });
+    const q = judgePrompt(found.map(f => ({ id: f.id, when: f.problem.when, bad: f.problem.then })), doubt.map(w => ({ id: w.id, text: w.text })), code), v = await ai.ask('second reader', JUDGE, q, { second: true, maxTokens: 4000 });
     content(q, JSON.stringify(v));
     for (const a of list(v.answers)) said.set(str(a.id, 8), { is: str(a.is, 10).toLowerCase(), line: !!real(a) });
     return { value: null, info: { ...ai.last, asked: found.length + doubt.length } };
@@ -171,7 +178,7 @@ export async function deepCheck(turn: Turn, tools: ProjectTools, ai: Asker, earl
   for (const w of doubt) { const s = said.get(w.id)?.is; if (s === 'yes' || !s) w.state = 'open'; else if (s === 'partly' && w.state === 'missing') w.state = 'partly'; else if (s === 'no' && w.state === 'partly') w.state = 'partly'; }
   const rank = { high: 0, medium: 1, low: 2 }, sure = found.filter(f => { const s = said.get(f.id), ok = s?.is === 'a' && s.line; if (!ok) dropped++; return ok; }).map(f => f.problem).sort((a, b) => rank[a.serious] - rank[b.serious]);
   const big = sure.filter(p => p.serious !== 'low');
-  return { ...empty(), ...(earlier?.agreed ? { agreed: true } : {}), wishes: wishes.map(({ id: _id, ...w }) => w), before, problems: big.slice(0, DEEP.show), small: sure.filter(p => p.serious === 'low').map(p => p.title).slice(0, 5), more: Math.max(0, big.length - DEEP.show), dropped };
+  return { ...empty(), ...(earlier?.wishes === 'offer' ? { agreed: true } : {}), ...(answers > 1 ? { answers } : {}), wishes: wishes.map(({ id: _id, ...w }) => w), before, problems: big.slice(0, DEEP.show), small: sure.filter(p => p.serious === 'low').map(p => p.title).slice(0, 5), more: Math.max(0, big.length - DEEP.show), dropped };
 }
 
 const n1 = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -194,6 +201,7 @@ export function deepMarkdown(d: DeepCheck): string[] {
   const order = { missing: 0, partly: 1, open: 2, done: 3 };
   return [
     '', '## Deep check: what happens when somebody uses it?', '',
+    ...(d.answers ? [`Your message asked for nothing new, so CodeRoof looked at the whole piece of work: ${d.answers} answers.`, ''] : []),
     ...(d.before.length ? ['### Before it works, you must', '', ...d.before.flatMap((b, i) => [`${i + 1}. ${b.text}`, `   - ${b.proof}`]), ''] : []),
     ...(d.wishes.length ? [d.agreed ? '### You agreed to this list. What of it is there?' : '### Did you get what you asked for?', '', ...(d.agreed ? ['Not there does not have to be a mistake: the AI may do the list in steps. But you should know it.', ''] : []), ...[...d.wishes].sort((a, b) => order[a.state] - order[b.state]).flatMap(w => [`- ${WISH[w.state]}: ${w.text}`, ...(w.state === 'done' ? [] : [`  - ${w.why}`])]), ''] : []),
     '### What can go wrong', '',

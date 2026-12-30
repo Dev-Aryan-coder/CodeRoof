@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.13.0
+Found in a real test by a person:
+- **"this works" and "thanks" are understood.** Such a message wants nothing new, so the Deep check looks at the whole piece of work before it: all files of these answers, and the request or the list where it began.
+- **A way around a protection is always "Serious"**: login, password, limit for tries, permission. Our own rule decides this, not the AI.
+- **One problem for each point.** Two joined problems had no suggested code, because the repair needed two places.
+- **Code is read before stylesheets and texts**, so a big page of the project is no longer left out.
+- **Repaired: "You agreed on PostgreSQL, this answer uses MySQL"** was only shown in the terminal. Now it stands in the editor, in the dashboard and in the repair prompt (as a question to you). It knows databases, test tools, server frameworks and package managers.
+
 ## 0.12.1
 - The side bar shows the installed version, next to the title and at the end of the menu.
 

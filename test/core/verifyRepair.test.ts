@@ -8,8 +8,8 @@ import { Turn } from '../../src/core/types';
 import { summarize, verifyAnswer } from '../../src/core/verify';
 import { brokenCalls, readApi } from '../../src/core/verify/apiCalls';
 import { Changes } from '../../src/core/verify/changes';
-import { earlierTalk, shortYes, stillWorking } from '../../src/core/verify/context';
-import { deepCheck, deepLine, deepMarkdown } from '../../src/core/verify/deep';
+import { earlierTalk, mergeFiles, noTask, shortYes, stillWorking, wholeWork } from '../../src/core/verify/context';
+import { deepCheck, deepLine, deepMarkdown, getsAround } from '../../src/core/verify/deep';
 import { applyChange, realChange, repairPrompt } from '../../src/core/verify/repair';
 import { findBrokenCalls, findShortcuts } from '../../src/core/verify/shortcuts';
 import { ProjectTools } from '../../src/core/verify/tools';
@@ -47,14 +47,55 @@ describe('what a short message agrees to', () => {
   const list = turn({ id: 'c:3', stepIndex: 3, prompt: 'what should we add?', answer: '1. Rate limit\n2. Shared lists' });
   it('takes the list from the message before, of the same chat', () => {
     const other = turn({ id: 'z:5', sessionId: 'z', stepIndex: 5, answer: 'other chat' });
-    expect(earlierTalk(turn({ prompt: 'agrred' }), [list, other])).toEqual({ agreed: true, text: expect.stringContaining('2. Shared lists') });
+    expect(earlierTalk(turn({ prompt: 'agrred' }), [list, other])).toEqual({ wishes: 'offer', text: expect.stringContaining('2. Shared lists') });
     expect(earlierTalk(turn({ prompt: 'agrred' }), [other])).toBeNull();
-    expect(earlierTalk(turn({ prompt: 'make it blue' }), [list])).toMatchObject({ agreed: false });
+    expect(earlierTalk(turn({ prompt: 'make it blue' }), [list])).toMatchObject({ wishes: 'message' });
     expect(earlierTalk(turn({ prompt: 'a long message that explains everything. '.repeat(6) }), [list])).toBeNull();
   });
   it('"ok" after "ok" goes one more step back', () => {
     const step = turn({ id: 'c:5', stepIndex: 5, prompt: 'ok', answer: 'Step 1 is ready. Go on?' });
     expect(earlierTalk(turn({ prompt: 'yes' }), [list, step])!.text).toContain('Shared lists');
+  });
+});
+
+describe('the whole piece of work', () => {
+  it.each(['this works', 'YES IT WORKING', 'thanks!', 'ok thanks, looks good', 'it works now 🎉', 'agrred'])('"%s" wants nothing new', p => { expect(noTask(p)).toBe(true); });
+  it.each(['this works but the login is slow', 'it does not work', 'now add dark mode', 'the app crashes', 'is this good?? change the color', 'works on my phone, not on the pc'])('"%s" is a task', p => { expect(noTask(p)).toBe(false); });
+  const idea = turn({ id: 'c:1', stepIndex: 1, prompt: 'what should we add for the resume?', answer: '1. Rate limit\n2. Shared lists' });
+  const built = turn({ id: 'c:3', stepIndex: 3, prompt: 'agrred', answer: 'Running the tests now.', wrote: ['src/a.js'] });
+  const last = turn({ prompt: 'this works', answer: 'All tests pass.', wrote: ['test/a.test.js'] });
+  it('"this works" after "agreed" after a list', () => {
+    const w = wholeWork(last, [idea, built, last]);
+    expect([w.turns.map(t => t.id), w.root?.id, w.agreed]).toEqual([['c:3', 'c:9'], 'c:1', true]);
+    expect(earlierTalk(last, [idea, built, last])).toEqual({ wishes: 'offer', text: expect.stringMatching(/Shared lists[\s\S]*Running the tests now/) });
+  });
+  it('"thanks" after a real task: the task is the message before', () => {
+    const task = turn({ id: 'c:3', stepIndex: 3, prompt: 'add a dark mode', answer: 'Added.', wrote: ['src/a.css'] }), t = turn({ prompt: 'thanks' });
+    expect(wholeWork(t, [idea, task])).toMatchObject({ agreed: false, root: { id: 'c:3' }, turns: [{ id: 'c:3' }, { id: 'c:9' }] });
+    expect(earlierTalk(t, [idea, task])).toMatchObject({ wishes: 'before', text: expect.stringContaining('add a dark mode') });
+  });
+  it('a real task stays alone, and another chat never counts', () => {
+    expect(wholeWork(turn({ prompt: 'add a footer' }), [idea, built]).turns).toHaveLength(1);
+    expect(wholeWork(last, [{ ...built, sessionId: 'z' } as Turn])).toMatchObject({ root: null, turns: [{ id: 'c:9' }] });
+  });
+  it('old code from the first answer, new code from the last', () => {
+    const m = mergeFiles([[file('a.js', 'one', 'two'), file('b.js', null, 'new')], null, [file('a.js', 'two', 'three')]])!;
+    expect(m.map(f => [f.path, f.existed, f.before, f.after])).toEqual([['a.js', true, 'one', 'three'], ['b.js', false, null, 'new']]);
+    expect(mergeFiles([null, null])).toBeNull();
+  });
+});
+
+describe('a way around a protection is always serious', () => {
+  it.each(['Login and register rate limits can be bypassed with a fake header', 'Anybody can open the admin page without logging in', 'With a spoofed address the 30-requests limit never blocks them'])('%s', t => { expect(getsAround(t)).toBe(true); });
+  it.each(['The rate limiter memory grows forever', 'The login button stays grey', 'Page 2 is empty', 'The user can bypass the intro film'])('not: %s', t => { expect(getsAround(t)).toBe(false); });
+});
+
+describe('earlier decisions are shown in the editor too', () => {
+  it('kept with the answer, and in the repair message as a question', async () => {
+    const d = folder({ 'package.json': '{"dependencies":{"mysql2":"3"}}' }), old = turn({ id: 'c:1', stepIndex: 1, prompt: 'which database?', answer: 'Use **PostgreSQL**.', status: 'AGREED', topic: 'database', timestamp: '2026-01-01T00:00:00Z' });
+    const v = summarize(await verifyAnswer(d, turn({ answer: 'I installed `mysql2`.' }), { turns: [old] }));
+    expect(v.conflicts).toEqual([expect.stringContaining('You agreed on PostgreSQL (database) earlier. This answer uses MySQL')]);
+    expect(repairPrompt({ verification: v })).toContain('Which one is right? Ask me');
   });
 });
 

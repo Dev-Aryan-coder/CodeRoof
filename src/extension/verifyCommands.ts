@@ -10,7 +10,7 @@ import { openTracer } from '../core/telemetry';
 import { askAutoCheck } from './commands';
 import { LedgerService } from './ledgerService';
 import { KEYS, keyAi } from './myAi';
-import { foundLine, sumUp } from '../core/verify/label';
+import { conflictLine, foundLine, sumUp } from '../core/verify/label';
 import { repairPrompt } from '../core/verify/repair';
 import { checkAnyway } from './repairCommands';
 import { openPoints, OwnAiCheck } from './ownAiCheck';
@@ -50,7 +50,7 @@ export function registerVerifyCommands(context: vscode.ExtensionContext, ledger:
       await tracer.finish();
       const v = summarize(run);
       l.setVerification(turn.id, v);
-      log(`Verified: ${sumUp(v.results)}${foundLine(v.found)}${run.stopped ? ` (AI stopped: ${run.stopped})` : ''}`);
+      log(`Verified: ${sumUp(v.results)}${foundLine(v.found)}${conflictLine(v.conflicts)}${run.stopped ? ` (AI stopped: ${run.stopped})` : ''}`);
       await vscode.window.showTextDocument(turnUri(turn.id), { preview: true });
       if (!run.results.length) {
         if (v.found) void vscode.window.showWarningMessage(`CodeRoof: this answer does not say what was done, but there ${v.found.length === 1 ? 'is 1 place' : `are ${v.found.length} places`} in the new code to look at.`, 'Copy Repair Prompt').then(p => { if (p) void vscode.commands.executeCommand('coderoof.copyRepair', turn.id); });
@@ -66,10 +66,10 @@ export function registerVerifyCommands(context: vscode.ExtensionContext, ledger:
       if (goesOn) { // the question "Your decision?" comes with the last result
         l.setVerification(turn.id, { ...v, reading: true });
         own.add(l, turn.id, run.results);
-        void vscode.window.showInformationMessage(`CodeRoof, first result: ${sumUp(v.results)}${foundLine(v.found)}. Your Antigravity AI is reading the open points now. You get a message when it is finished, usually after 1 to 3 minutes.`);
+        void vscode.window.showInformationMessage(`CodeRoof, first result: ${sumUp(v.results)}${foundLine(v.found)}${conflictLine(v.conflicts)}. Your Antigravity AI is reading the open points now. You get a message when it is finished, usually after 1 to 3 minutes.`);
         return;
       }
-      const text = `CodeRoof: ${sumUp(v.results)}${foundLine(v.found)}. Your decision?`, repair = repairPrompt({ verification: v }) ? ['Copy Repair Prompt'] : [];
+      const text = `CodeRoof: ${sumUp(v.results)}${foundLine(v.found)}${conflictLine(v.conflicts)}. Your decision?`, repair = repairPrompt({ verification: v }) ? ['Copy Repair Prompt'] : [];
       // Not awaited: the message may stay open while the user reads.
       void (v.wrong ? vscode.window.showWarningMessage(text, ...repair, 'Agree', 'Disagree') : vscode.window.showInformationMessage(text, ...repair, 'Agree', 'Disagree')).then(p => {
         if (p === 'Copy Repair Prompt') { void vscode.commands.executeCommand('coderoof.copyRepair', turn.id); return; }

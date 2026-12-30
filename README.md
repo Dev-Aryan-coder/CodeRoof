@@ -269,7 +269,7 @@ We attacked our own agent with 35 tricks, and 19 got through the first time. All
 
 ## Stack
 
-TypeScript, Node.js, esbuild · Groq (`gpt-oss-120b`, second reader `gpt-oss-20b`) or OpenRouter, or a local model · Future AGI: `@traceai/fi-core` and `agent-learning-kit` · Antigravity / VS Code extension API · Vitest, more than 600 tests, and a test in the real editor
+TypeScript, Node.js, esbuild · Groq (`gpt-oss-120b`, second reader `gpt-oss-20b`) or OpenRouter, or a local model · Future AGI: `@traceai/fi-core` and `agent-learning-kit` · Antigravity / VS Code extension API · Vitest, more than 630 tests, and a test in the real editor
 
 ## What existed before, and what is new
 

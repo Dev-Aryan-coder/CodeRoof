@@ -37,6 +37,16 @@ The same answer, checked again on the same day:
 
 This is one project and one run.
 
+## A second try by the same person, and version 0.13.0
+
+After the AI had finished, our tester wrote "this works" and clicked Deep check on that answer. Version 0.12 found only one problem: that answer had changed a single test file. It called the login limit "annoying", had no list, and missed the empty page 2, which was still there.
+
+Version 0.13.0 looks at the whole piece of work for such a message. The same click now gives: 12 agreed points (8 done, 4 not or only partly) and 9 problems, 5 of them shown, all 5 with suggested code. The login limit is "Serious", and page 2 is found.
+
+We put all five suggestions into a copy. We tried two: 40 of 40 tries with an invented address are blocked, and page 2 shows the last page. For the other three (in the page itself) we only read the code. All 20 tests of the project still pass, but they do not cover these three. ([Raw result](../evals/results/deep-check-task-app-0.13.0.json))
+
+A Java backend (Spring Petclinic) with the same version: 2 problems, the serious one is that a new visit is answered with `"id": null`. We did not run that project. ([Raw result](../evals/results/deep-check-petclinic-0.13.0.json))
+
 ## What it said
 
 Word for word. It named 2 more problems without details.

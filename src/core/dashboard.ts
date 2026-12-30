@@ -6,7 +6,7 @@ import { countByStatus, isChatter, preview, StatusCounts } from './ledgerOps';
 import { coderoofPaths } from './paths';
 import { codeAnswerKey, FileModified, splitCodeAnswers, staleFiles } from './reports/model';
 import { deepLine } from './verify/deep';
-import { foundLine, stillReading, sumUp } from './verify/label';
+import { conflictLine, foundLine, stillReading, sumUp } from './verify/label';
 import { repairPrompt } from './verify/repair';
 import { CodeKind, Source, Turn, TurnStatus } from './types';
 
@@ -137,7 +137,7 @@ export function toDashboardTurn(t: Turn, byId: (id: string) => Turn | undefined 
     replacedBy: newer ? { id: newer.id, prompt: preview(newer.prompt, 140) } : null,
     newerId: null,
     evidence: t.evidence ? { file: t.evidence.file, matched: t.evidence.matched, total: t.evidence.total, removed: !!t.evidence.removedAt } : null,
-    verified: t.verification ? { supported: t.verification.supported, wrong: t.verification.wrong, unknown: t.verification.unknown, text: `${sumUp(t.verification.results, ' · ', true)}${foundLine(t.verification.found, ' · 🚧 ')}`, reading: stillReading(t.verification), found: t.verification.found?.length ?? 0 } : null,
+    verified: t.verification ? { supported: t.verification.supported, wrong: t.verification.wrong, unknown: t.verification.unknown, text: `${sumUp(t.verification.results, ' · ', true)}${foundLine(t.verification.found, ' · 🚧 ')}${conflictLine(t.verification.conflicts, ' · ⚠️ ')}`, reading: stillReading(t.verification), found: (t.verification.found?.length ?? 0) + (t.verification.conflicts?.length ?? 0) } : null,
     repair: !!repairPrompt(t), suggestions: !!t.deep?.problems.some(p => p.change),
     deep: !t.deep ? null : stillReading(t.deep) ? { text: '', reading: true, bad: false } : t.deep.reading ? null : { text: deepLine(t.deep), reading: false, bad: t.deep.problems.some(p => p.serious === 'high') || (!t.deep.agreed && t.deep.wishes.some(w => w.state === 'missing')) },
     fileSummaries: t.kind === 'codebase-understand'

@@ -1,0 +1,96 @@
+{
+ "at": "2026-12-30T10:33:16.213Z",
+ "wishes": [
+  {
+   "text": "JSON API for visits",
+   "why": "The controller exposes JSON endpoints under /api/owners/{ownerId}/pets/{petId}/visits.",
+   "state": "done",
+   "proof": "src/main/java/org/springframework/samples/petclinic/owner/VisitRestController.java:52  @RequestMapping(path = \"/api/owners/{ownerId}/pets/{petId}/visits\", produces = MediaType.APPLICATION_JSON_VALUE)"
+  },
+  {
+   "text": "List all visits of a pet",
+   "why": "GET returns all visits of that pet as a JSON list.",
+   "state": "done",
+   "proof": "src/main/java/org/springframework/samples/petclinic/owner/VisitRestController.java:66  return pet.getVisits().stream().map(visit -> VisitResponse.from(petId, visit)).toList();"
+  },
+  {
+   "text": "Book a new visit",
+   "why": "POST saves the visit in the database, but returns id as null and a broken Location header with real Hibernate.",
+   "state": "open",
+   "proof": "src/main/java/org/springframework/samples/petclinic/owner/VisitRestController.java:87  return ResponseEntity.created(location).body(VisitResponse.from(petId, visit));"
+  },
+  {
+   "text": "Cancel a visit",
+   "why": "DELETE removes the visit from the pet and orphanRemoval deletes the row when flushed.",
+   "state": "done",
+   "proof": "src/main/java/org/springframework/samples/petclinic/owner/VisitRestController.java:101  pet.removeVisit(visit);"
+  }
+ ],
+ "before": [],
+ "problems": [
+  {
+   "title": "Booking a visit returns null id and broken Location header",
+   "when": "The mobile app sends POST /api/owners/6/pets/7/visits with {\"date\": \"2027-01-10\", \"description\": \"annual checkup\"} against a real database.",
+   "then": "The visit is saved in the database with a new id, but the response body has \"id\": null and the Location header ends in /visits/ without the id. The mock test missed this because it sets the id on the same object instead of copying it like Hibernate does.",
+   "serious": "high",
+   "steps": [
+    {
+     "place": "src/main/java/org/springframework/samples/petclinic/owner/VisitRestController.java:80  owner.addVisit(petId, visit);",
+     "text": "Adds the new Visit object, whose id is still null, to the pet."
+    },
+    {
+     "place": "src/main/java/org/springframework/samples/petclinic/owner/VisitRestController.java:81  this.owners.saveAndFlush(owner);",
+     "text": "Because owner already exists, Spring Data calls entityManager.merge(owner). Hibernate copies the new Visit to a new managed object and puts the generated id on that copy, leaving the local visit variable with id null."
+    },
+    {
+     "place": "src/main/java/org/springframework/samples/petclinic/owner/VisitRestController.java:85  .buildAndExpand(visit.getId())",
+     "text": "Uses null for visitId, so the Location header ends in /visits/ with no id."
+    },
+    {
+     "place": "src/main/java/org/springframework/samples/petclinic/owner/VisitRestController.java:87  return ResponseEntity.created(location).body(VisitResponse.from(petId, visit));",
+     "text": "Builds the JSON response from the old visit object, so the client gets \"id\": null."
+    }
+   ],
+   "fix": "Track the existing visit ids before saving and read the newly assigned visit from the saved owner returned by saveAndFlush.",
+   "change": {
+    "file": "src/main/java/org/springframework/samples/petclinic/owner/VisitRestController.java",
+    "line": 73,
+    "old": "\t\tOwner owner = findOwner(ownerId);\n\t\tfindPet(owner, petId);\n\n\t\tVisit visit = new Visit();\n\t\tvisit.setDate(request.date());\n\t\tvisit.setDescription(request.description().strip());\n\n\t\towner.addVisit(petId, visit);\n\t\tthis.owners.saveAndFlush(owner);\n\n\t\tURI location = ServletUriComponentsBuilder.fromCurrentRequest()\n\t\t\t.path(\"/{visitId}\")\n\t\t\t.buildAndExpand(visit.getId())\n\t\t\t.toUri();\n\t\treturn ResponseEntity.created(location).body(VisitResponse.from(petId, visit));",
+    "new": "\t\tOwner owner = findOwner(ownerId);\n\t\tPet pet = findPet(owner, petId);\n\t\tList<Integer> existingIds = pet.getVisits().stream().map(Visit::getId).toList();\n\n\t\tVisit visit = new Visit();\n\t\tvisit.setDate(request.date());\n\t\tvisit.setDescription(request.description().strip());\n\n\t\towner.addVisit(petId, visit);\n\t\tOwner savedOwner = this.owners.saveAndFlush(owner);\n\t\tVisit savedVisit = savedOwner.getPet(petId)\n\t\t\t.getVisits()\n\t\t\t.stream()\n\t\t\t.filter(v -> v.getId() != null && !existingIds.contains(v.getId()))\n\t\t\t.findFirst()\n\t\t\t.orElse(visit);\n\n\t\tURI location = ServletUriComponentsBuilder.fromCurrentRequest()\n\t\t\t.path(\"/{visitId}\")\n\t\t\t.buildAndExpand(savedVisit.getId())\n\t\t\t.toUri();\n\t\treturn ResponseEntity.created(location).body(VisitResponse.from(petId, savedVisit));"
+   }
+  },
+  {
+   "title": "Unicode spaces in description get saved as empty text",
+   "when": "A person sends POST /api/owners/6/pets/7/visits with {\"date\": \"2027-01-10\", \"description\": \"\\u2003\\u2003\"} (only em spaces or full-width spaces).",
+   "then": "Validation accepts it, then strip() removes the spaces and saves an empty description \"\" in the database.",
+   "serious": "medium",
+   "steps": [
+    {
+     "place": "src/main/java/org/springframework/samples/petclinic/owner/VisitRestController.java:154  @NotBlank(message = \"Description is required\") @Size(max = 255,",
+     "text": "@NotBlank uses String.trim(), which only removes ASCII spaces up to U+0020, so Unicode spaces pass validation."
+    },
+    {
+     "place": "src/main/java/org/springframework/samples/petclinic/owner/VisitRestController.java:78  visit.setDescription(request.description().strip());",
+     "text": "strip() removes Unicode spaces too, turning the description into an empty string."
+    },
+    {
+     "place": "src/main/java/org/springframework/samples/petclinic/owner/VisitRestController.java:81  this.owners.saveAndFlush(owner);",
+     "text": "Saves the visit with an empty description."
+    }
+   ],
+   "fix": "Reject the request with 400 Bad Request when description.strip() is empty."
+  }
+ ],
+ "small": [],
+ "dropped": 0,
+ "more": 0,
+ "files": [
+  "src/main/java/org/springframework/samples/petclinic/owner/Pet.java",
+  "src/main/java/org/springframework/samples/petclinic/owner/VisitRestController.java",
+  "src/main/resources/templates/error.html",
+  "src/test/java/org/springframework/samples/petclinic/owner/VisitRestControllerTests.java",
+  "src/test/java/org/springframework/samples/petclinic/service/ClinicServiceTests.java"
+ ],
+ "questions": 2,
+ "seconds": 155
+}

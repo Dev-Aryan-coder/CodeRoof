@@ -17,7 +17,7 @@ export const OWN_AI = 'your Antigravity AI';
 /** Our keys are not its business. */
 const NOT_FOR_IT = /^(?:GROQ_|OPENROUTER_|FI_|CODEROOF_)/;
 const ONE_CALL_MS = 120_000;
-/** Long texts: 200 lines of code explained took 68 seconds. */
+/** Long texts: 200 lines of code explained took 68 seconds. A deep check of 16 changed files took more than 120. */
 const LONG_CALL_MS = 220_000;
 
 /** Where `agy` is installed, or null. Only a real program, never a script: a script would need a shell. */

@@ -82,6 +82,7 @@ function verificationLines(t: Turn): string[] {
     '', '## CodeRoof Verifier', '',
     ...(stillReading(v) ? ['⏳ **First result. Your Antigravity AI is still reading the open points.** This page changes by itself, usually after 1 to 3 minutes.', ''] : []),
     `${sumUp(v.results, ' · ')} · checked ${new Date(v.at).toLocaleString()}${v.mode === 'ai' ? ' with AI' : ' without AI'}`, '',
+    ...(v.conflicts?.length ? ['### Your earlier decisions', '', ...v.conflicts.map(c => `- ⚠️ ${c}`), ''] : []),
     ...(v.found?.length ? ['### Look at this new code', '', ...v.found.flatMap(f => [`- 🚧 ${f.file}:${f.line}: ${f.what}`, `  - ${f.code}`, ...(f.note ? [`  - The address stands in ${f.note}`] : [])]), '', 'Found by a program, not by an AI. If you wanted it like this, everything is fine.', ''] : []),
     ...(v.results.length ? KINDS.flatMap(k => v.results.filter(r => kindOf(r) === k).flatMap(item)) : ['Nothing to check in this answer.']),
     '', '"True" and "Wrong" have a proof in your code. "Probably" has none: it is what an AI thinks after reading the code. "True" is not a promise that the code works well. You decide.',

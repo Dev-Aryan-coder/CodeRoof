@@ -4,7 +4,7 @@
 import * as vscode from 'vscode';
 import { summarize, verifyAnswer } from '../core/verify';
 import { allowSend, consentText, logSent, maySend } from '../core/verify/consent';
-import { earlierTalk } from '../core/verify/context';
+import { earlierTalk, mergeFiles, wholeWork } from '../core/verify/context';
 import { repairPrompt } from '../core/verify/repair';
 import { checkAnyway } from './repairCommands';
 import { Changes } from '../core/verify/changes';
@@ -79,8 +79,10 @@ export class OwnAiCheck implements vscode.Disposable {
     try {
       const { tracer, note } = openTracer(l.root, this.distDir);
       if (note) this.log(note);
-      const files = l.answerFiles(id), tools = new ProjectTools(l.root, files ? new Changes(files, Date.parse(turn.timestamp), false, l.earlierFiles(id)) : null), span = tracer.start('coderoof.deep', 'AGENT');
-      const d = await deepCheck(turn, tools, new OwnAiClient(ai, Date.now() + 400_000, s => logSent(l.root, s)), earlierTalk(turn, l.turns()), async (name, kind, fn) => { const s = span.child(name, kind); try { const { value, info } = await fn((i, o) => s.content(i, o)); s.set(info); return value; } finally { s.end(); } });
+      const work = wholeWork(turn, l.turns()), first = work.turns[0], files = mergeFiles(work.turns.map(t => l.answerFiles(t.id)));
+      const whole = { ...turn, wrote: [...new Set(work.turns.flatMap(t => t.wrote ?? []))] };
+      const tools = new ProjectTools(l.root, files ? new Changes(files, Date.parse(first.timestamp), false, l.earlierFiles(first.id)) : null), span = tracer.start('coderoof.deep', 'AGENT');
+      const d = await deepCheck(whole, tools, new OwnAiClient(ai, Date.now() + 460_000, s => logSent(l.root, s)), earlierTalk(turn, l.turns()), work.turns.length, async (name, kind, fn) => { const s = span.child(name, kind); try { const { value, info } = await fn((i, o) => s.content(i, o)); s.set(info); return value; } finally { s.end(); } });
       span.set({ wishes: d.wishes.length, problems: d.problems.length, dropped: d.dropped }); span.end();
       await tracer.finish();
       if (this.closed) return;

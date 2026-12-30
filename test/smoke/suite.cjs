@@ -144,9 +144,12 @@ exports.run = async function run_() {
     const l = ledger(), t = l.turns.find(x => !x.kind);
     t.deep = { at: new Date().toISOString(), wishes: [], before: [], small: [], dropped: 0, more: 0, files: [file], questions: 2, seconds: 1, problems: [{ title: 'smoke problem', when: 'w', then: 't', serious: 'high', steps: [{ place: `${file}:1  x`, text: 'x' }], fix: 'idea', change: { file, line: 1, old, new: `${old} // smoke suggestion` } }] };
     fs.writeFileSync(f, JSON.stringify(l));
+    const mine = await vscode.env.clipboard.readText(); // it belongs to the person at this computer
+    await vscode.env.clipboard.writeText(''); // the text of an earlier run would count as a success
     await waitFor('the repair prompt in the clipboard', async () => { await run('coderoof.copyRepair', t.id); return /1\. smoke problem\./.test(await vscode.env.clipboard.readText()); });
+    await vscode.env.clipboard.writeText(mine);
     await run('coderoof.showSuggestion', t.id);
-    await waitFor('the suggestion next to the file', () => vscode.workspace.textDocuments.some(d => d.uri.scheme === 'coderoof-suggestion' && d.getText().includes('// smoke suggestion')));
+    await waitFor(`the suggestion next to the file. Last messages: ${prompts.slice(-3).join(' | ')}. Open: ${vscode.workspace.textDocuments.map(d => d.uri.scheme + ':' + d.uri.path.split('/').pop()).join(', ')}`, () => vscode.workspace.textDocuments.some(d => d.uri.scheme === 'coderoof-suggestion' && d.getText().includes('// smoke suggestion')));
     assert.equal(fs.readFileSync(p(file), 'utf8'), code, 'the file was changed');
   });
 

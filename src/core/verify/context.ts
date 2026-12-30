@@ -1,6 +1,7 @@
 // What stands around an answer: is the AI still at work, and what did a short "ok, agreed" agree to?
 
 import * as fs from 'fs';
+import { TurnFile } from '../codeStore';
 import { coderoofPaths } from '../paths';
 import { isSafeTranscriptPath } from '../projectFiles';
 import { parseTranscript } from '../transcript';
@@ -36,18 +37,45 @@ const YES = /^(?:(?:yes|yep|yeah|yup|ya|ok|okay|okey|kk?|sure|a+g+r+e*d*|agreed|
 /** "agrred", "ok do it", "build 1 and 2": the real task stands in the message before. */
 export const shortYes = (prompt: string) => { const p = prompt.replace(/[^\p{L}\p{N}\s,.!:;&'+-]/gu, ' ').trim(); return !!p && p.length <= 80 && YES.test(p); };
 
-export interface Earlier { /** What was said before, newest last. */ text: string; /** The user only agreed to it. */ agreed: boolean }
+const REACTION = /^(?:(?:yes|ok|okay|now|it|its|it's|this|that|all|everything|still|is|are|the|app|code|very|so|too|also|really|thanks?|thank you|thx|ty|great|good|nice|cool|perfect|awesome|super|wow|job|work|works|working|worked|fine|done|well|bro|man|sir|checked|tested|i|you|looks?|good|love)[\s,.!:;&+-]*)+$/i;
+/** "this works", "thanks, looks good": nothing new is wanted. The work it speaks about came before. */
+export const noTask = (prompt: string) => { const p = prompt.replace(/[^\p{L}\p{N}\s,.!:;&'+-]/gu, ' ').trim(); return shortYes(prompt) || (!!p && p.length <= 80 && REACTION.test(p)); };
+
+export interface Work { /** This answer and those before that belong to the same task, oldest first. */ turns: Turn[]; /** The message with the real task. Null when it was not recorded. */ root: Turn | null; /** The user only agreed to what the root answer offered. */ agreed: boolean }
+/** "this works" <- "agreed" <- a list of ideas: one piece of work, although it has several answers. */
+export function wholeWork(turn: Turn, turns: readonly Turn[]): Work {
+  if (turn.kind || !noTask(turn.prompt)) return { turns: [turn], root: turn, agreed: false };
+  const chat = turns.filter(t => t.sessionId === turn.sessionId && t.stepIndex < turn.stepIndex && !t.kind).sort((a, b) => b.stepIndex - a.stepIndex), out = [turn];
+  for (const t of chat.slice(0, 6)) {
+    if (noTask(t.prompt)) { out.unshift(t); continue; }
+    // "ok" right after an answer that built something, or offered something? When it changed files, it is part of the work.
+    const agreed = shortYes(out[0].prompt) && !t.wrote?.length;
+    return { turns: agreed ? out : [t, ...out], root: t, agreed };
+  }
+  return { turns: out, root: null, agreed: false };
+}
+
+/** Old code from the first answer, new code from the last one. Null when nothing is known. */
+export function mergeFiles(lists: readonly (readonly TurnFile[] | null)[]): TurnFile[] | null {
+  const out = new Map<string, TurnFile>();
+  for (const l of lists) for (const f of l ?? []) {
+    const was = out.get(f.path);
+    out.set(f.path, was ? { path: f.path, existed: was.existed, before: was.before, after: f.after, edits: [...was.edits, ...f.edits], onlyEdits: was.onlyEdits && f.onlyEdits } : f);
+  }
+  return lists.some(l => l) ? [...out.values()] : null;
+}
+
+export interface Earlier { /** What was said before, newest last. */ text: string; /** Where the wishes stand: in the offer that the user agreed to, in the first of the earlier messages, or in the message itself. */ wishes: 'offer' | 'before' | 'message' }
 /** For short messages: what the user and the assistant said right before. A long message explains itself. */
 export function earlierTalk(turn: Turn, turns: readonly Turn[], max = 9000): Earlier | null {
-  const agreed = shortYes(turn.prompt);
-  if (!agreed && turn.prompt.trim().length > 160) return null;
-  const chat = turns.filter(t => t.sessionId === turn.sessionId && t.stepIndex < turn.stepIndex).sort((a, b) => b.stepIndex - a.stepIndex), out: string[] = [];
-  let left = max;
-  for (const t of chat.slice(0, 3)) {
-    const part = `The user: ${t.prompt.trim().slice(0, 1500)}\nThe assistant: ${t.answer.trim().slice(0, Math.max(500, left - 1500))}`;
-    out.unshift(part); left -= part.length;
-    // "ok" to an answer to "ok": one more step back. Otherwise the message right before is enough.
-    if (left < 1000 || !shortYes(t.prompt)) break;
+  const say = (t: Turn, room: number) => `The user: ${t.prompt.trim().slice(0, 1500)}\nThe assistant: ${t.answer.trim().slice(0, Math.max(500, room))}`;
+  if (noTask(turn.prompt)) {
+    const w = wholeWork(turn, turns);
+    if (!w.root || w.root === turn) return null;
+    const between = w.turns.filter(t => t !== turn && t !== w.root);
+    return { text: [say(w.root, max - 1500 - between.length * 1500), ...between.map(t => say(t, 1200))].join('\n\n'), wishes: w.agreed ? 'offer' : 'before' };
   }
-  return out.length ? { text: out.join('\n\n'), agreed } : null;
+  if (turn.prompt.trim().length > 160) return null;
+  const last = turns.filter(t => t.sessionId === turn.sessionId && t.stepIndex < turn.stepIndex).sort((a, b) => b.stepIndex - a.stepIndex)[0];
+  return last ? { text: say(last, max - 1500), wishes: 'message' } : null;
 }

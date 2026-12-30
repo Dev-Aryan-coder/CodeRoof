@@ -20,6 +20,9 @@ export const kindOf = (r: Labelled): Kind => (r.verdict === 'supported' ? 'true'
 /** Is the own AI still at work? After this time it is not, whatever stands there. */
 export const stillReading = (v: { at: string; reading?: boolean }, now = Date.now()) => v.reading === true && now - Date.parse(v.at) < 10 * 60_000;
 
+/** ", goes against 1 earlier decision of yours", or nothing. */
+export const conflictLine = (c: readonly unknown[] | undefined, sep = ', ') => (c?.length ? `${sep}goes against ${c.length} earlier ${c.length === 1 ? 'decision' : 'decisions'} of yours` : '');
+
 /** ", 2 places to look at in the new code", or nothing. */
 export const foundLine = (f: readonly unknown[] | undefined, sep = ', ') => (f?.length ? `${sep}${f.length} ${f.length === 1 ? 'place' : 'places'} in the new code to look at` : '');
 

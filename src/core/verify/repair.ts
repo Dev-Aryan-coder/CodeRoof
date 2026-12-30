@@ -48,6 +48,7 @@ export function openPoints(t: Pick<Turn, 'verification' | 'deep'>): Point[] {
   const v = t.verification, d = t.deep && !t.deep.reading ? t.deep : null, q = (s: string) => `"${oneLine(s).replace(/"/g, "'")}"`;
   return [
     ...(v?.results ?? []).filter(r => r.verdict === 'wrong').map(r => ({ title: `You wrote ${q(r.text)}, but this is not true.`, more: [`Found: ${oneLine(r.reason)}`, ...(r.proof ? [`Where: ${oneLine(r.proof)}`] : [])] })),
+    ...(v?.conflicts ?? []).map(c => ({ title: `${c}. Which one is right? Ask me before you change it.`, more: [] })),
     ...(v?.found ?? []).map(f => ({ title: f.kind === 'api' ? `${f.file}:${f.line} ${f.what}.` : `${f.file}:${f.line} is not finished: ${f.what}.`, more: [`Code: ${f.code}`, ...(f.note ? [`The address stands in ${f.note}`] : [])] })),
     ...(d?.problems ?? []).map(p => ({ title: `${p.title}.`, more: [`When: ${p.when}`, `Then: ${p.then}`, `Where: ${p.steps.map(s => s.place.split(/\s/)[0]).join(', ')}`, ...(p.fix ? [`Idea: ${p.fix}`] : [])] })),
     // From a list that somebody only agreed to, nothing is ordered here: it may be meant as steps.

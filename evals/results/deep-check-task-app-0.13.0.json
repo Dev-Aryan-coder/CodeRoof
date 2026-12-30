@@ -1,0 +1,242 @@
+{
+ "at": "2026-12-30T10:30:40.587Z",
+ "wishes": [
+  {
+   "text": "Real database with schema migrations",
+   "why": "Replaced in-memory maps with SQLite via node:sqlite, foreign keys, indexes, and versioned migrations.",
+   "state": "done",
+   "proof": "src/store.js:127  const db = new DatabaseSync(dbPath);"
+  },
+  {
+   "text": "Full-text search on tasks",
+   "why": "Search still uses SQL LIKE substring matching on title instead of SQLite FTS5 or Postgres tsvector.",
+   "state": "partly",
+   "proof": "src/store.js:329  conditions.push(\"LOWER(t.title) LIKE ? ESCAPE '\\\\'\");"
+  },
+  {
+   "text": "Sorting and pagination",
+   "why": "List endpoint supports allowlisted sort columns and limit/offset pagination with count headers.",
+   "state": "done",
+   "proof": "src/store.js:366  .prepare(`SELECT t.* FROM todos t WHERE ${whereSql} ORDER BY ${orderBy} LIMIT ? OFFSET ?`)"
+  },
+  {
+   "text": "Server-side sessions and logout of all devices",
+   "why": "Sessions are stored hashed in SQLite with expiry and a /auth/logout-all route revokes all user sessions.",
+   "state": "done",
+   "proof": "src/app.js:324  if (method === 'POST' && pathname === '/auth/logout-all') {"
+  },
+  {
+   "text": "Rate limiting on login and register",
+   "why": "Both /auth/login and /auth/register call checkAuthRateLimit and return 429 with Retry-After.",
+   "state": "done",
+   "proof": "src/app.js:289  if (!checkAuthRateLimit(req, res, 'login')) return;"
+  },
+  {
+   "text": "CSRF protection",
+   "why": "Cookies use SameSite=Lax, but there is no CSRF token or Origin check on state-changing routes.",
+   "state": "partly",
+   "proof": "src/auth.js:78  'SameSite=Lax',"
+  },
+  {
+   "text": "Secure cookies behind HTTPS",
+   "why": "formatSessionCookie appends the Secure attribute when isSecureRequest returns true.",
+   "state": "done",
+   "proof": "src/auth.js:81  if (secure) parts.push('Secure');"
+  },
+  {
+   "text": "Shared lists with viewer, editor, admin roles",
+   "why": "No shared lists, workspaces, members, or role columns exist in the schema or routes.",
+   "state": "missing",
+   "proof": null
+  },
+  {
+   "text": "Many-to-many tags",
+   "why": "Added normalized tags and todo_tags join tables, tag filter dropdown, and clickable tag chips.",
+   "state": "done",
+   "proof": "src/store.js:63  CREATE TABLE IF NOT EXISTS todo_tags ("
+  },
+  {
+   "text": "Soft delete with Undo",
+   "why": "Deletes set deleted_at and both single and bulk delete toasts offer an Undo restore action.",
+   "state": "done",
+   "proof": "src/store.js:455  'UPDATE todos SET deleted_at = ?, updated_at = ? WHERE user_id = ? AND id = ? AND deleted_at IS NULL'"
+  },
+  {
+   "text": "JSON and CSV export with formula protection",
+   "why": "Added /todos/export for JSON and CSV and prefixed leading =, +, -, @, tab, and CR with a single quote.",
+   "state": "done",
+   "proof": "src/app.js:77  if (/^[=+\\-@\\t\\r]/.test(str)) {"
+  },
+  {
+   "text": "Productivity analytics view",
+   "why": "Shows total, active, completed, overdue, due today, and last 7 days counts, but no completion streaks.",
+   "state": "partly",
+   "proof": "src/store.js:523  COALESCE(SUM(CASE WHEN done = 0 AND due_date IS NOT NULL AND due_date < ? THEN 1 ELSE 0 END), 0) AS overdue,"
+  }
+ ],
+ "before": [
+  {
+   "text": "Run the app with Node.js 22.5 or newer (Node 24 matches the Dockerfile) because node:sqlite is required at startup.",
+   "proof": "src/store.js:5  const { DatabaseSync } = require('node:sqlite');"
+  }
+ ],
+ "problems": [
+  {
+   "title": "Attackers can bypass login and signup rate limits",
+   "when": "Someone sends repeated POST /auth/login requests with a different X-Forwarded-For header each time (for example 1.2.3.1, 1.2.3.2).",
+   "then": "Every request gets a fresh rate-limit bucket, so the 429 limit never triggers and brute-force attacks are unrestricted.",
+   "serious": "high",
+   "steps": [
+    {
+     "place": "src/app.js:289  if (!checkAuthRateLimit(req, res, 'login')) return;",
+     "text": "The login route checks the caller's rate-limit bucket."
+    },
+    {
+     "place": "src/app.js:211  const limit = rateLimiter.check(getClientKey(req, routeKey));",
+     "text": "It builds the bucket key using getClientKey."
+    },
+    {
+     "place": "src/app.js:67  const forwarded = req.headers['x-forwarded-for'];",
+     "text": "It reads the client-supplied X-Forwarded-For header without checking if a trusted proxy is enabled."
+    },
+    {
+     "place": "src/app.js:69  ? forwarded.split(',')[0].trim()",
+     "text": "It trusts the first IP in the header, which any caller can spoof."
+    }
+   ],
+   "fix": "Ignore X-Forwarded-For unless TRUST_PROXY is explicitly enabled, and take the proxy-appended last entry when it is.",
+   "change": {
+    "file": "src/app.js",
+    "line": 66,
+    "old": "function getClientKey(req, routePrefix) {\n  const forwarded = req.headers['x-forwarded-for'];\n  const ip = typeof forwarded === 'string' && forwarded.trim()\n    ? forwarded.split(',')[0].trim()\n    : req.socket?.remoteAddress || 'unknown';\n  return `${routePrefix}:${ip}`;\n}",
+    "new": "function getClientKey(req, routePrefix) {\n  const trustProxy = process.env.TRUST_PROXY === 'true';\n  const forwarded = trustProxy ? req.headers['x-forwarded-for'] : undefined;\n  const ip = typeof forwarded === 'string' && forwarded.trim()\n    ? forwarded.split(',').at(-1).trim()\n    : req.socket?.remoteAddress || 'unknown';\n  return `${routePrefix}:${ip}`;\n}"
+   }
+  },
+  {
+   "title": "Deleting the last task on page 2 leaves the user on an empty screen with no Previous button",
+   "when": "A user has 21 tasks, opens page 2 (which shows 1 task), and clicks Delete on that task.",
+   "then": "The screen says \"No tasks yet\" and hides the pagination bar even though 20 tasks still exist on page 1.",
+   "serious": "medium",
+   "steps": [
+    {
+     "place": "src/store.js:364  const offset = (page - 1) * limit;",
+     "text": "The store queries page 2 with OFFSET 20 on 20 remaining tasks, returning zero rows."
+    },
+    {
+     "place": "src/store.js:376  const totalPages = Math.max(1, Math.ceil(total / limit));",
+     "text": "It computes totalPages as 1 but still returns the unclamped page 2."
+    },
+    {
+     "place": "public/app.js:614  state.pagination.page = Number(res.headers.get('x-page') || 1);",
+     "text": "The client keeps state.pagination.page stuck at 2 with an empty task array."
+    },
+    {
+     "place": "public/app.js:686  paginationBar.hidden = totalPages <= 1;",
+     "text": "The pagination bar is hidden because totalPages is 1, removing the Previous button."
+    }
+   ],
+   "fix": "Clamp the requested page number to totalPages inside listTodos before computing OFFSET and returning the page.",
+   "change": {
+    "file": "src/store.js",
+    "line": 362,
+    "old": "    let rows;\n    if (paginate) {\n      const offset = (page - 1) * limit;\n      rows = db\n        .prepare(`SELECT t.* FROM todos t WHERE ${whereSql} ORDER BY ${orderBy} LIMIT ? OFFSET ?`)\n        .all(...params, limit, offset);\n    } else {\n      rows = db.prepare(`SELECT t.* FROM todos t WHERE ${whereSql} ORDER BY ${orderBy}`).all(...params);\n    }\n\n    const tagsMap = loadTagsByTodoIds(rows.map(r => r.id));\n    const items = rows.map(row => mapTodo(row, tagsMap.get(row.id) || []));\n\n    if (paginate) {\n      const totalPages = Math.max(1, Math.ceil(total / limit));\n      return { items, total, page, limit, totalPages };\n    }\n    return items;",
+    "new": "    let rows;\n    if (paginate) {\n      const totalPages = Math.max(1, Math.ceil(total / limit));\n      const safePage = Math.min(Math.max(1, page), totalPages);\n      const offset = (safePage - 1) * limit;\n      rows = db\n        .prepare(`SELECT t.* FROM todos t WHERE ${whereSql} ORDER BY ${orderBy} LIMIT ? OFFSET ?`)\n        .all(...params, limit, offset);\n      const tagsMap = loadTagsByTodoIds(rows.map(r => r.id));\n      const items = rows.map(row => mapTodo(row, tagsMap.get(row.id) || []));\n      return { items, total, page: safePage, limit, totalPages };\n    }\n    rows = db.prepare(`SELECT t.* FROM todos t WHERE ${whereSql} ORDER BY ${orderBy}`).all(...params);\n    const tagsMap = loadTagsByTodoIds(rows.map(r => r.id));\n    return rows.map(row => mapTodo(row, tagsMap.get(row.id) || []));"
+   }
+  },
+  {
+   "title": "Removing the last task of a filtered tag leaves an empty list under \"All tags\"",
+   "when": "A user filters by a tag that only one task has (for example #urgent), then deletes that task or removes the tag and saves.",
+   "then": "The tag dropdown switches back to \"All tags\", but the task list stays empty and says \"No tasks yet\" even though other tasks exist.",
+   "serious": "medium",
+   "steps": [
+    {
+     "place": "public/app.js:635  const ok = await fetchTodos();",
+     "text": "fetchTodos runs with the old tag=urgent filter and stores an empty list."
+    },
+    {
+     "place": "public/app.js:639  renderTagFilter();",
+     "text": "After tags refresh, urgent is gone so renderTagFilter resets the filter."
+    },
+    {
+     "place": "public/app.js:679  state.filters.tag = '';",
+     "text": "The active tag filter is cleared, but fetchTodos is not called again."
+    }
+   ],
+   "fix": "When renderTagFilter clears a vanished tag filter inside refreshData, fetch the tasks again before rendering.",
+   "change": {
+    "file": "public/app.js",
+    "line": 632,
+    "old": "  async function refreshData() {\n    loadingState.hidden = false;\n    try {\n      const ok = await fetchTodos();\n      if (!ok) return;\n      await fetchAnalyticsAndTags();\n      renderAnalytics();\n      renderTagFilter();\n      renderTodos();\n      renderPagination();\n    } finally {\n      loadingState.hidden = true;\n    }\n  }",
+    "new": "  async function refreshData() {\n    loadingState.hidden = false;\n    try {\n      const ok = await fetchTodos();\n      if (!ok) return;\n      await fetchAnalyticsAndTags();\n      const activeTag = state.filters.tag;\n      renderTagFilter();\n      if (activeTag && state.filters.tag === '') {\n        const reOk = await fetchTodos();\n        if (!reOk) return;\n      }\n      renderAnalytics();\n      renderTodos();\n      renderPagination();\n    } finally {\n      loadingState.hidden = true;\n    }\n  }"
+   }
+  },
+  {
+   "title": "Bulk Undo falsely claims completed tasks were restored when the restore fails",
+   "when": "A user clicks \"Clear completed\", the server returns an error or their session expires, and they click Undo in the toast.",
+   "then": "The app ignores the failed responses and still displays \"Completed tasks restored.\" while the tasks stay deleted.",
+   "serious": "medium",
+   "steps": [
+    {
+     "place": "public/app.js:1078  await Promise.all(removedIds.map(id => api(`/todos/${id}/restore`, { method: 'POST' })));",
+     "text": "The restore responses are discarded without checking ok or status 401."
+    },
+    {
+     "place": "public/app.js:1079  await refreshData();",
+     "text": "Data reloads with the tasks still missing."
+    },
+    {
+     "place": "public/app.js:1080  showToast('Completed tasks restored.');",
+     "text": "A success toast is shown unconditionally."
+    }
+   ],
+   "fix": "Inspect every restore response, redirect to login on 401, and show an error toast if any restore failed.",
+   "change": {
+    "file": "public/app.js",
+    "line": 1077,
+    "old": "      onAction: async () => {\n        await Promise.all(removedIds.map(id => api(`/todos/${id}/restore`, { method: 'POST' })));\n        await refreshData();\n        showToast('Completed tasks restored.');\n      },",
+    "new": "      onAction: async () => {\n        const results = await Promise.all(\n          removedIds.map(id => api(`/todos/${id}/restore`, { method: 'POST' }))\n        );\n        if (results.some(r => r.status === 401)) {\n          showAuthView();\n          return;\n        }\n        await refreshData();\n        if (results.every(r => r.ok)) {\n          showToast('Completed tasks restored.');\n        } else {\n          showToast('Could not restore some tasks.', { isError: true });\n        }\n      },"
+   }
+  },
+  {
+   "title": "Single-delete Undo fails silently on error or expired session",
+   "when": "A user deletes a task, their session expires or the server returns a 500 error, and they click Undo.",
+   "then": "The toast disappears, the task stays deleted, and the user gets no error message and is not sent to sign in.",
+   "serious": "medium",
+   "steps": [
+    {
+     "place": "public/app.js:976  const restoreRes = await api(`/todos/${todo.id}/restore`, { method: 'POST' });",
+     "text": "The client sends the restore request."
+    },
+    {
+     "place": "public/app.js:977  if (restoreRes.ok) {",
+     "text": "There is no handling for 401 or other non-ok responses."
+    }
+   ],
+   "fix": "Redirect to the login view on 401 and show an error toast when the restore request fails.",
+   "change": {
+    "file": "public/app.js",
+    "line": 975,
+    "old": "          onAction: async () => {\n            const restoreRes = await api(`/todos/${todo.id}/restore`, { method: 'POST' });\n            if (restoreRes.ok) {\n              await refreshData();\n              showToast('Task restored.');\n            }\n          },",
+    "new": "          onAction: async () => {\n            const restoreRes = await api(`/todos/${todo.id}/restore`, { method: 'POST' });\n            if (restoreRes.status === 401) {\n              showAuthView();\n              return;\n            }\n            if (!restoreRes.ok) {\n              showToast(restoreRes.data?.error || 'Could not restore task.', { isError: true });\n              return;\n            }\n            await refreshData();\n            showToast('Task restored.');\n          },"
+   }
+  }
+ ],
+ "small": [
+  "Analytics and task badges disagree on overdue dates across time zones"
+ ],
+ "dropped": 0,
+ "more": 4,
+ "files": [
+  "src/rateLimit.js",
+  "src/validation.js",
+  "src/auth.js",
+  "src/store.js",
+  "src/app.js",
+  "public/index.html",
+  "public/app.js"
+ ],
+ "questions": 2,
+ "seconds": 153,
+ "agreed": true,
+ "answers": 2
+}

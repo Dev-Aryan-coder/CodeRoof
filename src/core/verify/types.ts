@@ -99,6 +99,8 @@ export interface Verification {
   reading?: boolean;
   /** Half-finished code and broken calls in the new code. Not there: checked by an older version. */
   found?: Found[];
+  /** The answer goes against something that the user agreed with earlier. */
+  conflicts?: string[];
   results: { text: string; verdict: VerdictKind; reason: string; proof: string | null; by: 'program' | 'ai'; lean?: 'supported' | 'wrong'; yours?: boolean }[];
 }
 
