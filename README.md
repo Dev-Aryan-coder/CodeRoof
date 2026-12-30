@@ -43,6 +43,26 @@ The AI answer in this demo holds five claims. Three of them are lies:
 
 The two other claims are about what the code *does*. For them an AI must read the code: put a free [Groq key](https://console.groq.com) into a file `.env` (copy [.env.example](.env.example)) and run the demo again.
 
+## A real find: a login limit that anybody can bypass
+
+We let Antigravity rebuild a small task app: login, SQLite, rate limit, 16 files and 1,980 new lines. While it was running its tests, we clicked **Deep check**. A part of its answer:
+
+```text
+🔴 Serious: Login and sign-up rate limit can be bypassed with a fake header
+   When:   Someone hits 30 login tries on POST /auth/login and gets blocked, then
+           sends request 31 with header X-Forwarded-For: 1.2.3.4 (and a new
+           fake IP each try).
+   Then:   Every try looks like a brand-new user, so the 30-request limit never
+           stops them.
+   Proof:  src/app.js:67   const forwarded = req.headers['x-forwarded-for'];
+   Repair: Only trust X-Forwarded-For behind a known reverse proxy; otherwise use
+           req.socket?.remoteAddress.
+```
+
+**We tried it:** login try 31 was blocked. The next 40, each with an invented address, all went through. Of the five problems it described we tried four, and all four really happen. [The whole report, and what it got wrong](docs/DEEP-CHECK-EXAMPLE.md)
+
+---
+
 ## Our entry for the track: a practice world that liars do not pass
 
 [**The honest coder**](environment/README.md) is an environment for coding agents, made with Future AGI's **Agent Learning Kit**. Three jobs: easy, medium and hard. An agent passes only when the work is right, the rules were kept, **and its report is true**.
@@ -217,7 +237,7 @@ npm run package
 3. Ask the AI to change something
 4. Open the CodeRoof **Dashboard** and click **Verify** on the answer
 
-Optional, finds more: **CodeRoof: Set AI Key for the Verifier** (your own Groq or OpenRouter key).
+Optional, finds more: **CodeRoof: My AI** (your own Antigravity without a key, or your own Groq or OpenRouter key).
 
 **Code answers** in the dashboard also shows what the AI did: new files with their code, and changed files with the old lines in red and the new ones in green. Everything else (decisions, PDF reports, chat commands) is in [docs/EXTENSION.md](docs/EXTENSION.md).
 
@@ -228,6 +248,7 @@ Optional, finds more: **CodeRoof: Set AI Key for the Verifier** (your own Groq o
 | Without a key | Nothing |
 | With an AI key | The answer and small pieces of code (at most 40 lines each), after you said yes for this project. Known kinds of passwords and keys are masked. Every request is listed in `.coderoof/sent-log.jsonl` |
 | With your own Antigravity | The answer and the code that the open points are about, after you said yes for this project. Masked and listed in the same way |
+| "Explain files" (you click it) | Whole files, to the AI that you choose. Asked every time. Masked and listed in the same way |
 | Traces | Step names, times, counts and verdicts. **No text and no code**, except for our invented sample project |
 | Never | `.env` and key files |
 
@@ -235,7 +256,7 @@ We attacked our own agent with 35 tricks, and 19 got through the first time. All
 
 ## Stack
 
-TypeScript, Node.js, esbuild · Groq (`gpt-oss-120b`, second reader `gpt-oss-20b`) or OpenRouter, or a local model · Future AGI: `@traceai/fi-core` and `agent-learning-kit` · Antigravity / VS Code extension API · Vitest, more than 450 tests, and a test in the real editor
+TypeScript, Node.js, esbuild · Groq (`gpt-oss-120b`, second reader `gpt-oss-20b`) or OpenRouter, or a local model · Future AGI: `@traceai/fi-core` and `agent-learning-kit` · Antigravity / VS Code extension API · Vitest, more than 560 tests, and a test in the real editor
 
 ## What existed before, and what is new
 
