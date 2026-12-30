@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.12.1
+- The side bar shows the installed version, next to the title and at the end of the menu.
+
 ## 0.12.0
 Most of it comes from one real test by a person ([the whole story](docs/DEEP-CHECK-EXAMPLE.md)):
 - **"And now?": Copy repair prompt.** One button below Verify and Deep check makes a ready message for your AI from everything that was found: what goes wrong, where, and the rules for the repair. Paste it into the chat.

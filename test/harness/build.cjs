@@ -66,7 +66,7 @@ fs.writeFileSync(path.join(__dirname, 'dashboard.html'), `<!DOCTYPE html><html><
 <style>${dark}</style><link rel="stylesheet" href="../../media/dashboard/dashboard.css"></head><body>${body}
 ${fake(JSON.stringify(state))}<script src="../../media/dashboard/dashboard.js"></script></body></html>`);
 
-const menuState = { connected: true, project: 'coderoof-demo', recording: true, counts, total: turns.length, mode: 'Rules + Local AI (qwen2.5:3b)', account: null };
+const menuState = { version: require('../../package.json').version, connected: true, project: 'coderoof-demo', recording: true, counts, total: turns.length, mode: 'Rules + Local AI (qwen2.5:3b)', account: null };
 fs.writeFileSync(path.join(__dirname, 'menu.html'), `<!DOCTYPE html><html><head><meta charset="utf-8"><title>CodeRoof menu preview</title>
 <link rel="stylesheet" href="../../media/dashboard/menu.css"><style>${dark} html{background:#181818} body{width:300px;border-right:1px solid #2b2b2b;min-height:100vh}</style></head>
 <body><div id="root"></div>${fake(JSON.stringify(menuState))}<script src="../../media/dashboard/menu.js"></script></body></html>`);

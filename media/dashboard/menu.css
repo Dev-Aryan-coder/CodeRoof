@@ -66,3 +66,6 @@ button { font: inherit; color: inherit; }
 .pro { display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: 4px; font-size: 9px; font-weight: 700; letter-spacing: .06em;
   color: #fff; background: linear-gradient(90deg, #8957e5, #bf7af0); vertical-align: 1px; }
 
+
+/* Which version is installed, at the end of the menu */
+.version { padding: 14px 4px 10px; text-align: center; font-size: 11px; opacity: 0.6; }

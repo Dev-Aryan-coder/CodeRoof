@@ -28,12 +28,13 @@
 
   /** @param {any} s */
   function render(s) {
+    const version = s.version ? `<div class="version">CodeRoof ${esc(s.version)}</div>` : '';
     if (!s.connected) {
       root.innerHTML = `<div class="welcome"><b>CodeRoof isn't recording this project yet.</b><br>
         After connecting, every AI answer in this project's chat is saved so you can mark it Agreed, Disagreed or Open — and export only what you agreed.</div>
         <button class="connect" data-cmd="connect">Connect Project</button>
         <button class="connect ghost" data-cmd="createDemoProject" title="Copies a tiny todo API, connects it and opens it">Create a demo project</button>
-        <div class="section"><h4>Help</h4>${item('showLogs', ICON.logs, 'Show logs')}</div>`;
+        <div class="section"><h4>Help</h4>${item('showLogs', ICON.logs, 'Show logs')}</div>${version}`;
       return;
     }
     const c = s.counts;
@@ -80,7 +81,7 @@
         ${s.demoCount ? item('removeDemoData', ICON.beaker, 'Remove demo data', `${s.demoCount} sample answers · your real ones stay`)
           : item('loadDemoData', ICON.beaker, 'Load demo data', 'A sample session — works offline')}
         ${item('createDemoProject', ICON.folder, 'Create demo project', 'A tiny todo API, connected')}
-      </div>`;
+      </div>${version}`;
   }
 
   root.addEventListener('click', e => {

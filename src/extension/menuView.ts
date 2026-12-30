@@ -17,6 +17,8 @@ const ALLOWED = new Set([
 ]);
 
 export interface MenuState {
+  /** Of the installed extension, from its own package.json. */
+  version: string;
   connected: boolean;
   project: string | null;
   recording: boolean;
@@ -49,6 +51,7 @@ export class MenuViewProvider implements vscode.WebviewViewProvider, vscode.Disp
     private readonly account: AccountService,
     private readonly classifier: ClassifierService,
     private readonly openDashboard: (view?: string) => void,
+    private readonly version: string,
   ) {
     this.subs.push(account.onDidChange(() => this.refresh()));
   }
@@ -62,6 +65,7 @@ export class MenuViewProvider implements vscode.WebviewViewProvider, vscode.Disp
 
   resolveWebviewView(view: vscode.WebviewView): void {
     this.view = view;
+    view.description = `v${this.version}`; // next to the title, also when the menu is scrolled
     const dir = vscode.Uri.joinPath(this.extensionUri, 'media', 'dashboard');
     view.webview.options = { enableScripts: true, localResourceRoots: [dir] };
     const nonce = crypto.randomBytes(16).toString('base64');
@@ -90,6 +94,7 @@ export class MenuViewProvider implements vscode.WebviewViewProvider, vscode.Disp
     const l = this.ledger;
     const info = this.account.info();
     const state: MenuState = {
+      version: this.version,
       connected: !!l,
       project: l ? path.basename(l.root) : null,
       recording: l?.recording ?? false,

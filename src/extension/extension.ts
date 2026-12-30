@@ -140,7 +140,7 @@ export function activate(context: vscode.ExtensionContext) {
   recap = new RecapScheduler(context, log);
   decisions = new DecisionSync(log);
   evidence = new EvidenceWatcher(log, () => void vscode.commands.executeCommand('coderoof.openDashboard', 'NEEDS_REVIEW'));
-  menu = new MenuViewProvider(context.extensionUri, account, classifier, view => dashboard.show(view));
+  menu = new MenuViewProvider(context.extensionUri, account, classifier, view => dashboard.show(view), String(context.extension.packageJSON.version));
   treeView = vscode.window.createTreeView('coderoof.ledger', { treeDataProvider: tree as vscode.TreeDataProvider<unknown> });
   context.subscriptions.push(evidence);
   context.subscriptions.push(
