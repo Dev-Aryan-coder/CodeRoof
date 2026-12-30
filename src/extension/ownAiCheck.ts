@@ -8,6 +8,7 @@ import { CHECKS_A_DAY, countOwnAi, ownAi, stopOwnAi } from '../core/verify/ownAi
 import { sumUp } from '../core/verify/label';
 import { ClaimResult } from '../core/verify/types';
 import { openTracer } from '../core/telemetry';
+import { TurnStatus } from '../core/types';
 import { LedgerService } from './ledgerService';
 import { turnUri } from './turnViewer';
 
@@ -53,12 +54,20 @@ export class OwnAiCheck implements vscode.Disposable {
     try { for (let j = this.queue.shift(); j && !this.closed; j = this.queue.shift()) await this.one(j); } finally { this.busy = false; }
   }
 
-  private async one({ l, id, before, tries }: Job): Promise<void> {
+  private async one(job: Job): Promise<void> {
+    try { await this.read(job); } finally {
+      // Whatever happened: nobody reads any more, so the page must not say so.
+      const v = job.l.get(job.id)?.verification;
+      if (v?.reading && !this.queue.some(j => j.id === job.id)) job.l.setVerification(job.id, { ...v, reading: false });
+    }
+  }
+
+  private async read({ l, id, before, tries }: Job): Promise<void> {
     const ai = ownAi(), turn = l.get(id);
     if (!ai || !turn || !l.ownAi || l.ownAi === 'off' || !maySend(l.root, ai)) return;
     if (countOwnAi(l.root) >= CHECKS_A_DAY) { this.log(`Background check: ${CHECKS_A_DAY} checks today, that is enough. It goes on tomorrow.`); return; }
     countOwnAi(l.root, true);
-    const status = vscode.window.setStatusBarMessage('$(sync~spin) CodeRoof: your Antigravity AI is reading the code…'), answer = turn.answer, was = before ? before.filter(r => r.verdict !== 'unknown' || r.lean).length : 0;
+    const status = vscode.window.setStatusBarMessage('$(sync~spin) CodeRoof: your Antigravity AI is reading the code…'), answer = turn.answer, known = (r: readonly { verdict: string; lean?: string }[]) => r.reduce((n, x) => n + (x.verdict !== 'unknown' ? 2 : x.lean ? 1 : 0), 0);
     try {
       const { tracer, note } = openTracer(l.root, this.distDir);
       if (note) this.log(note);
@@ -70,12 +79,20 @@ export class OwnAiCheck implements vscode.Disposable {
       // The AI went on writing: this result belongs to an older text.
       if (now.answer !== answer) { if (tries < 1) this.add(l, id, undefined, tries + 1); return; }
       if (run.stopped) this.log(`Background check stopped: ${run.stopped}`);
-      const v = summarize(run), more = v.results.filter(r => r.verdict !== 'unknown' || r.lean).length - was;
+      const v = summarize(run), better = known(v.results) > known(before ?? []); // "probably true" that became "true" counts too
       this.log(`Background check: ${sumUp(v.results)} (${run.aiRequests} questions, ${Math.round(run.ms / 1000)} seconds)`);
-      if (!run.results.length || (before && more <= 0)) { if (before) vscode.window.setStatusBarMessage(run.stopped ? `CodeRoof: ${run.stopped}` : 'CodeRoof: your Antigravity AI found no more proof', 10_000); return; }
+      if (!run.results.length || (before && !better)) { if (before) void vscode.window.showInformationMessage(run.stopped ? `CodeRoof: ${run.stopped} The first result stays.` : 'CodeRoof: your Antigravity AI is finished. It found no more proof, so the first result stays.'); return; }
       l.setVerification(id, v);
-      const news = `CodeRoof: your Antigravity AI ${before ? `has an answer for ${more} more ${more === 1 ? 'point' : 'points'}` : 'checked an answer'}. ${sumUp(v.results)}.`;
-      if (v.wrong) void vscode.window.showWarningMessage(news, 'Show').then(p => { if (p) void vscode.window.showTextDocument(turnUri(id), { preview: true }); });
+      const news = `CodeRoof: your Antigravity AI ${before ? 'is finished' : 'checked an answer'}. ${sumUp(v.results)}.`;
+      const show = () => vscode.window.showTextDocument(turnUri(id), { preview: true });
+      if (before) { // the user clicked "Verify" and waits for this
+        const say = v.wrong ? vscode.window.showWarningMessage : vscode.window.showInformationMessage;
+        void say(`${news} Your decision?`, 'Show', 'Agree', 'Disagree').then(p => {
+          if (p === 'Show') { void show(); return; }
+          const status = p && ({ Agree: 'AGREED', Disagree: 'DISAGREED' } as Record<string, TurnStatus>)[p];
+          if (status && !this.closed && l.get(id)) l.setStatus(id, status);
+        });
+      } else if (v.wrong) void vscode.window.showWarningMessage(news, 'Show').then(p => { if (p) void show(); });
       else vscode.window.setStatusBarMessage(`$(check) ${news}`, 15_000);
     } catch (e) { this.log(`Background check failed: ${e instanceof Error ? e.message : String(e)}`); } finally { status.dispose(); }
   }

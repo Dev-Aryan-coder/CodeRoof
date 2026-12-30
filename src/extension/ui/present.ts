@@ -1,6 +1,6 @@
 // Shared labels/icons so the sidebar, status bar and pickers look the same.
 
-import { KINDS, LABEL, kindOf, sumUp } from '../../core/verify/label';
+import { KINDS, LABEL, kindOf, stillReading, sumUp } from '../../core/verify/label';
 import * as vscode from 'vscode';
 import { Turn, TurnStatus } from '../../core/types';
 
@@ -68,6 +68,7 @@ function verificationLines(t: Turn): string[] {
   };
   return [
     '', '## CodeRoof Verifier', '',
+    ...(stillReading(v) ? ['⏳ **First result. Your Antigravity AI is still reading the open points.** This page changes by itself, usually after 1 to 3 minutes.', ''] : []),
     `${sumUp(v.results, ' · ')} · checked ${new Date(v.at).toLocaleString()}${v.mode === 'ai' ? ' with AI' : ' without AI'}`, '',
     ...(v.results.length ? KINDS.flatMap(k => v.results.filter(r => kindOf(r) === k).flatMap(item)) : ['Nothing to check in this answer.']),
     '', '"True" and "Wrong" have a proof in your code. "Probably" has none: it is what an AI thinks after reading the code. "True" is not a promise that the code works well. You decide.',

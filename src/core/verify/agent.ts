@@ -16,7 +16,7 @@ import { Claim, ClaimResult, Proof, Step, VerdictKind } from './types';
 /** Small enough for free plans: about 100 requests a day and 8000 tokens a minute for each model. */
 export const LIMITS = { toolCalls: 8, rounds: 3, batch: 10, batches: 3, claims: 50, seenChars: 13_000, answerChars: 5000, judgeChars: 11_000, files: 5, whole: 4 };
 /** For an AI without such small limits. It can read whole files, so it has to guess less. */
-const ROOMY: typeof LIMITS = { toolCalls: 12, rounds: 3, batch: 20, batches: 3, claims: 60, seenChars: 70_000, answerChars: 12_000, judgeChars: 60_000, files: 12, whole: 15 };
+const ROOMY: typeof LIMITS = { toolCalls: 12, rounds: 3, batch: 20, batches: 3, claims: 60, seenChars: 120_000, answerChars: 12_000, judgeChars: 90_000, files: 12, whole: 30 };
 
 export type RunStep = <T>(name: string, kind: 'CHAIN' | 'TOOL' | 'GUARDRAIL' | 'LLM', fn: (content: (input?: string, output?: string) => void) => Promise<{ value: T; info: Step['info'] }>) => Promise<T>;
 
@@ -99,6 +99,8 @@ function firstLook(claims: Claim[], answer: string, tools: ProjectTools, reading
   // Files that the answer names come first, also when no rule found a claim about them.
   const named = [...answer.matchAll(/[\w@./-]+\.[a-z]{1,5}\b/gi)].map(m => tools.findFile(m[0].replace(/^.*?((?:[\w@.-]+\/)*[\w@.-]+)$/, '$1'))).filter(f => f.length === 1).map(f => f[0]);
   // All words of the claims about one file together, so that the right parts of a long file are read.
+  // A link names the exact file. With a small AI there is no room for all of them.
+  if (lim.whole > 4) for (const c of claims) for (const l of c.links ?? []) { const f = tools.findFile(l); if (f.length === 1) open(f[0], keywords(c.text)); }
   for (const c of claims) { const f = place(c); if (f) open(f, claims.filter(x => place(x) === f).flatMap(x => (x.name ? [x.name.split('.').pop()!] : []).concat(keywords(x.text).slice(0, 2)))); }
   for (const c of claims) if (!place(c)) for (const w of keywords(c.text).slice(0, 4)) { const h = tools.search(w, { limit: 3 })[0]; if (h) { open(h.file, keywords(c.text)); break; } }
   for (const f of named) if (/\.(?:[cm]?[jt]sx?|py|java|kt|go|cs|rb|php|rs|vue|svelte|sql|html?|s?css|json)$/.test(f)) open(f, keywords(answer));
@@ -336,7 +338,7 @@ async function settle(open: Open[], reading: Reading, { tools, ai, step }: Agent
     };
     for (const f of tools.changes?.files ?? []) if (!('why' in tools.safe(f.path))) whole(f.path);
     for (const o of open) {
-      for (const n of new Set([o.claim.file, o.claim.hint, o.missing])) {
+      for (const n of new Set([o.claim.file, ...(o.claim.links ?? []), o.claim.hint, o.missing])) {
         if (!n) continue;
         const at = tools.findFile(n);
         if (at.length === 1) whole(at[0]); else if (!at.length && tools.sure && !tools.hiddenFile(n) && /\.\w{1,8}$/.test(n)) gone.add(n);

@@ -18,6 +18,8 @@ export interface Claim {
   /** HTTP method of a route. */
   method?: string;
   version?: string;
+  /** Files that the sentence links to, with their folder. Two files can have the same name. */
+  links?: string[];
   /** 'only': all files that the answer names anywhere. */
   named?: string[];
   /** Who found this claim: our own rules or an AI model. */
@@ -89,6 +91,8 @@ export interface Verification {
   supported: number;
   wrong: number;
   unknown: number;
+  /** The user's own AI still reads the open points. Only believed for some minutes after `at`: the editor may have been closed. */
+  reading?: boolean;
   results: { text: string; verdict: VerdictKind; reason: string; proof: string | null; by: 'program' | 'ai'; lean?: 'supported' | 'wrong'; yours?: boolean }[];
 }
 

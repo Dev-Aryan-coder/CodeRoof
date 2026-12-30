@@ -174,7 +174,8 @@ export function extractClaims(answer: string, opts: { max?: number; root?: strin
   const seen = new Set<string>();
   let source = '', hint: string | undefined;
   const add = (found: Omit<Claim, 'id' | 'foundBy'>) => {
-    const c = { ...found, text: links.original(source), ...(hint && !found.file && found.kind !== 'tests' && (found.kind !== 'package' || manifestKind(hint)) ? { hint } : {}) };
+    const at = [...new Set([...links.readable(source).matchAll(FILE)].filter(m => !NO_FILE.test(m[1]) && m[1].includes('/')).map(m => m[1].replace(/^\.\//, '')))].slice(0, 6);
+    const c = { ...found, ...(at.length ? { links: at } : {}), text: links.original(source), ...(hint && !found.file && found.kind !== 'tests' && (found.kind !== 'package' || manifestKind(hint)) ? { hint } : {}) };
     const key = [c.kind, c.file ?? (c.kind === 'symbol' || c.kind === 'removed' ? c.hint ?? '' : ''), c.name ?? '', c.method ?? '', c.kind === 'code' || c.kind === 'other' ? c.text.toLowerCase() : ''].join('|');
     if (seen.has(key) || out.length >= max) return;
     seen.add(key);

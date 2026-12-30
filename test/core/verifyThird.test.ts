@@ -88,3 +88,23 @@ describe('labels', () => {
     expect(sumUp([{ verdict: 'wrong' }], ' · ', true)).toBe('❌ 1 wrong · ✅ 0 true');
   });
 });
+
+describe('while the own AI is reading', () => {
+  it('the page says so, but not for ever', async () => {
+    const { stillReading } = await import('../../src/core/verify/label');
+    const now = Date.now(), at = (min: number) => new Date(now - min * 60_000).toISOString();
+    expect(stillReading({ at: at(1), reading: true }, now)).toBe(true);
+    expect(stillReading({ at: at(1) }, now)).toBe(false);
+    expect(stillReading({ at: at(30), reading: true }, now)).toBe(false); // the editor was closed in between
+  });
+  it('two files with the same name: the link says which one, and the AI gets it', async () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), 'cr-links-')); dirs.push(d); asked.length = 0;
+    for (const [f, t] of [['src/app.js', 'serverCode();\n'], ['public/app.js', `${'// a line\nlet a = 1;\n'.repeat(390)}browserCode();\n`]]) { fs.mkdirSync(path.dirname(path.join(d, f)), { recursive: true }); fs.writeFileSync(path.join(d, f), t); }
+    first = { verdict: 'unknown' }; neutral = 'unclear'; third = { verdict: 'unknown' };
+    const url = `file:///${d.replace(/\\/g, '/').replace(/^\//, '')}/public/app.js`;
+    const run = await verifyAnswer(d, { id: 'x', answer: `- **Frontend:** [app.js](${url}) handles the \`fetch\` calls to the backend.`, prompt: '', timestamp: new Date().toISOString() } as Turn, { ai: { baseUrl: 'https://antigravity.google', model: 'x', cli: '/x' } });
+    expect(run.results[0].claim.links).toEqual(['public/app.js']);
+    expect(asked[0].text).toContain('browserCode();'); // line 781 of a long file
+    expect(asked[0].text).not.toContain(path.basename(d)); // the folder on this computer is not sent
+  });
+});

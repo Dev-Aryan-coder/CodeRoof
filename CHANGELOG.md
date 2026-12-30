@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.1
+Found in a real try by a person:
+- **The page and the dashboard say when your Antigravity AI is still reading.** Before, the first quick result looked like the last one.
+- A clear message at the end, with "Show", "Agree" and "Disagree". The question about your decision comes only then.
+- When "probably true" became "true", the better result could be thrown away. Repaired.
+- Your own AI now gets every file that a sentence links to, also when two files have the same name, and files up to 1,200 lines.
+
 ## 0.9.0
 - **"Cannot check" is gone.** What has no proof now says what it is: 🟠 *Probably wrong*, 🟡 *Probably true*, 🔎 *Please look* (with the file and line), or 👤 *Only you can decide* ("50% faster"). ✅ and ❌ still need a proof, and "probably" is never counted as one.
 - **A third question before giving up** (with your own Antigravity): when two readers do not agree, or a proof was refused, there is more code and one more reader. A verdict needs a real line, and nobody may have said the opposite.

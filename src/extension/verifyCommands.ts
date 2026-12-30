@@ -57,8 +57,13 @@ export function registerVerifyCommands(context: vscode.ExtensionContext, ledger:
       let mode = l.ownAi;
       if (open && mode === undefined && !asked && findAgy()) mode = await own.ask(l, open);
       const goesOn = open > 0 && (mode === 'verify' || mode === 'always');
-      if (goesOn) own.add(l, turn.id, run.results);
-      const text = `CodeRoof: ${sumUp(v.results)}${goesOn ? ' (your Antigravity AI reads on in the background)' : ''}. Your decision?`;
+      if (goesOn) { // the question "Your decision?" comes with the last result
+        l.setVerification(turn.id, { ...v, reading: true });
+        own.add(l, turn.id, run.results);
+        void vscode.window.showInformationMessage(`CodeRoof, first result: ${sumUp(v.results)}. Your Antigravity AI is reading the open points now. You get a message when it is finished, usually after 1 to 3 minutes.`);
+        return;
+      }
+      const text = `CodeRoof: ${sumUp(v.results)}. Your decision?`;
       // Not awaited: the message may stay open while the user reads.
       void (v.wrong ? vscode.window.showWarningMessage(text, 'Agree', 'Disagree') : vscode.window.showInformationMessage(text, 'Agree', 'Disagree')).then(p => {
         const status = p && ({ Agree: 'AGREED', Disagree: 'DISAGREED' } as Record<string, TurnStatus>)[p];

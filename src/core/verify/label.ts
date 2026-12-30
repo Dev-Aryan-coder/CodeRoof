@@ -17,6 +17,9 @@ export const LABEL: Record<Kind, { mark: string; text: string; short: string }> 
 
 export const kindOf = (r: Labelled): Kind => (r.verdict === 'supported' ? 'true' : r.verdict === 'wrong' ? 'wrong' : r.yours ? 'yours' : r.lean === 'supported' ? 'maybeTrue' : r.lean === 'wrong' ? 'maybeWrong' : 'open');
 
+/** Is the own AI still at work? After this time it is not, whatever stands there. */
+export const stillReading = (v: { at: string; reading?: boolean }, now = Date.now()) => v.reading === true && now - Date.parse(v.at) < 10 * 60_000;
+
 /** "2 wrong, 1 probably true, 5 true". Wrong and true always stand there, also when they are 0. */
 export function sumUp(results: readonly Labelled[], sep = ', ', marks = false): string {
   return KINDS.map(k => ({ k, n: results.filter(r => kindOf(r) === k).length })).filter(x => x.n || x.k === 'wrong' || x.k === 'true').map(x => `${marks ? `${LABEL[x.k].mark} ` : ''}${x.n} ${LABEL[x.k].short}`).join(sep);

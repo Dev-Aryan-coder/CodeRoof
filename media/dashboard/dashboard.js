@@ -269,7 +269,7 @@
     const v = t.verified;
     if (!v) return '';
     const none = !v.wrong && !v.supported && !v.unknown;
-    return `<div class="${v.wrong ? 'stale-box' : 'ev-box'} verified"><span><b>Verified:</b> ${none ? 'nothing to check in this answer' : esc(v.text)}</span>${none ? '' : '<button class="act link" data-action="view">See the proof</button>'}</div>`;
+    return `<div class="${v.wrong ? 'stale-box' : 'ev-box'} verified"><span><b>Verified:</b> ${none ? 'nothing to check in this answer' : esc(v.text)}${v.reading ? '<br><span class="reading">⏳ First result. Your Antigravity AI is still reading the open points…</span>' : ''}</span>${none ? '' : '<button class="act link" data-action="view">See the proof</button>'}</div>`;
   }
 
   /** Asked once per answer; asked again when the AI worked on. */
