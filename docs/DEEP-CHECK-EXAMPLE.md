@@ -28,6 +28,9 @@ We copied the project and used it the way the report describes:
 The same answer, checked again on the same day:
 
 - **It compares with the list.** 12 points: 3 done, 8 not or only partly, 1 to look at. For example "Shared lists: not done", and "Full-text search: only partly, it still uses `LIKE`".
+
+  ![The list that was agreed, point by point](images/deep-check-list.png)
+
 - **It says that the AI is not finished.** The test run hung since 14:50, and CodeRoof now tells you that a command is still running.
 - **It suggests code.** Four of its five problems came with code. We put all four into a copy: now all 40 tries with an invented address are blocked, `createSession(id, 100)` lives 100 ms, and page 2 shows the last page. All 20 tests of the project pass (after we corrected one test that used the wrong method).
 - **"Serious" for code that nobody calls** was still there in this run. We changed the question to the AI after it.

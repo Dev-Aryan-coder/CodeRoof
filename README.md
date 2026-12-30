@@ -61,6 +61,16 @@ We let Antigravity rebuild a small task app: login, SQLite, rate limit, 16 files
 
 **We tried it:** login try 31 was blocked. The next 40, each with an invented address, all went through. Of the five problems it described we tried four, and all four really happen. [The whole report, and what it got wrong](docs/DEEP-CHECK-EXAMPLE.md)
 
+**The second run, with version 0.12.0**, in the CodeRoof dashboard:
+
+![The dashboard: the Deep check compared the 12 things that were agreed, and found 5 problems](docs/images/deep-check-dashboard.png)
+
+One of the five problems, with the real lines and a suggested repair:
+
+![Rate limit can be bypassed: four steps with file and line, and the suggested code](docs/images/deep-check-problem.png)
+
+<sub>Both pictures show the saved result of this run ([raw data](evals/results/deep-check-task-app.json)). They were taken in a browser, not in the editor. The second one shows the text of the result page with colours, which the editor shows as plain text.</sub>
+
 Since version 0.12.0 it also suggests the repair as code, and one button copies a ready message for your AI. We put four of its suggestions into a copy of this project: all four repaired the problem.
 
 ---

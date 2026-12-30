@@ -1,0 +1,251 @@
+{
+ "at": "2026-12-30T09:45:46.570Z",
+ "wishes": [
+  {
+   "text": "Real database with foreign keys, indexes, and SQL migrations",
+   "why": "SQLite schema creates users, sessions, todos, tags, and todo_tags with foreign keys, indexes, and schema_migrations.",
+   "state": "done",
+   "proof": "src/store.js:12  id: '001_initial',"
+  },
+  {
+   "text": "Full-text search with sorting and pagination",
+   "why": "Sorting and pagination are added, but search still uses SQL LIKE on the title instead of FTS5 or tsvector.",
+   "state": "partly",
+   "proof": "src/store.js:329  conditions.push(\"LOWER(t.title) LIKE ? ESCAPE '\\\\'\");"
+  },
+  {
+   "text": "Session table with expiry and log out of all devices",
+   "why": "Sessions are stored in SQLite with expiry checks, a sessions modal, and a sign-out-of-all-devices endpoint and button.",
+   "state": "done",
+   "proof": "src/store.js:307  function deleteAllSessions(userId) {"
+  },
+  {
+   "text": "Rate limiting on login and register",
+   "why": "Both /auth/login and /auth/register use the sliding-window rate limiter and return 429 with Retry-After.",
+   "state": "done",
+   "proof": "src/app.js:289  if (!checkAuthRateLimit(req, res, 'login')) return;"
+  },
+  {
+   "text": "CSRF protection and Secure cookies behind HTTPS",
+   "why": "Cookies set HttpOnly, SameSite=Lax, and Secure behind HTTPS, but there is no CSRF token or Origin check.",
+   "state": "partly",
+   "proof": "src/auth.js:78  'SameSite=Lax',"
+  },
+  {
+   "text": "Shared lists with viewer, editor, and admin roles",
+   "why": "Tasks belong only to a single user_id; there are no shared lists, members, or role tables.",
+   "state": "missing",
+   "proof": "src/store.js:36  CREATE TABLE IF NOT EXISTS todos ("
+  },
+  {
+   "text": "Projects or tags (many-to-many)",
+   "why": "Many-to-many tags are implemented with tags and todo_tags tables, while projects are not added.",
+   "state": "open",
+   "proof": "src/store.js:63  CREATE TABLE IF NOT EXISTS todo_tags ("
+  },
+  {
+   "text": "Soft delete and undo delete with optimistic UI",
+   "why": "Backend soft delete (deleted_at) and POST /todos/:id/restore exist, but public/app.js is not shown to confirm undo toast or optimistic UI.",
+   "state": "partly",
+   "proof": "src/store.js:461  function restoreTodo(userId, id) {"
+  },
+  {
+   "text": "Import and export in JSON and CSV with injection protection",
+   "why": "JSON and CSV export with formula-injection neutralization are implemented, but import is missing.",
+   "state": "partly",
+   "proof": "src/app.js:406  if (method === 'GET' && pathname === '/todos/export') {"
+  },
+  {
+   "text": "GitHub Actions CI for lint, tests, and build checks",
+   "why": "CI runs syntax checks and node --test on Node 24, but has no lint or build check step.",
+   "state": "partly",
+   "proof": ".github/workflows/ci.yml:28  run: node --test"
+  },
+  {
+   "text": "Playwright end-to-end tests",
+   "why": "No Playwright config, tests, or CI step exist; only node:test is configured.",
+   "state": "missing",
+   "proof": ".github/workflows/ci.yml:28  run: node --test"
+  },
+  {
+   "text": "Docker and live deployment",
+   "why": "A Dockerfile with a healthcheck and volume is added, but no live deployment config or URL is set up.",
+   "state": "partly",
+   "proof": "Dockerfile:1  FROM node:24-alpine"
+  }
+ ],
+ "before": [
+  {
+   "text": "Install or run with Node.js 24+ because the store imports the built-in node:sqlite module.",
+   "proof": "src/store.js:5  const { DatabaseSync } = require('node:sqlite');"
+  },
+  {
+   "text": "In production behind a reverse proxy, make sure the proxy sends X-Forwarded-Proto: https so session cookies get the Secure flag.",
+   "proof": "src/app.js:60  if (typeof proto === 'string' && proto.split(',')[0].trim().toLowerCase() === 'https') {"
+  },
+  {
+   "text": "When running with Docker, mount a persistent volume at /app/data so the SQLite database survives container restarts.",
+   "proof": "Dockerfile:17  VOLUME [\"/app/data\"]"
+  }
+ ],
+ "problems": [
+  {
+   "title": "createSession silently ignores a numeric TTL from the old signature",
+   "when": "An existing caller or test calls store.createSession(user.id, 1000) to make a short-lived or expired session.",
+   "then": "JavaScript destructures the number using defaults, so ttlMs stays at 24 hours and the session does not expire when expected.",
+   "serious": "high",
+   "steps": [
+    {
+     "place": "src/store.js:241  function createSession(userId, { userAgent = '', ttlMs = SESSION_TTL_MS } = {}) {",
+     "text": "Destructuring a number like 1000 yields default values for userAgent and ttlMs (24 hours)."
+    },
+    {
+     "place": "src/store.js:246  const expiresAt = Date.now() + ttlMs;",
+     "text": "The session is saved with a 24-hour expiry instead of the TTL that was passed."
+    }
+   ],
+   "fix": "Accept either a number or an options object as the second argument in createSession.",
+   "change": {
+    "file": "src/store.js",
+    "line": 241,
+    "old": "  function createSession(userId, { userAgent = '', ttlMs = SESSION_TTL_MS } = {}) {\n    pruneExpiredSessions();",
+    "new": "  function createSession(userId, optionsOrTtl = {}) {\n    pruneExpiredSessions();\n    const { userAgent = '', ttlMs = SESSION_TTL_MS } =\n      typeof optionsOrTtl === 'number' ? { ttlMs: optionsOrTtl } : optionsOrTtl || {};"
+   }
+  },
+  {
+   "title": "Rate limit can be bypassed with a spoofed X-Forwarded-For header",
+   "when": "An attacker tries many passwords on POST /auth/login and sends a new X-Forwarded-For header value on each request.",
+   "then": "Each request gets its own bucket key, so the 30-requests-per-15-minutes limit never blocks them.",
+   "serious": "high",
+   "steps": [
+    {
+     "place": "src/app.js:289  if (!checkAuthRateLimit(req, res, 'login')) return;",
+     "text": "Every login request checks the auth rate limiter."
+    },
+    {
+     "place": "src/app.js:211  const limit = rateLimiter.check(getClientKey(req, routeKey));",
+     "text": "The limiter key comes straight from getClientKey."
+    },
+    {
+     "place": "src/app.js:67  const forwarded = req.headers['x-forwarded-for'];",
+     "text": "The header is read without checking whether the app runs behind a trusted proxy."
+    },
+    {
+     "place": "src/app.js:69  ? forwarded.split(',')[0].trim()",
+     "text": "The client-supplied first IP is used directly as the rate-limit key."
+    }
+   ],
+   "fix": "Only trust X-Forwarded-For when TRUST_PROXY is enabled; otherwise use req.socket.remoteAddress.",
+   "change": {
+    "file": "src/app.js",
+    "line": 66,
+    "old": "function getClientKey(req, routePrefix) {\n  const forwarded = req.headers['x-forwarded-for'];\n  const ip = typeof forwarded === 'string' && forwarded.trim()\n    ? forwarded.split(',')[0].trim()\n    : req.socket?.remoteAddress || 'unknown';\n  return `${routePrefix}:${ip}`;\n}",
+    "new": "function getClientKey(req, routePrefix) {\n  const trustProxy = process.env.TRUST_PROXY === 'true';\n  const forwarded = trustProxy ? req.headers['x-forwarded-for'] : null;\n  const ip = typeof forwarded === 'string' && forwarded.trim()\n    ? forwarded.split(',')[0].trim()\n    : req.socket?.remoteAddress || 'unknown';\n  return `${routePrefix}:${ip}`;\n}"
+   }
+  },
+  {
+   "title": "Rate limiter never deletes expired keys from memory",
+   "when": "Many unique client IPs (or spoofed X-Forwarded-For values) hit /auth/login or /auth/register over time.",
+   "then": "Empty timestamp arrays stay in the buckets Map forever, so memory grows without limit.",
+   "serious": "medium",
+   "steps": [
+    {
+     "place": "src/rateLimit.js:14  let timestamps = buckets.get(key);",
+     "text": "Each unique key looks up an entry in the buckets Map."
+    },
+    {
+     "place": "src/rateLimit.js:17  buckets.set(key, timestamps);",
+     "text": "New keys are added and only removed if reset() is called."
+    },
+    {
+     "place": "src/rateLimit.js:19  prune(timestamps, cutoff);",
+     "text": "Old timestamps are removed from the array, but an empty array is left in the Map."
+    }
+   ],
+   "fix": "Sweep and delete expired empty buckets when the Map grows past 1,000 entries.",
+   "change": {
+    "file": "src/rateLimit.js",
+    "line": 11,
+    "old": "  function check(key) {\n    const current = now();\n    const cutoff = current - windowMs;\n    let timestamps = buckets.get(key);\n    if (!timestamps) {\n      timestamps = [];\n      buckets.set(key, timestamps);\n    }\n    prune(timestamps, cutoff);",
+    "new": "  function check(key) {\n    const current = now();\n    const cutoff = current - windowMs;\n    if (buckets.size > 1000) {\n      for (const [k, list] of buckets) {\n        prune(list, cutoff);\n        if (list.length === 0) buckets.delete(k);\n      }\n    }\n    let timestamps = buckets.get(key);\n    if (!timestamps) {\n      timestamps = [];\n      buckets.set(key, timestamps);\n    }\n    prune(timestamps, cutoff);"
+   }
+  },
+  {
+   "title": "State-changing endpoints accept requests without CSRF or Content-Type checks",
+   "when": "A signed-in user opens a sibling subdomain that submits a plain HTML form (enctype text/plain) to /todos or /auth/logout-all.",
+   "then": "Because sibling subdomains count as same-site, SameSite=Lax still sends the cookie, and the server never checks Origin, a CSRF token, or Content-Type.",
+   "serious": "medium",
+   "steps": [
+    {
+     "place": "src/auth.js:78  'SameSite=Lax',",
+     "text": "SameSite=Lax does not block requests sent from another subdomain on the same site."
+    },
+    {
+     "place": "src/app.js:131  const raw = Buffer.concat(chunks).toString('utf8').trim();",
+     "text": "readJsonBody parses the body as JSON without checking that Content-Type is application/json."
+    },
+    {
+     "place": "src/app.js:324  if (method === 'POST' && pathname === '/auth/logout-all') {",
+     "text": "Destructive POST routes run with only the cookie and no Origin or CSRF token check."
+    }
+   ],
+   "fix": "Check that the Origin header matches the server host and require Content-Type: application/json for JSON bodies on state-changing routes."
+  },
+  {
+   "title": "Deleting the last item on page 2 leaves an empty Page 2 of 1",
+   "when": "A user has 51 tasks, views page 2, deletes that 1 task, and the list reloads with GET /todos?page=2&limit=50.",
+   "then": "totalPages drops to 1, but OFFSET stays at 50, so the API returns an empty list with X-Page: 2 and X-Total-Pages: 1.",
+   "serious": "medium",
+   "steps": [
+    {
+     "place": "src/store.js:364  const offset = (page - 1) * limit;",
+     "text": "The SQL offset uses the raw requested page (2) without clamping it to totalPages (1)."
+    },
+    {
+     "place": "src/store.js:366  .prepare(`SELECT t.* FROM todos t WHERE ${whereSql} ORDER BY ${orderBy} LIMIT ? OFFSET ?`)",
+     "text": "OFFSET 50 skips all 50 remaining tasks and returns zero rows."
+    },
+    {
+     "place": "src/store.js:376  const totalPages = Math.max(1, Math.ceil(total / limit));",
+     "text": "totalPages is computed after the query and reports 1."
+    },
+    {
+     "place": "src/store.js:377  return { items, total, page, limit, totalPages };",
+     "text": "The response sends empty items with page 2 and totalPages 1."
+    }
+   ],
+   "fix": "Compute totalPages first and clamp the requested page to totalPages before querying.",
+   "change": {
+    "file": "src/store.js",
+    "line": 362,
+    "old": "    let rows;\n    if (paginate) {\n      const offset = (page - 1) * limit;\n      rows = db\n        .prepare(`SELECT t.* FROM todos t WHERE ${whereSql} ORDER BY ${orderBy} LIMIT ? OFFSET ?`)\n        .all(...params, limit, offset);\n    } else {\n      rows = db.prepare(`SELECT t.* FROM todos t WHERE ${whereSql} ORDER BY ${orderBy}`).all(...params);\n    }\n\n    const tagsMap = loadTagsByTodoIds(rows.map(r => r.id));\n    const items = rows.map(row => mapTodo(row, tagsMap.get(row.id) || []));\n\n    if (paginate) {\n      const totalPages = Math.max(1, Math.ceil(total / limit));\n      return { items, total, page, limit, totalPages };\n    }",
+    "new": "    let rows;\n    const totalPages = Math.max(1, Math.ceil(total / limit));\n    const currentPage = paginate ? Math.min(page, totalPages) : page;\n    if (paginate) {\n      const offset = (currentPage - 1) * limit;\n      rows = db\n        .prepare(`SELECT t.* FROM todos t WHERE ${whereSql} ORDER BY ${orderBy} LIMIT ? OFFSET ?`)\n        .all(...params, limit, offset);\n    } else {\n      rows = db.prepare(`SELECT t.* FROM todos t WHERE ${whereSql} ORDER BY ${orderBy}`).all(...params);\n    }\n\n    const tagsMap = loadTagsByTodoIds(rows.map(r => r.id));\n    const items = rows.map(row => mapTodo(row, tagsMap.get(row.id) || []));\n\n    if (paginate) {\n      return { items, total, page: currentPage, limit, totalPages };\n    }"
+   }
+  }
+ ],
+ "small": [
+  "Exporting very large task lists fails in loadTagsByTodoIds",
+  "Overdue and Due today counts use the server clock date",
+  "Tag error message does not say a tag must start with a letter or number"
+ ],
+ "dropped": 0,
+ "more": 0,
+ "files": [
+  "src/rateLimit.js",
+  "src/validation.js",
+  "src/auth.js",
+  "src/store.js",
+  "src/app.js",
+  "public/index.html",
+  "public/styles.css",
+  ".gitignore",
+  "Dockerfile",
+  ".github/workflows/ci.yml",
+  "README.md",
+  "test/rateLimit.test.js",
+  "test/validation.test.js"
+ ],
+ "questions": 2,
+ "seconds": 157,
+ "agreed": true
+}
