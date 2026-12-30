@@ -1,6 +1,7 @@
 // One shared ledger per window: the watcher, commands, status bar and sidebar all use this instance,
 // so nobody overwrites anybody else's changes.
 
+import type { DeepCheck } from '../core/verify/deep';
 import * as vscode from 'vscode';
 import { applyVerdict } from '../core/classifier/chain';
 import { setFileVerdict } from '../core/codebase/summaries';
@@ -175,6 +176,14 @@ export class LedgerService implements vscode.Disposable {
   }
 
   /** Verifier: keeps the last check with the answer. Status and who decided it stay the same. */
+  setDeep(id: string, d: DeepCheck | null): void {
+    this.store.reloadIfChanged();
+    const t = this.store.get(id);
+    if (!t) return;
+    t.deep = d;
+    this.store.save();
+    this.changed.fire();
+  }
   setVerification(id: string, v: Verification): void {
     this.store.reloadIfChanged();
     const t = this.store.get(id);

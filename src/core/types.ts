@@ -1,6 +1,7 @@
 // Shared data model. No `vscode` imports anywhere in src/core.
 
 import type { Verification } from './verify/types';
+import type { DeepCheck } from './verify/deep';
 
 export type TurnStatus = 'AGREED' | 'DISAGREED' | 'OPEN' | 'NEEDS_REVIEW' | 'SUPERSEDED';
 // 'groq' = labelled by the old user-key Groq option (kept so older ledgers still load); 'cloud' = CodeRoof AI.
@@ -53,6 +54,8 @@ export interface Turn {
   fileVerdicts?: Record<string, 'AGREED' | 'DISAGREED'> | null;
   /** CodeRoof Verifier: the last check of this answer's claims. Never changes the status, the user decides. */
   verification?: Verification | null;
+  /** "Deep check": what the user asked for, and what happens in real use. */
+  deep?: DeepCheck | null;
 }
 
 export interface Evidence {

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.10.0
+- **New: Deep check.** Not "is this sentence true?" but "what happens when somebody uses this?". A button on every answer. Your own Antigravity AI gets the changed files, who uses them and what they use, and says:
+  - **Before it works, you must …** a migration, an address that is still empty, a key.
+  - **Did you get what you asked for?** Your request, wish by wish. What the AI left out without a word is found here.
+  - **What can go wrong.** Real situations played through the code: no data, slow network, double click, two tabs, somebody else's data, a phone. Each one with the steps, line by line, and the repair.
+- The same strict rule as everywhere: our program finds every named line in your file, and a second reader gets the situation as an open choice and must see the same. The rest is thrown away. Small things take one line.
+- It only reads. Nothing of your project is started. About 2 questions to Antigravity and 1 to 3 minutes.
+- When the AI goes on writing an answer, the check of the older text is taken away.
+
 ## 0.9.1
 Found in a real try by a person:
 - **The page and the dashboard say when your Antigravity AI is still reading.** Before, the first quick result looked like the last one.

@@ -1,5 +1,6 @@
 // Shared labels/icons so the sidebar, status bar and pickers look the same.
 
+import { deepMarkdown } from '../../core/verify/deep';
 import { KINDS, LABEL, kindOf, stillReading, sumUp } from '../../core/verify/label';
 import * as vscode from 'vscode';
 import { Turn, TurnStatus } from '../../core/types';
@@ -82,6 +83,7 @@ export function turnMarkdown(t: Turn, answer = t.answer): string {
     `- **Time:** ${new Date(t.timestamp).toLocaleString()}`,
     `- **Model:** ${t.model ?? 'unknown'} · **Tokens:** ${t.inputTokens} in / ${t.outputTokens} out · **Tool calls:** ${t.toolCalls}`,
     `- **Decided by:** ${t.source === 'evidence' && t.evidence ? `your code — found in ${t.evidence.file}${t.evidence.removedAt ? ', then removed' : ''}` : t.source}${t.note ? ` · **Note:** ${t.note}` : ''}`,
+    ...(t.deep ? (stillReading(t.deep) ? ['', '## Deep check', '', '⏳ **Your Antigravity AI is playing real situations through the code.** This page changes by itself, usually after 1 to 3 minutes.'] : t.deep.reading ? [] : deepMarkdown(t.deep)) : []),
     ...verificationLines(t),
     '',
     '## You asked',

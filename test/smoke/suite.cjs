@@ -124,6 +124,21 @@ exports.run = async function run_() {
     assert.ok(/antigravity\.google/.test(log), 'the question is not in the log');
   });
 
+  // Uses the real Antigravity account too: CODEROOF_SMOKE_DEEP=1 npm run smoke
+  if (process.env.CODEROOF_SMOKE_DEEP) await step('Deep check plays real situations through the code', async () => {
+    // The demo chats also speak about files that this small project does not have.
+    const t = ledger().turns.find(x => !x.kind && (x.answer.match(/src\/[\w./-]+\.\w+/g) || []).some(f => fs.existsSync(p(f))));
+    assert.ok(t, 'no demo answer about a file of this project');
+    ANSWERS.push('Allow for this project');
+    const going = Promise.resolve(vscode.commands.executeCommand('coderoof.deepCheck', t.id));
+    await waitFor('the page says that it is thinking', () => ledger().turns.find(x => x.id === t.id).deep?.reading === true);
+    await Promise.race([going, sleep(300000)]);
+    ANSWERS.pop();
+    const d = ledger().turns.find(x => x.id === t.id).deep;
+    assert.ok(d && !d.reading && d.files.length && d.questions, `no result was kept: ${JSON.stringify(d).slice(0, 200)} ${prompts.slice(-3).join(' | ')}`);
+    steps.push(`    deep check: ${d.wishes.length} wishes, ${d.before.length} before, ${d.problems.length} problems, ${d.seconds} s`);
+  });
+
   await step('Agree / Disagree commands change the ledger', async () => {
     const t = ledger().turns.find(x => x.status === 'OPEN' || x.status === 'NEEDS_REVIEW');
     assert.ok(t, 'no undecided demo answer');

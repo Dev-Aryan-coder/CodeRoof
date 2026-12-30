@@ -30,7 +30,7 @@ const list = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is Record<strin
 const flat = (s: string) => labelsOnly(s).replace(/[`'"‘’“”*_\s]+/g, ' ').trim().toLowerCase();
 
 /** What stands in the request right now. A line that was pushed out for length counts as NOT read. */
-class Reading {
+export class Reading {
   private parts: { text: string; lines: string[] }[] = [];
   constructor(private readonly tools: ProjectTools, private readonly max: number = LIMITS.seenChars) {}
   get full() { return this.size > this.max * .7; }

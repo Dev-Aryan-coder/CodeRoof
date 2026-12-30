@@ -90,6 +90,7 @@ flowchart LR
 - **Tools:** read lines, search code, find a file, look up a package, see what changed. All of them only read.
 - **Memory:** decisions that you agreed with. It warns when an answer goes against one ("You agreed on PostgreSQL. This answer uses MySQL").
 - **Check by itself (you switch it on):** right after "Done!", our own program compares the answer with the files. Clear lies go back to the assistant once. In our live test Antigravity answered: "Correction: neither change was actually made."
+- **Deep check (a click):** "what happens when somebody uses this?" It compares your request with the result, says what is still to do before it works, and plays real situations through the code. We let Antigravity build one feature in a React website, a Spring backend and a FastAPI + React app. The deep check found, for example, that a new API answers `"id": null`, and that sorting by date only sorts the newest 100 entries. We compared the findings with the code, but did not run these projects.
 - **Human approval:** before anything is sent to an AI, and before your tests are started. The last decision is always yours.
 
 ## How our agent avoids hallucinating

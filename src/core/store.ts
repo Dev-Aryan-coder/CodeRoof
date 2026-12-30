@@ -325,6 +325,8 @@ export class LedgerStore {
       toolCalls: turn.toolCalls,
       model: turn.model,
       updatedAt: turn.updatedAt,
+      // These speak about the older text.
+      ...(old.answer === turn.answer ? {} : { verification: null, deep: null }),
       // The final answer may name more files than the first one did.
       ...(turn.kind ? { kind: turn.kind, files: turn.files } : {}),
       ...(turn.wrote ? { wrote: turn.wrote } : {}),

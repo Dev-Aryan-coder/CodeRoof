@@ -4,7 +4,10 @@
 import * as vscode from 'vscode';
 import { summarize, verifyAnswer } from '../core/verify';
 import { allowSend, consentText, logSent, maySend } from '../core/verify/consent';
-import { CHECKS_A_DAY, countOwnAi, ownAi, stopOwnAi } from '../core/verify/ownAi';
+import { Changes } from '../core/verify/changes';
+import { deepCheck, deepLine } from '../core/verify/deep';
+import { CHECKS_A_DAY, countOwnAi, ownAi, OwnAiClient, stopOwnAi } from '../core/verify/ownAi';
+import { ProjectTools } from '../core/verify/tools';
 import { sumUp } from '../core/verify/label';
 import { ClaimResult } from '../core/verify/types';
 import { openTracer } from '../core/telemetry';
@@ -46,6 +49,47 @@ export class OwnAiCheck implements vscode.Disposable {
     if (this.closed || this.queue.some(j => j.id === id)) return;
     this.queue.push({ l, id, before, tries });
     void this.run();
+  }
+
+  private readonly thinking = new Set<string>();
+  /** "Deep check": the user clicks it for one answer. Runs beside the other checks, one per answer. */
+  async deep(l: LedgerService, id: string): Promise<void> {
+    const ai = ownAi(), turn = l.get(id);
+    if (!turn) return;
+    if (this.thinking.has(id)) { void vscode.window.showInformationMessage('CodeRoof is already thinking about this answer.'); return; }
+    if (!ai) { void vscode.window.showWarningMessage('CodeRoof: the deep check needs your own Antigravity AI. Its command line program (`agy`) was not found on this computer.'); return; }
+    if (!maySend(l.root, ai)) {
+      const pick = await vscode.window.showInformationMessage('Shall your own Antigravity AI think this answer through?', { modal: true, detail: consentText(ai) }, 'Allow for this project');
+      if (!pick) return;
+      allowSend(l.root, ai);
+    }
+    if (countOwnAi(l.root) >= CHECKS_A_DAY) { void vscode.window.showInformationMessage(`CodeRoof: ${CHECKS_A_DAY} checks with your Antigravity AI today. That is enough, it needs some of its limit for your chat.`); return; }
+    countOwnAi(l.root, true);
+    const was = turn.deep ?? null, answer = turn.answer, show = () => vscode.window.showTextDocument(turnUri(id), { preview: true });
+    this.thinking.add(id);
+    l.setDeep(id, { at: new Date().toISOString(), reading: true, wishes: [], before: [], problems: [], small: [], dropped: 0, more: 0, files: [], questions: 0, seconds: 0 });
+    const status = vscode.window.setStatusBarMessage('$(sync~spin) CodeRoof: your Antigravity AI is thinking it through…');
+    void vscode.window.showInformationMessage('CodeRoof: your Antigravity AI plays real situations through this code. You get a message when it is finished, usually after 1 to 3 minutes.');
+    let result = was;
+    try {
+      const { tracer, note } = openTracer(l.root, this.distDir);
+      if (note) this.log(note);
+      const files = l.answerFiles(id), tools = new ProjectTools(l.root, files ? new Changes(files, Date.parse(turn.timestamp), false, l.earlierFiles(id)) : null), span = tracer.start('coderoof.deep', 'AGENT');
+      const d = await deepCheck(turn, tools, new OwnAiClient(ai, Date.now() + 400_000, s => logSent(l.root, s)), async (name, kind, fn) => { const s = span.child(name, kind); try { const { value, info } = await fn((i, o) => s.content(i, o)); s.set(info); return value; } finally { s.end(); } });
+      span.set({ wishes: d.wishes.length, problems: d.problems.length, dropped: d.dropped }); span.end();
+      await tracer.finish();
+      if (this.closed) return;
+      if (l.get(id)?.answer !== answer) { this.log('Deep check: the answer changed meanwhile, the result was not kept.'); return; }
+      result = d;
+      this.log(`Deep check: ${deepLine(d)} (${d.questions} questions, ${d.seconds} seconds, ${d.dropped} thrown away)`);
+      const bad = d.problems.some(p => p.serious === 'high') || d.wishes.some(w => w.state === 'missing');
+      void (bad ? vscode.window.showWarningMessage : vscode.window.showInformationMessage)(`CodeRoof, deep check: ${deepLine(d)}.`, 'Show').then(p => { if (p) void show(); });
+    } catch (e) {
+      const why = e instanceof Error ? e.message : String(e);
+      this.log(`Deep check failed: ${why}`);
+      if (!this.closed) void vscode.window.showWarningMessage(`CodeRoof, deep check: ${why}`);
+    } finally { this.thinking.delete(id); status.dispose(); if (l.get(id)) l.setDeep(id, result); }
+    if (result && result !== was) await show();
   }
 
   private async run(): Promise<void> {

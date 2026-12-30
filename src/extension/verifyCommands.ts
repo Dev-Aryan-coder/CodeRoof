@@ -81,6 +81,12 @@ export function registerVerifyCommands(context: vscode.ExtensionContext, ledger:
       const l = ledger();
       if (l) await own.ask(l); else void vscode.window.showWarningMessage('CodeRoof: project not connected.');
     }),
+    vscode.commands.registerCommand('coderoof.deepCheck', async (arg?: unknown) => {
+      const l = ledger();
+      if (!l) { void vscode.window.showWarningMessage('CodeRoof: project not connected.'); return; }
+      const id = arg instanceof TurnItem ? arg.turn.id : typeof arg === 'string' ? arg : l.latest()?.id;
+      if (id) await own.deep(l, id); else void vscode.window.showInformationMessage('CodeRoof: no AI answers recorded yet.');
+    }),
     vscode.commands.registerCommand('coderoof.verifyAnswer', verify),
     vscode.commands.registerCommand('coderoof.setVerifyKey', async () => {
       const has = { groq: !!(await context.secrets.get(KEYS.groq)), openrouter: !!(await context.secrets.get(KEYS.openrouter)) };

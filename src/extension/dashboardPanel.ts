@@ -199,6 +199,9 @@ export class DashboardPanel implements vscode.Disposable {
           if (l && f) await vscode.window.showTextDocument(vscode.Uri.file(path.join(l.root, f)), { preview: true, viewColumn: vscode.ViewColumn.Beside });
           return;
         }
+        case 'deep':
+          await vscode.commands.executeCommand('coderoof.deepCheck', m.id);
+          break;
         case 'verify':
           await vscode.commands.executeCommand('coderoof.verifyAnswer', m.id);
           break;
