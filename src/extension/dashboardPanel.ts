@@ -10,6 +10,7 @@ import { acceptableSuggestions, AccountView, buildDashboardState, readSentToday 
 import { DECISIONS_REL } from '../core/decisions';
 import { fileModifiedIn } from '../core/reports/export';
 import { preview } from '../core/ledgerOps';
+import { CODEROOF_AI } from '../core/cloud/switch';
 import { TurnStatus } from '../core/types';
 import { AccountService } from './accountService';
 import { ClassifierService } from './classifierService';
@@ -20,7 +21,7 @@ import { turnUri } from './turnViewer';
 /** Commands the webview may run — nothing else gets through. */
 const ALLOWED_COMMANDS = new Set([
   'exportReport', 'exportPdf', 'exportWord', 'exportMarkdown', 'exportCodeReport', 'chooseClassifier', 'testClassifier',
-  'account', 'signIn', 'toggleRecording', 'reviewQueue', 'ingestNow', 'showLogs', 'openDecisions',
+  'account', 'signIn', 'setVerifyKey', 'explainCodebaseCloud', 'toggleRecording', 'reviewQueue', 'ingestNow', 'showLogs', 'openDecisions',
 ]);
 const STATUSES = new Set<TurnStatus>(['AGREED', 'DISAGREED', 'OPEN', 'NEEDS_REVIEW']);
 
@@ -108,7 +109,7 @@ export class DashboardPanel implements vscode.Disposable {
       plan: info?.user.planLabel ?? null,
       used: info?.usage?.used ?? null,
       limit: info?.usage?.limit ?? null,
-      state: await this.account.state(),
+      state: CODEROOF_AI ? await this.account.state() : 'off',
     };
     const state = buildDashboardState((l?.turns() ?? []).map(t => this.withCode(l!.root, t)), {
       project: l ? path.basename(l.root) : 'Not connected',

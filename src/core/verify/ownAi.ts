@@ -17,6 +17,8 @@ export const OWN_AI = 'your Antigravity AI';
 /** Our keys are not its business. */
 const NOT_FOR_IT = /^(?:GROQ_|OPENROUTER_|FI_|CODEROOF_)/;
 const ONE_CALL_MS = 120_000;
+/** Long texts: 200 lines of code explained took 68 seconds. */
+const LONG_CALL_MS = 220_000;
 
 /** Where `agy` is installed, or null. Only a real program, never a script: a script would need a shell. */
 export function findAgy(env: NodeJS.ProcessEnv = process.env, exists: (p: string) => boolean = p => { try { return fs.statSync(p).isFile(); } catch { return false; } }): string | null {
@@ -62,7 +64,7 @@ export class OwnAiClient implements Asker {
   readonly model = OWN_AI;
   constructor(private readonly cfg: AiConfig, private readonly deadline: number, private readonly onSend: (s: AiSent) => void = () => {}, private readonly start: typeof spawn = spawn) {}
 
-  async ask(what: string, system: string, user: string): Promise<Record<string, unknown>> {
+  async ask(what: string, system: string, user: string, opts: { maxTokens?: number } = {}): Promise<Record<string, unknown>> {
     this.last = { model: this.model, tokensIn: 0, tokensOut: 0 };
     const text = `${system}\n\nEverything that you need is in this message. Do not use tools, do not read or write files, do not run commands.\n\n${redactSecrets(user)}`;
     for (let attempt = 0; ; attempt++) {
@@ -70,7 +72,7 @@ export class OwnAiClient implements Asker {
       if (left < 5000) throw new AiError('The time was over.');
       this.requests++;
       this.onSend({ model: this.model, host: hostOf(this.cfg), text, what });
-      const o = firstObject(await this.run(text, Math.min(left, ONE_CALL_MS)));
+      const o = firstObject(await this.run(text, Math.min(left, (opts.maxTokens ?? 0) >= 4000 ? LONG_CALL_MS : ONE_CALL_MS)));
       if (o) { this.used.add(this.model); return o; }
       if (attempt >= 1) throw new AiError('Antigravity gave no usable answer.');
     }

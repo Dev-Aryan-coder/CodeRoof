@@ -61,9 +61,9 @@
         ${item('exportCodeReport', ICON.code, 'Export Code Report', 'All code explanations & reviews')}
         ${item('openDecisions', ICON.book, 'Decisions the AI follows', s.decisionCount ? `${s.decisionCount} agreed · read in every new chat` : 'Agree answers to add them')}
       </div>
-      <div class="section"><h4>Whole codebase <span class="pro">PRO</span></h4>
+      <div class="section"><h4>Whole codebase <span class="pro">${s.account ? 'PRO' : 'PRO · free for now'}</span></h4>
         ${item('scanCodebase', ICON.folder, 'Scan codebase', 'Map + what needs a summary · 0 AI')}
-        ${item('explainCodebaseCloud', ICON.spark, 'Explain files with CodeRoof AI', '1 codebase credit per new or changed file')}
+        ${item('explainCodebaseCloud', ICON.spark, s.account ? 'Explain files with CodeRoof AI' : 'Explain files with my AI', s.account ? '1 codebase credit per new or changed file' : 'Your Antigravity or your own API key')}
         ${item('exportCodebaseGuide', ICON.book, 'Export Codebase Guide', 'Map, file summaries, findings')}
       </div>
       <div class="section"><h4>Settings</h4>
@@ -71,8 +71,8 @@
         ${item('toggleAutoCheck', ICON.review, s.autoCheck ? 'Check answers by itself: on' : 'Check answers by itself: off', s.autoCheck ? 'Lies go back to the AI once' : 'Click to switch it on')}
         ${item('ownAi', ICON.spark, s.ownAi === 'off' ? 'My Antigravity AI checks too: off' : 'My Antigravity AI checks too: on', s.ownAi === 'always' ? 'After every answer that changed files' : s.ownAi === 'verify' ? 'What is open after Verify' : 'For points that cannot be checked')}
         ${item('chooseClassifier', ICON.spark, 'Auto-labelling', s.mode)}
-        ${item('account', ICON.user, 'CodeRoof account', s.account)}
-        ${item('chooseServer', ICON.sync, 'CodeRoof server', 'This laptop or live (internet)')}
+        ${item('setVerifyKey', ICON.user, 'My AI', 'Antigravity, Groq or OpenRouter')}
+        ${s.account ? item('account', ICON.user, 'CodeRoof account', s.account) + item('chooseServer', ICON.sync, 'CodeRoof server', 'This laptop or live (internet)') : ''}
         ${item('showRecap', ICON.bell, 'Show recap now')}
         ${item('showLogs', ICON.logs, 'Show logs')}
       </div>

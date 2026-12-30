@@ -36,7 +36,7 @@ export function cloudFilePayload(root: string, f: IndexedFile, map: CodebaseMap)
 }
 
 /** One recorded answer holding the explanations of one run (status Open: the user can ✓/✗ each file). */
-export function cloudExplainTurn(summaries: readonly { path: string; text: string }[], now = new Date()): Turn {
+export function cloudExplainTurn(summaries: readonly { path: string; text: string }[], now = new Date(), ownAi?: string): Turn {
   const iso = now.toISOString();
   const files = summaries.map(s => s.path);
   return {
@@ -45,16 +45,16 @@ export function cloudExplainTurn(summaries: readonly { path: string; text: strin
     stepIndex: now.getTime(),
     answerStepIndex: now.getTime(),
     timestamp: iso,
-    prompt: `/codebase-understand — explained by CodeRoof AI (${files.length} file${files.length === 1 ? '' : 's'}, ${files.length} codebase credit${files.length === 1 ? '' : 's'})`,
+    prompt: ownAi ? `/codebase-understand — explained by ${ownAi} (${files.length} file${files.length === 1 ? '' : 's'})` : `/codebase-understand — explained by CodeRoof AI (${files.length} file${files.length === 1 ? '' : 's'}, ${files.length} codebase credit${files.length === 1 ? '' : 's'})`,
     answer: summaries.map(s => `### ${s.path}\n\n${s.text.trim()}`).join('\n\n'),
-    model: 'CodeRoof AI',
+    model: ownAi ?? 'CodeRoof AI',
     inputTokens: 0,
     outputTokens: 0,
     toolCalls: 0,
     status: 'OPEN',
-    source: 'cloud',
+    source: ownAi ? 'rules' : 'cloud',
     confidence: null,
-    reason: 'Explanations written by CodeRoof AI — check each file and agree or disagree.',
+    reason: `Explanations written by ${ownAi ?? 'CodeRoof AI'} — check each file and agree or disagree.`,
     topic: 'codebase',
     supersededById: null,
     supersedeSuggestion: null,

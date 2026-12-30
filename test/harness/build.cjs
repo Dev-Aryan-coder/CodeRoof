@@ -48,8 +48,8 @@ const dTurns = turns.map(t => ({ id: t.id, sessionId: t.sessionId, chatter: chat
 const state = {
   project: 'coderoof-demo', recording: true, counts, total: turns.length, codeCount: turns.filter(t => t.kind).length,
   chatterCount: dTurns.filter(t => t.chatter).length, replaceCount: dTurns.filter(t => t.replaces).length, decisionsFile: '.agents/rules/coderoof-decisions.md', suggestionCount: dTurns.filter(t => t.suggestion && !t.newerId).length, chats, turns: dTurns,
-  classifier: { mode: 'auto', description: 'Rules + Local AI (qwen2.5:3b), then CodeRoof AI' },
-  account: { signedIn: true, email: 'demo@coderoof.dev', plan: 'Free', used: 12, limit: 50, state: 'ready' },
+  classifier: { mode: 'auto', description: 'Rules + Local AI (qwen2.5:3b)' },
+  account: { signedIn: false, email: null, plan: null, used: null, limit: null, state: 'off' },
   sentToday: [{ ts: at(30), preview: 'Use StringBuilder to reverse… → thanks, that worked' }],
   commands: [['/report', 'Summary in chat'], ['/report-pdf', 'Save the agreed-only PDF'], ['/codeunderstand', 'Explain code for a beginner'], ['/codereview', 'Review with local numbers']].map(([name, what]) => ({ name, what })),
   generatedAt: new Date().toISOString(),
@@ -65,7 +65,7 @@ fs.writeFileSync(path.join(__dirname, 'dashboard.html'), `<!DOCTYPE html><html><
 <style>${dark}</style><link rel="stylesheet" href="../../media/dashboard/dashboard.css"></head><body>${body}
 ${fake(JSON.stringify(state))}<script src="../../media/dashboard/dashboard.js"></script></body></html>`);
 
-const menuState = { connected: true, project: 'coderoof-demo', recording: true, counts, total: turns.length, mode: 'Rules + Local AI (qwen2.5:3b)', account: 'Free · 12/50 today' };
+const menuState = { connected: true, project: 'coderoof-demo', recording: true, counts, total: turns.length, mode: 'Rules + Local AI (qwen2.5:3b)', account: null };
 fs.writeFileSync(path.join(__dirname, 'menu.html'), `<!DOCTYPE html><html><head><meta charset="utf-8"><title>CodeRoof menu preview</title>
 <link rel="stylesheet" href="../../media/dashboard/menu.css"><style>${dark} html{background:#181818} body{width:300px;border-right:1px solid #2b2b2b;min-height:100vh}</style></head>
 <body><div id="root"></div>${fake(JSON.stringify(menuState))}<script src="../../media/dashboard/menu.js"></script></body></html>`);

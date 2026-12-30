@@ -4,24 +4,23 @@
 import * as vscode from 'vscode';
 import { Turn, TurnStatus } from '../core/types';
 import { summarize, verifyAnswer } from '../core/verify';
-import { AiConfig, aiFromEnv, aiFromKeys, hostOf } from '../core/verify/ai';
+import { AiConfig, hostOf } from '../core/verify/ai';
 import { allowSend, consentText, logSent, maySend } from '../core/verify/consent';
 import { openTracer } from '../core/telemetry';
 import { askAutoCheck } from './commands';
 import { LedgerService } from './ledgerService';
+import { KEYS, keyAi } from './myAi';
 import { sumUp } from '../core/verify/label';
 import { openPoints, OwnAiCheck } from './ownAiCheck';
 import { findAgy } from '../core/verify/ownAi';
 import { TurnItem } from './ui/ledgerTree';
 import { turnUri } from './turnViewer';
 
-const KEYS = { groq: 'coderoof.verify.groqKey', openrouter: 'coderoof.verify.openrouterKey' } as const;
-
 export function registerVerifyCommands(context: vscode.ExtensionContext, ledger: () => LedgerService | undefined, log: (m: string) => void, distDir: string, own: OwnAiCheck): void {
   let busy = false;
 
   async function chooseAi(root: string): Promise<AiConfig | null> {
-    const ai = aiFromEnv() ?? aiFromKeys({ groq: await context.secrets.get(KEYS.groq), openrouter: await context.secrets.get(KEYS.openrouter) }, { first: context.globalState.get<string>('coderoof.verify.first') });
+    const ai = await keyAi(context);
     if (!ai || maySend(root, ai)) return ai;
     const pick = await vscode.window.showWarningMessage('CodeRoof Verifier: use AI for this project?', { modal: true, detail: consentText(ai) }, 'Allow for this project', 'Check without AI');
     if (pick === 'Allow for this project') { allowSend(root, ai); return ai; }
@@ -88,29 +87,32 @@ export function registerVerifyCommands(context: vscode.ExtensionContext, ledger:
       if (id) await own.deep(l, id); else void vscode.window.showInformationMessage('CodeRoof: no AI answers recorded yet.');
     }),
     vscode.commands.registerCommand('coderoof.verifyAnswer', verify),
-    vscode.commands.registerCommand('coderoof.setVerifyKey', async () => {
+    vscode.commands.registerCommand('coderoof.setVerifyKey', async (onlyKeys?: unknown): Promise<boolean> => {
       const has = { groq: !!(await context.secrets.get(KEYS.groq)), openrouter: !!(await context.secrets.get(KEYS.openrouter)) };
       const pick = await vscode.window.showQuickPick([
+        ...(onlyKeys === true ? [] : [{ label: 'My Antigravity AI', description: findAgy() ? 'no key needed' : 'not found on this computer', detail: 'Reads the open points in the background. Uses the limit of your Antigravity account', id: 'own' as const }]),
         { label: 'Groq', description: has.groq ? 'key saved' : 'no key', detail: 'console.groq.com, fast. Free plan: about 100 requests a day for each model', id: 'groq' as const },
         { label: 'OpenRouter', description: has.openrouter ? 'key saved' : 'no key', detail: 'openrouter.ai, many models. Free models: about 50 requests a day', id: 'openrouter' as const },
         ...(has.groq && has.openrouter ? [{ label: 'Which one first?', description: '', detail: 'The other one takes over when the first is used up', id: 'order' as const }] : []),
-      ], { title: 'CodeRoof Verifier: which AI service?', placeHolder: 'You can save a key for both' });
-      if (!pick) return;
+      ], { title: 'CodeRoof: your own AI', placeHolder: 'Your Antigravity, or your own API key. You can save a key for both services' });
+      if (!pick) return false;
+      if (pick.id === 'own') { await vscode.commands.executeCommand('coderoof.ownAi'); return false; }
       if (pick.id === 'order') {
         const first = await vscode.window.showQuickPick(['Groq', 'OpenRouter'], { title: 'Which one first?' });
         if (first) await context.globalState.update('coderoof.verify.first', first.toLowerCase());
-        return;
+        return !!first;
       }
       const start = pick.id === 'groq' ? 'gsk_' : 'sk-or-';
       const key = await vscode.window.showInputBox({
-        title: `CodeRoof Verifier: your own ${pick.label} key`, password: true, ignoreFocusOut: true,
+        title: `CodeRoof: your own ${pick.label} key`, password: true, ignoreFocusOut: true,
         prompt: 'Kept in the secret store of the editor, never in a file. Leave it empty to remove the key.',
         // A key in the wrong place would be sent to the wrong company.
         validateInput: v => (!v.trim() || v.trim().startsWith(start) ? null : `This does not look like a ${pick.label} key. It starts with ${start}`),
       });
-      if (key === undefined) return;
+      if (key === undefined) return false;
       if (key.trim()) await context.secrets.store(KEYS[pick.id], key.trim()); else await context.secrets.delete(KEYS[pick.id]);
-      void vscode.window.showInformationMessage(key.trim() ? `CodeRoof: ${pick.label} key saved. You are asked once for each project before anything is sent.` : `CodeRoof: ${pick.label} key removed.`);
+      void vscode.window.showInformationMessage(key.trim() ? `CodeRoof: ${pick.label} key saved. You are asked before anything is sent.` : `CodeRoof: ${pick.label} key removed.`);
+      return !!key.trim();
     }),
   );
 }

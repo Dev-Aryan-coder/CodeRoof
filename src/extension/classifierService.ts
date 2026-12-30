@@ -5,6 +5,7 @@ import * as vscode from 'vscode';
 import { findCandidates, runChain } from '../core/classifier/chain';
 import { classifyWithLlm, LlmConfig, listModels } from '../core/classifier/llm';
 import { ClassifierMode, normalizeMode, Verdict } from '../core/classifier/types';
+import { CODEROOF_AI } from '../core/cloud/switch';
 import { ClassifyResult, cloudPayload } from '../core/cloud/client';
 import { preview } from '../core/ledgerOps';
 import { appendLog } from '../core/housekeeping';
@@ -28,7 +29,7 @@ export class ClassifierService {
     private readonly log: (m: string) => void,
   ) {}
 
-  mode(): ClassifierMode { return normalizeMode(cfg().get<string>('classifier.mode', 'auto')); }
+  mode(): ClassifierMode { const m = normalizeMode(cfg().get<string>('classifier.mode', 'auto')); return m === 'cloud' && !CODEROOF_AI ? 'auto' : m; }
   threshold(): number { return cfg().get<number>('classifier.confidenceThreshold', 0.8); }
 
   localConfig(): LlmConfig {

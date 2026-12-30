@@ -3,6 +3,7 @@
 import * as crypto from 'crypto';
 import * as path from 'path';
 import * as vscode from 'vscode';
+import { CODEROOF_AI } from '../core/cloud/switch';
 import { olderCodeAnswerIds } from '../core/dashboard';
 import { isDecisionTurn } from '../core/topics';
 import { StatusCounts } from '../core/ledgerOps';
@@ -12,7 +13,7 @@ import { LedgerService } from './ledgerService';
 
 const ALLOWED = new Set([
   'connect', 'openDashboard', 'reviewQueue', 'ingestNow', 'exportReport', 'exportCodeReport', 'toggleRecording', 'toggleAutoCheck', 'ownAi',
-  'chooseClassifier', 'account', 'chooseServer', 'signIn', 'showRecap', 'showLogs', 'openDecisions', 'loadDemoData', 'removeDemoData', 'createDemoProject', 'scanCodebase', 'explainCodebaseCloud', 'exportCodebaseGuide',
+  'chooseClassifier', 'account', 'chooseServer', 'signIn', 'setVerifyKey', 'showRecap', 'showLogs', 'openDecisions', 'loadDemoData', 'removeDemoData', 'createDemoProject', 'scanCodebase', 'explainCodebaseCloud', 'exportCodebaseGuide',
 ]);
 
 export interface MenuState {
@@ -31,7 +32,8 @@ export interface MenuState {
   /** Answers that really need a decision (Needs review, minus older copies of re-asked code answers). */
   toDecide: number;
   mode: string;
-  account: string;
+  /** null = CodeRoof AI and accounts are switched off. */
+  account: string | null;
 }
 
 export class MenuViewProvider implements vscode.WebviewViewProvider, vscode.Disposable {
@@ -100,7 +102,7 @@ export class MenuViewProvider implements vscode.WebviewViewProvider, vscode.Disp
       toDecide: l ? (older => l.turns().filter(t => t.status === 'NEEDS_REVIEW' && !older.has(t.id)).length)(olderCodeAnswerIds(l.turns())) : 0,
       decisionCount: l ? l.turns().filter(t => t.status === 'AGREED' && isDecisionTurn(t)).length : 0,
       mode: await this.classifier.describeActive(),
-      account: info ? `${info.user.planLabel}${info.usage ? ` · ${info.usage.used}/${info.usage.limit} today` : ''}` : 'Not signed in',
+      account: !CODEROOF_AI ? null : info ? `${info.user.planLabel}${info.usage ? ` · ${info.usage.used}/${info.usage.limit} today` : ''}` : 'Not signed in',
     };
     await this.view.webview.postMessage({ type: 'state', state });
   }

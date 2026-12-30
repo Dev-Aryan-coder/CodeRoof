@@ -481,7 +481,10 @@
 
     const a = state.account;
     let acc;
-    if (!a.signedIn) {
+    if (a.state === 'off') {
+      acc = `<p class="muted" style="margin:0">Reads code and explains files. Use your Antigravity (no key), or your own Groq or OpenRouter key.</p>
+        <div class="btns"><button class="btn small" data-cmd="setVerifyKey">Choose…</button><button class="btn small" data-cmd="explainCodebaseCloud">Explain files</button></div>`;
+    } else if (!a.signedIn) {
       acc = `<p class="muted" style="margin:0">Sign in with your CodeRoof account to use CodeRoof AI for labelling (free daily labels).</p>
         <div class="btns"><button class="btn small primary" data-cmd="signIn">Sign in</button></div>`;
     } else {
@@ -494,12 +497,12 @@
         ${a.state === 'limited' ? '<p class="muted">Daily limit reached — answers wait for the reset or a local AI.</p>' : ''}
         <div class="btns"><button class="btn small" data-cmd="account">Account & usage…</button></div>`;
     }
-    $('#account').innerHTML = `<h3>CodeRoof AI</h3>${acc}`;
+    $('#account').innerHTML = `<h3>${a.state === 'off' ? 'My AI' : 'CodeRoof AI'}</h3>${acc}`;
 
     const sent = state.sentToday;
     $('#privacy').innerHTML = `<h3>Privacy</h3>
       <div class="kv"><span class="k">Data sent today</span><span class="v">${sent.length ? `${sent.length} request${sent.length === 1 ? '' : 's'}` : '<b style="color:var(--agreed)">nothing</b>'}</span></div>
-      <p class="muted" style="margin:6px 0 0">Labels: code blocks and secrets are removed before anything is sent. Verifier with AI: sends the answer and small pieces of your code, only after you allowed it for this project. Secrets are masked. Rules and local AI never leave this PC.</p>
+      <p class="muted" style="margin:6px 0 0">Labels: code blocks and secrets are removed before anything is sent. Verifier with AI: sends the answer and small pieces of your code, only after you allowed it for this project. Explain files and Deep check: whole files, asked first. Secrets are masked. Rules and local AI never leave this PC.</p>
       ${sent.length ? `<ul class="sent">${sent.slice(0, 30).map((/** @type {any} */ e) => `<li><b>${esc(new Date(e.ts).toLocaleTimeString())}</b> ${esc(e.preview)}</li>`).join('')}</ul>` : ''}
       <div class="btns"><button class="btn small" data-cmd="toggleRecording">${state.recording ? 'Pause recording' : 'Resume recording'}</button></div>`;
 

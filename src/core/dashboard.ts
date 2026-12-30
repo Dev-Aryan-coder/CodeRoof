@@ -59,7 +59,7 @@ export interface AccountView {
   plan: string | null;
   used: number | null;
   limit: number | null;
-  /** 'signed-out' | 'no-consent' | 'limited' | 'ready' */
+  /** 'off' (CodeRoof AI is switched off) | 'signed-out' | 'no-consent' | 'limited' | 'ready' */
   state: string;
 }
 

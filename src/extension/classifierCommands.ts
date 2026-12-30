@@ -1,5 +1,6 @@
 import * as os from 'os';
 import * as vscode from 'vscode';
+import { CODEROOF_AI } from '../core/cloud/switch';
 import { classifyWithLlm } from '../core/classifier/llm';
 import { classifyByRules } from '../core/classifier/rules';
 import { ClassifierService } from './classifierService';
@@ -20,6 +21,9 @@ export function registerClassifierCommands(
   const set = (key: string, value: unknown) => conf().update(key, value, vscode.ConfigurationTarget.Global);
   const rerun = () => { const l = ledger(); if (l) void classifier.run(l); };
 
+  /** Old buttons and shortcuts: without CodeRoof AI there is nothing to sign in to, so they lead to the user's own AI. */
+  const noAccounts = () => { if (!CODEROOF_AI) void vscode.commands.executeCommand('coderoof.setVerifyKey'); return !CODEROOF_AI; };
+
   /** Sign in (if needed) and ask for consent (if needed). True when CodeRoof AI can be used. */
   const ensureCloud = async (): Promise<boolean> => {
     if ((await account.state()) === 'signed-out' && !(await account.signIn())) return false;
@@ -33,15 +37,15 @@ export function registerClassifierCommands(
       const lowRam = ramGb < 8;
       const signedIn = account.info();
       const pick = await vscode.window.showQuickPick([
-        { label: '$(sparkle) Auto (recommended)', description: 'Rules → local AI if running → CodeRoof AI if signed in', mode: 'auto' },
+        { label: '$(sparkle) Auto (recommended)', description: CODEROOF_AI ? 'Rules → local AI if running → CodeRoof AI if signed in' : 'Rules, then a local AI if one is running', mode: 'auto' },
         { label: '$(law) Rules only', description: lowRam ? `No AI — best for this PC (${ramGb} GB RAM)` : 'No AI, instant, works on any PC', mode: 'rules' },
         { label: '$(server) Local AI — LM Studio', description: `${LM_STUDIO_URL} · nothing leaves your PC`, mode: 'local', url: LM_STUDIO_URL },
         { label: '$(server) Local AI — Ollama', description: `${OLLAMA_URL} · nothing leaves your PC`, mode: 'local', url: OLLAMA_URL },
-        {
+        ...(CODEROOF_AI ? [{
           label: '$(cloud) CodeRoof AI (cloud)',
           description: signedIn ? `${account.describe()} · code & secrets removed first` : 'For weak PCs · needs a free CodeRoof account',
           mode: 'cloud',
-        },
+        }] : []),
         { label: '$(circle-slash) Off', description: 'Every answer stays Open until you decide', mode: 'off' },
       ], { title: `CodeRoof: how should answers be auto-labelled? (this PC: ${ramGb} GB RAM)` });
       if (!pick) return;
@@ -56,6 +60,7 @@ export function registerClassifierCommands(
     }),
 
     vscode.commands.registerCommand('coderoof.signIn', async () => {
+      if (noAccounts()) return;
       if (!(await account.signIn())) return;
       await account.askConsent();
       await refresh();
@@ -63,6 +68,7 @@ export function registerClassifierCommands(
     }),
 
     vscode.commands.registerCommand('coderoof.signOut', async () => {
+      if (noAccounts()) return;
       if (!account.info()) { vscode.window.showInformationMessage('CodeRoof: you are not signed in.'); return; }
       await account.signOut();
       await refresh();
@@ -72,6 +78,7 @@ export function registerClassifierCommands(
     // Plan, today's usage and shortcuts to the website.
     // W6: switch between the server on this laptop and the live one (Render + Vercel). Each server has its own sign-in.
     vscode.commands.registerCommand('coderoof.chooseServer', async () => {
+      if (noAccounts()) return;
       const cfg = vscode.workspace.getConfiguration('coderoof');
       const LOCAL = { server: 'http://localhost:8080', website: 'http://localhost:5173' };
       const saved = context.globalState.get<{ server: string; website: string }>('coderoof.liveServer');
@@ -106,6 +113,7 @@ export function registerClassifierCommands(
     }),
 
     vscode.commands.registerCommand('coderoof.account', async () => {
+      if (noAccounts()) return;
       if (!account.info()) {
         const p = await vscode.window.showInformationMessage(
           'CodeRoof: sign in with your CodeRoof account to use CodeRoof AI (free daily labels, no API key needed).', 'Sign In');

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.0
+- **"Explain files" works with your own AI.** Before, it asked for a CodeRoof account, and that service is switched off for now. Now you choose: your own Antigravity AI (no key), or your own Groq or OpenRouter key. No key yet? The same window lets you add one.
+- Every block of a file is explained with its line numbers, so the Codebase Guide shows the real code next to it. Finished files are kept when you stop or when a limit is reached, and are not asked again.
+- You see the number of files and questions before anything is sent. With Antigravity at most 5 questions in one run.
+- All features are free for now, also those marked PRO. The menu says so.
+- **One place for your AI:** menu, "My AI". The sign-in, account and server buttons are hidden while CodeRoof AI is switched off.
+
 ## 0.10.0
 - **New: Deep check.** Not "is this sentence true?" but "what happens when somebody uses this?". A button on every answer. Your own Antigravity AI gets the changed files, who uses them and what they use, and says:
   - **Before it works, you must …** a migration, an address that is still empty, a key.

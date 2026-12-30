@@ -139,6 +139,16 @@ exports.run = async function run_() {
     steps.push(`    deep check: ${d.wishes.length} wishes, ${d.before.length} before, ${d.problems.length} problems, ${d.seconds} s`);
   });
 
+  await step('Explain files offers the own AI and never asks for an account', async () => {
+    const from = prompts.length;
+    await run('coderoof.explainCodebaseCloud'); // the last question is not answered with yes, so nothing is sent
+    const said = prompts.slice(from).join(' | ');
+    assert.ok(/Explain \d+ files? with|was not found|enough/.test(said), said);
+    assert.ok(!/sign in|account to|CodeRoof AI/i.test(said), said);
+    await run('coderoof.account');
+    assert.ok(!/sign in to your|CodeRoof account/i.test(prompts.slice(from).join(' | ')));
+  });
+
   await step('Agree / Disagree commands change the ledger', async () => {
     const t = ledger().turns.find(x => x.status === 'OPEN' || x.status === 'NEEDS_REVIEW');
     assert.ok(t, 'no undecided demo answer');

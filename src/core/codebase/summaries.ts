@@ -139,7 +139,7 @@ export function renderUnderstand(root: string, index: CodebaseIndex, turns: read
     '',
     `**Summaries:** ${sources - pending.length} of ${sources} files up to date · ${pending.length} need one (new, changed or disagreed)` +
       (pending.length ? ` · this batch: ${batch.length}.` : '.'),
-    `**Engine:** your IDE's AI (your own quota) — or, on Pro, the editor command *CodeRoof: Explain Files with CodeRoof AI* (1 codebase credit per file). Unchanged files are never analysed twice.`,
+    `**Engine:** your IDE's AI (your own quota) — or the editor command *CodeRoof: Explain Files with My AI* (your Antigravity or your own API key, without a chat). Unchanged files are never analysed twice.`,
     `**Skipped by the scan:** ${index.skipped.secret} secret file(s) (never read), ${index.skipped.binary} binary, ${index.skipped.tooBig} over 200 KB.`,
     '',
     '## Project map (0 AI)',

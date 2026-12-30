@@ -2,7 +2,7 @@
   "name": "coderoof",
   "displayName": "CodeRoof",
   "description": "Your AI says it is done. CodeRoof checks: every claim of an AI answer is compared with your real code, with proof. Made for Antigravity.",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "publisher": "coderoof",
   "license": "SEE LICENSE IN LICENSE",
   "repository": { "type": "git", "url": "https://github.com/Dev-Aryan-coder/CodeRoof.git" },
@@ -42,7 +42,7 @@
       },
       {
         "command": "coderoof.explainCodebaseCloud",
-        "title": "Explain Files with CodeRoof AI (Pro)",
+        "title": "Explain Files with My AI (Pro)…",
         "category": "CodeRoof",
         "icon": "$(sparkle)"
       },
@@ -116,7 +116,7 @@
       },
       {
         "command": "coderoof.setVerifyKey",
-        "title": "Set AI Key for the Verifier…",
+        "title": "My AI: Antigravity or API Key…",
         "category": "CodeRoof",
         "icon": "$(key)"
       },
@@ -164,7 +164,7 @@
       },
       {
         "command": "coderoof.chooseClassifier",
-        "title": "Choose Auto-Labelling (Rules / Local AI / CodeRoof AI)…",
+        "title": "Choose Auto-Labelling (Rules / Local AI)…",
         "category": "CodeRoof",
         "icon": "$(sparkle)"
       },
@@ -344,7 +344,7 @@
           "group": "z@2"
         },
         {
-          "command": "coderoof.account",
+          "command": "coderoof.setVerifyKey",
           "when": "view == coderoof.ledger",
           "group": "z@3"
         },
@@ -443,6 +443,22 @@
       ],
       "commandPalette": [
         {
+          "command": "coderoof.signIn",
+          "when": "false"
+        },
+        {
+          "command": "coderoof.signOut",
+          "when": "false"
+        },
+        {
+          "command": "coderoof.account",
+          "when": "false"
+        },
+        {
+          "command": "coderoof.chooseServer",
+          "when": "false"
+        },
+        {
           "command": "coderoof.scanCodebase",
           "when": "coderoof.connected"
         },
@@ -537,14 +553,12 @@
             "auto",
             "rules",
             "local",
-            "cloud",
             "off"
           ],
           "enumDescriptions": [
-            "Rules first; then a local AI if one is running; then CodeRoof AI if you are signed in. Never fails — falls back quietly.",
+            "Rules first; then a local AI if one is running. Never fails — falls back quietly.",
             "Rules only. No AI, no network, works on any PC.",
             "Rules + a local AI (LM Studio or Ollama). Nothing leaves your PC.",
-            "Rules + CodeRoof AI (cloud, needs a free CodeRoof account). Code blocks and secrets are removed before sending.",
             "No automatic labels. Every answer stays Open until you decide."
           ],
           "default": "auto",
@@ -570,12 +584,14 @@
         "coderoof.cloud.serverUrl": {
           "type": "string",
           "default": "http://localhost:8080",
-          "description": "CodeRoof server (Spring Boot) used for sign-in and CodeRoof AI. Change it when the website goes live."
+          "markdownDeprecationMessage": "Not used: CodeRoof AI is switched off at the moment. CodeRoof uses your own AI.",
+          "description": "CodeRoof server, not used at the moment."
         },
         "coderoof.cloud.websiteUrl": {
           "type": "string",
           "default": "http://localhost:5173",
-          "description": "CodeRoof website (dashboard, plans)."
+          "markdownDeprecationMessage": "Not used: CodeRoof accounts are switched off at the moment.",
+          "description": "CodeRoof website with accounts, not used at the moment."
         },
         "coderoof.notifyOnCapture": {
           "type": "boolean",

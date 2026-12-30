@@ -3,6 +3,7 @@
 
 import * as os from 'os';
 import * as vscode from 'vscode';
+import { CODEROOF_AI } from '../core/cloud/switch';
 import { CloudClient, CloudUsage, CloudUser } from '../core/cloud/client';
 
 const TOKEN_SECRET = 'coderoof.accountToken';
@@ -34,6 +35,7 @@ export class AccountService {
   token(): Thenable<string | undefined> { return this.context.secrets.get(TOKEN_SECRET); }
 
   info(): AccountInfo | null {
+    if (!CODEROOF_AI) return null;
     const i = this.context.globalState.get<AccountInfo>(ACCOUNT_KEY);
     // A sign-in belongs to one server; switching servers (local → live website) means signing in again.
     return i && i.serverUrl === this.serverUrl() ? i : null;
@@ -44,6 +46,7 @@ export class AccountService {
   limitedUntil(): number { return this.context.globalState.get<number>(LIMIT_KEY, 0); }
 
   async state(): Promise<CloudState> {
+    if (!CODEROOF_AI) return 'signed-out';
     if (!(await this.token()) || !this.info()) return 'signed-out';
     if (!this.hasConsent()) return 'no-consent';
     if (Date.now() < this.limitedUntil()) return 'limited';
@@ -158,6 +161,7 @@ export class AccountService {
 
   /** Re-reads plan + usage (e.g. after upgrading on the website). Returns false if the sign-in is gone. */
   async refresh(): Promise<boolean> {
+    if (!CODEROOF_AI) return false;
     const token = await this.token();
     if (!token) return false;
     try {
