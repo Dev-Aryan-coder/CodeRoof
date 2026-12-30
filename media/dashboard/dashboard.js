@@ -70,7 +70,15 @@
     if (s < 3600) return `${Math.floor(s / 60)}m ago`;
     if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
     if (s < 7 * 86400) return `${Math.floor(s / 86400)}d ago`;
-    return new Date(iso).toLocaleDateString();
+    return '';
+  }
+  /** "5m ago · 2:35 PM", and with the date when it was not today. The same as whenText in ui/present.ts. */
+  function when(/** @type {string} */ iso) {
+    const d = new Date(iso), now = new Date();
+    if (isNaN(d.getTime())) return '';
+    const time = d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    const day = d.toDateString() === now.toDateString() ? '' : `${d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', ...(d.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }) })}, `;
+    return [ago(iso), day + time].filter(Boolean).join(' · ');
   }
   const dayKey = (/** @type {string} */ iso) => new Date(iso).toDateString();
   function dayLabel(/** @type {string} */ iso) {
@@ -400,7 +408,7 @@
         ${t.evidence && !t.evidence.removed && t.status === 'AGREED' && !open ? `<span class="tag ev-tag" title="Its code is in ${esc(t.evidence.file)} — counted as Agreed">${ICON.check} used in ${esc(t.evidence.file.split('/').pop())}</span>` : ''}
         ${t.newerId && !open ? `<span class="tag older-tag" title="The same question was asked again — the newer answer counts">Newer answer exists</span>` : ''}
         ${changedNote(t) && !open ? `<span class="sugg rep" style="--c:var(--review)" title="${esc(changedNote(t))}">${ICON.warn} File changed</span>` : ''}
-        <span class="time" title="${esc(new Date(t.timestamp).toLocaleString())}">${esc(ago(t.timestamp))}</span>
+        <span class="time" title="${esc(new Date(t.timestamp).toLocaleString())}">${esc(when(t.timestamp))}</span>
         <span class="chev">${ICON.chev}</span>
       </div>
       ${open ? `<div class="row-body">${body(t, false)}</div>` : ''}
@@ -412,7 +420,7 @@
     return `<article class="card ${ui.expanded.has(t.id) ? 'expanded' : ''} ${t.newerId ? 'older' : ''}" data-id="${esc(t.id)}" data-status="${t.status}">
       <div class="card-head">${checkbox(t)}<span class="status">${s.sym} ${s.label}</span>
         <div class="prompt">${esc(t.prompt) || '<i>(empty message)</i>'}</div>
-        <span class="time" title="${esc(new Date(t.timestamp).toLocaleString())}">${esc(ago(t.timestamp))}</span></div>
+        <span class="time" title="${esc(new Date(t.timestamp).toLocaleString())}">${esc(when(t.timestamp))}</span></div>
       ${body(t, true)}
     </article>`;
   }

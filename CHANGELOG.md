@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.11.1
+- Every prompt shows its real time next to "5m ago", for example "5m ago · 2:35 PM". When it was not today, also the date. In the dashboard, the side bar and the review list.
+
 ## 0.11.0
 - **"Explain files" works with your own AI.** Before, it asked for a CodeRoof account, and that service is switched off for now. Now you choose: your own Antigravity AI (no key), or your own Groq or OpenRouter key. No key yet? The same window lets you add one.
 - Every block of a file is explained with its line numbers, so the Codebase Guide shows the real code next to it. Finished files are kept when you stop or when a limit is reached, and are not asked again.

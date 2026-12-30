@@ -7,7 +7,7 @@ import { Turn, TurnStatus } from '../core/types';
 import { LedgerService } from './ledgerService';
 import { decide } from './reply';
 import { TurnItem } from './ui/ledgerTree';
-import { STATUS_LABEL, STATUS_SYMBOL, relativeTime } from './ui/present';
+import { STATUS_LABEL, STATUS_SYMBOL, whenText } from './ui/present';
 import { turnUri } from './turnViewer';
 
 export interface CommandDeps {
@@ -89,7 +89,7 @@ async function runReviewQueue(deps: CommandDeps) {
     const picked = await vscode.window.showQuickPick(
       queue.map(t => ({
         label: `${STATUS_SYMBOL[t.status]} ${preview(t.prompt, 70)}`,
-        description: relativeTime(t.timestamp),
+        description: whenText(t.timestamp),
         detail: preview(t.answer, 140),
         turn: t,
       })),

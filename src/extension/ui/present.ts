@@ -33,13 +33,23 @@ export function statusIcon(s: TurnStatus): vscode.ThemeIcon {
   }
 }
 
-export function relativeTime(iso: string, now = Date.now()): string {
+function relativeTime(iso: string, now = Date.now()): string {
   const s = Math.round((now - new Date(iso).getTime()) / 1000);
   if (!isFinite(s)) return '';
   if (s < 60) return 'just now';
   if (s < 3600) return `${Math.floor(s / 60)}m ago`;
   if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
-  return new Date(iso).toLocaleDateString();
+  if (s < 7 * 86400) return `${Math.floor(s / 86400)}d ago`;
+  return '';
+}
+
+/** "5m ago · 2:35 PM", and with the date when it was not today. The dashboard has the same (`when` in dashboard.js). */
+export function whenText(iso: string, now = Date.now()): string {
+  const d = new Date(iso), today = new Date(now);
+  if (isNaN(d.getTime())) return '';
+  const time = d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  const day = d.toDateString() === today.toDateString() ? '' : `${d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', ...(d.getFullYear() === today.getFullYear() ? {} : { year: 'numeric' }) })}, `;
+  return [relativeTime(iso, now), day + time].filter(Boolean).join(' · ');
 }
 
 export function turnTooltip(t: Turn): vscode.MarkdownString {

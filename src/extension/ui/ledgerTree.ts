@@ -4,7 +4,7 @@ import * as vscode from 'vscode';
 import { newestFirst, preview } from '../../core/ledgerOps';
 import { Turn, TurnStatus } from '../../core/types';
 import { LedgerService } from '../ledgerService';
-import { relativeTime, STATUS_LABEL, STATUS_ORDER, statusIcon, turnTooltip } from './present';
+import { whenText, STATUS_LABEL, STATUS_ORDER, statusIcon, turnTooltip } from './present';
 
 export class GroupItem extends vscode.TreeItem {
   constructor(readonly status: TurnStatus, count: number) {
@@ -23,7 +23,7 @@ export class TurnItem extends vscode.TreeItem {
   constructor(readonly turn: Turn) {
     super(preview(turn.prompt, 60) || '(empty message)', vscode.TreeItemCollapsibleState.None);
     this.id = turn.id;
-    this.description = `${relativeTime(turn.timestamp)}${turn.note ? ' · 📝' : ''}`;
+    this.description = `${whenText(turn.timestamp)}${turn.note ? ' · 📝' : ''}`;
     this.tooltip = turnTooltip(turn);
     // Code commands (/codereview …) get a code icon in the status colour.
     const icon = statusIcon(turn.status);
