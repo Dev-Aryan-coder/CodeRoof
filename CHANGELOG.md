@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.0
+- **"Cannot check" is gone.** What has no proof now says what it is: 🟠 *Probably wrong*, 🟡 *Probably true*, 🔎 *Please look* (with the file and line), or 👤 *Only you can decide* ("50% faster"). ✅ and ❌ still need a proof, and "probably" is never counted as one.
+- **A third question before giving up** (with your own Antigravity): when two readers do not agree, or a proof was refused, there is more code and one more reader. A verdict needs a real line, and nobody may have said the opposite.
+- **A file that does not exist is proof** that the work described in it was not done.
+- "Left `x` unchanged" can no longer be called wrong only because some code is missing.
+- When the limit of your Antigravity is used up, CodeRoof says when it comes back. At most 15 background checks a day instead of 40, so that your normal chat does not run dry.
+
 ## 0.8.0
 - **New: your own Antigravity AI checks what CodeRoof cannot.** After "Verify", or after every answer that changed files, the open points go to your Antigravity in the background. You choose it once for each project (menu: "My Antigravity AI checks too"). It uses your Antigravity limit, at most 40 checks a day. No key is needed.
 - It works in an empty folder and gets the code as text, so it cannot change your project. CodeRoof never skips its permission questions. The same gate as before checks every answer: the line must be real, and a second, neutral question must agree.

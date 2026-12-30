@@ -8,7 +8,7 @@ import { TurnFile } from '../codeStore';
 import { Turn } from '../types';
 import { AiClient, AiConfig, AiSent, isLocal } from './ai';
 import { RunStep, runAgent } from './agent';
-import { extractClaims, labelsOnly } from './claims';
+import { ONLY_YOU, extractClaims, labelsOnly } from './claims';
 import { Changes } from './changes';
 import { checkClaim, wordsOf } from './gate';
 import { OwnAiClient } from './ownAi';
@@ -111,6 +111,7 @@ export async function verifyAnswer(root: string, turn: Turn, opts: VerifyOptions
       aiRequests = ai.requests; model = [...ai.used].join(' + ') || ai.model || null;
     }
 
+    for (const r of results) if (r.verdict === 'unknown' && !r.claim.file && !r.votes && !/`/.test(r.claim.text) && ONLY_YOU.test(r.claim.text)) { r.yours = true; delete r.lean; r.reason = 'No code can prove this sentence. Try it, or measure it.'; }
     const conflicts = opts.turns ? checkDecisions(results.map(r => r.claim), opts.turns, turn) : [];
     const c = count(results);
     await step('verify.decision', 'CHAIN', async () => ({ value: null, info: { ...c, conflicts: conflicts.length } }));
@@ -124,6 +125,6 @@ export async function verifyAnswer(root: string, turn: Turn, opts: VerifyOptions
 export function summarize(run: VerifyRun): Verification {
   return {
     at: run.at, mode: run.mode, ...count(run.results),
-    results: run.results.map(r => ({ text: preview(oneLine(labelsOnly(r.claim.text)), 200), verdict: r.verdict, reason: preview(oneLine(r.reason), 200), proof: r.proof[0] ? preview(oneLine(`${r.proof[0].file ? r.proof[0].file + (r.proof[0].line ? `:${r.proof[0].line}` : '') + '  ' : ''}${r.proof[0].text}`), 200) : null, by: r.by })),
+    results: run.results.map(r => ({ text: preview(oneLine(labelsOnly(r.claim.text)), 200), verdict: r.verdict, reason: preview(oneLine(r.reason), 200), proof: r.proof[0] ? preview(oneLine(`${r.proof[0].file ? r.proof[0].file + (r.proof[0].line ? `:${r.proof[0].line}` : '') + '  ' : ''}${r.proof[0].text}`), 200) : null, by: r.by, ...(r.lean ? { lean: r.lean } : {}), ...(r.yours ? { yours: true } : {}) })),
   };
 }

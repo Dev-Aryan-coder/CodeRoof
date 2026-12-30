@@ -43,6 +43,12 @@ export interface ClaimResult {
    * ai = an AI read the code. Our own code confirmed that the place is real, and a second, separate question had to agree.
    */
   by: 'program' | 'ai';
+  /** Only with "unknown": what most readers think, without a proof that we accept. Never counted as true or wrong. */
+  lean?: 'supported' | 'wrong';
+  /** Only with "unknown": no code can prove this sentence ("50% faster", "safe for production"). */
+  yours?: boolean;
+  /** What the readers said, in order. For our own measurements. */
+  votes?: string;
 }
 
 export interface Conflict {
@@ -83,6 +89,6 @@ export interface Verification {
   supported: number;
   wrong: number;
   unknown: number;
-  results: { text: string; verdict: VerdictKind; reason: string; proof: string | null; by: 'program' | 'ai' }[];
+  results: { text: string; verdict: VerdictKind; reason: string; proof: string | null; by: 'program' | 'ai'; lean?: 'supported' | 'wrong'; yours?: boolean }[];
 }
 

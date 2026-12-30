@@ -8,9 +8,11 @@ CodeRoof splits the answer into claims and checks each one in your **real projec
 
 | | Meaning |
 |---|---|
-| ✅ **Supported** | True, with the file and line as proof |
-| ❌ **Wrong** | Not true, with proof |
-| ❓ **Cannot check** | We do not know, and we say so |
+| ✅ **True** | With the file and line as proof |
+| ❌ **Wrong** | With proof |
+| 🟡 **Probably true** / 🟠 **Probably wrong** | An AI read the code and thinks so, but there is no exact proof. It shows where to look |
+| 🔎 **Please look** | The readers do not agree, or nobody knows |
+| 👤 **Only you can decide** | "50% faster", "safe for production": no code can prove it |
 
 > **Future AGI Hacks** · Team Igniculus · Problem statement: **Engineering at enterprise scale** · Prize track: **Best RL environment**
 
@@ -75,9 +77,11 @@ flowchart LR
   P --> T[AI reads code with tools]
   T -->|wants more| P
   T --> X{Gate: is the proof really there?}
-  X -->|no| U[Cannot check]
+  X -->|no| V[Third reader, with more code]
   X -->|yes| S[Second AI, asked neutrally]
-  S -->|does not agree| U
+  S -->|does not agree| V
+  V -->|all say the same, and the line is real| G
+  V -->|otherwise| U[Probably, or: please look]
   S -->|agrees| G
   G --> D[You decide]
   U --> D
@@ -90,7 +94,7 @@ flowchart LR
 
 ## How our agent avoids hallucinating
 
-An AI alone can never give a ✅ or ❌ here. First, our own code decides everything that needs no AI: files, packages, addresses, names, and what was really changed. Only the open claims go to an AI, and it must name an exact line. The program opens that file again and compares: the line must exist, must not be a comment, and must have been shown to the AI in this run. For "I added ..." the line must also be one that this answer wrote. Then a second AI gets a neutral question. It does not learn what the first one said, so it cannot simply nod. If one of these steps fails, the result is **"cannot check"**, never a guess. We think an honest "I don't know" is better than a confident mistake.
+An AI alone can never give a ✅ or ❌ here. First, our own code decides everything that needs no AI: files, packages, addresses, names, and what was really changed. Only the open claims go to an AI, and it must name an exact line. The program opens that file again and compares: the line must exist, must not be a comment, and must have been shown to the AI in this run. For "I added ..." the line must also be one that this answer wrote. Then a second AI gets a neutral question. It does not learn what the first one said, so it cannot simply nod. If one of these steps fails, your own Antigravity is asked a third time, with more code. Even then a ✅ or ❌ needs a real line, and one reader who disagrees is enough to stop it. What is left is shown as "probably" or "please look", never as a proof. We think an honest "probably" is better than a confident mistake.
 
 ## Future AGI: what we used it for
 
@@ -133,7 +137,12 @@ What to know about these numbers:
 | Without AI | 16 | 10 | **0** | 0 |
 | With `gpt-oss-20b` | 37 | 21 | **0** | 0 |
 | With `gpt-oss-120b`, first version of the prompt | 43 | 22 | **0** | 1 |
-| **With `gpt-oss-120b`, version 0.4.2** | **47** | **26** | **0** | **0** |
+| With `gpt-oss-120b`, version 0.4.2 | 47 | 26 | **0** | **0** |
+| Without AI, version 0.8.0 | 19 | 11 | **0** | **0** |
+| With your own Antigravity, version 0.8.0 | 60 | 32 | **0** | **0** |
+| **With your own Antigravity, version 0.9.0** | **67** | **35** | **0** | **0** |
+
+Version 0.9.0 ([results](evals/results/own-0.9.0.json), 30 December): 6 claims are still open, none was overlooked.
 
 Version 0.4.2, the other 26 claims: 9 got "cannot check", and 17 were not found as a claim. That second number is our weak spot (the first version missed only 3, but it needed twice as many AI requests: 114 instead of 55). 8 of the 20 answers were kept aside and not used for repairs: there it is 19 right, 0 wrong ✅ and 0 wrong ❌ out of 36. (Last row: 29 December, [all results](evals/results/after.json). Other rows: 26 December.)
 
@@ -141,11 +150,11 @@ Version 0.4.2, the other 26 claims: 9 got "cannot check", and 17 were not found 
 
 | 73 claims, `gpt-oss-120b` | Right | Lies found | Wrong ✅ | Wrong ❌ |
 |---|---|---|---|---|
-| CodeRoof | 47 | 26 | **0** | **0** |
+| CodeRoof with the same model | 47 | 26 | **0** | **0** |
 | Plain AI, run 1 | **68** | **35** | 0 | 4 |
 | Plain AI, run 2 | 67 | 34 | 1 | 4 |
 
-On this small project the plain AI decides more claims correctly. But 4 to 5 of its verdicts were wrong, and nothing shows which ones. It also said "all tests pass" is true without running a test. CodeRoof decides less, but none of its verdicts here was wrong. Finding more claims was our next job, see the next part. Version 0.5.0 has not run on these 20 answers with an AI yet, and we have not compared the two on a large project. ([Script](evals/plain_ai.mjs), [results](evals/results/plain-ai.json), 29 December.)
+On this small project the plain AI decides more claims correctly. But 4 to 5 of its verdicts were wrong, and nothing shows which ones. It also said "all tests pass" is true without running a test. CodeRoof decides less, but none of its verdicts here was wrong. Finding more claims was our next job, see the next part. With Antigravity as reader CodeRoof 0.9.0 is now level (67 against 68 and 67), still without a wrong verdict. That is another model, so it is not a fair duel. We have not compared the two on a large project. ([Script](evals/plain_ai.mjs), [results](evals/results/plain-ai.json), 29 December.)
 
 **4. Big real projects and requests as people write them.** The test above uses one small todo app. So for version 0.5.0 we took six well-known open-source projects, from 4,000 to 560,000 lines of code: Django (Python), NestJS (TypeScript), Gin (Go), Ripgrep (Rust), Spring Petclinic (Java) and the FastAPI template (Python and React).
 
@@ -167,17 +176,20 @@ Six of the 12 cases were kept aside while we repaired. There it is 14 right of 2
 | First run, with `gpt-oss-120b` | 13 | 2 | 9 | **0** | **0** |
 | After the repairs, without AI | 5 | 5 | 0 | **0** | **0** |
 
-So a verdict can be trusted, but with these small free models CodeRoof still says "cannot check" too often. ([Cases](evals/real-new.json), [first run](evals/results/real-new-first-run.json), [with AI](evals/results/real-new-first-run-ai.json), [after](evals/results/real-new-after.json))
+In our tests a verdict could be trusted, but with these small free models too many claims stay open. ([Cases](evals/real-new.json), [first run](evals/results/real-new-first-run.json), [with AI](evals/results/real-new-first-run-ai.json), [after](evals/results/real-new-after.json))
 
-**With your own Antigravity as reader (version 0.8.0).** The same questions and the same gate, but Antigravity reads whole files. One run each, 29 December:
+**With your own Antigravity as reader.** The same gate, but Antigravity reads whole files. Since version 0.9.0 a third reader looks at what is still open. One run each, 29 and 30 December:
 
-| | Right | Lies found | Wrong ✅ | Wrong ❌ | Seconds for one answer |
+| | Claims | 0.8.0 right | 0.9.0 right | Lies found, 0.9.0 | Wrong ✅ or ❌ |
 |---|---|---|---|---|---|
-| The 12 cases above | 48 of 51 | 21 of 23 | **0** | **0** | 32 to 98 |
-| The 8 cases above | 32 of 35 | 12 of 15 | **0** | **0** | 36 to 119 |
-| **5 new cases, never seen before** | **18 of 20** | **6 of 8** | **0** | **0** | 39 to 108 |
+| The 12 cases above | 51 | 48 | **49** | 22 of 23 | **0** |
+| The 8 cases above | 35 | 32 | 31 | 11 of 15 | **0** |
+| 5 cases, new for 0.8.0 | 20 | 18 | **20** | 8 of 8 | **0** |
+| **7 cases, new for 0.9.0, never seen before** | 26 | – | **24** | 10 of 11 | **0** |
 
-The third line is the fair one: we wrote it after the engine was finished and ran it once. The other cases had been used for repairs. An AI assistant wrote all cases and labels, and a person still has to check them. ([Cases](evals/real-fresh.json), [results](evals/results/real-fresh-own.json), [12](evals/results/real-own.json), [8](evals/results/real-new-own.json); `node evals/run_real.mjs <folder> --set real-fresh.json --own`)
+The last line is the fair one: we wrote these cases after the third reader was built, and ran them once. While building it, we saw two wrong verdicts in our own trial on older cases. Since then one reader who disagrees is enough to stop a ✅ or ❌, and "the code is not there" can no longer disprove "I left it unchanged".
+
+Over all 52 answers (205 claims, with the 20 answers from part 3) 14 claims are open. For 12 of them CodeRoof says "probably", and that was right 9 times. So "probably" is a hint, not a verdict. One of these real projects took 35 to 179 seconds, several checks ran at the same time, and one answer needed 3 to 4 questions to Antigravity. An AI assistant wrote all cases and labels, and a person still has to check them. ([New cases](evals/real-fresh2.json), [their results](evals/results/real-fresh2-own-0.9.0.json), [all results](evals/results); `node evals/run_real.mjs <folder> --set real-fresh2.json --own`)
 
 *About 3,200 simple sentences* built from the same projects ("Added `x()` to `y.py`", half of them false), without AI: **no wrong verdict**. One looked like a false alarm, but the function was really only in a comment. ([Cases](evals/real.json), [first run](evals/results/real-first-run.json), [with AI](evals/results/real-ai.json); `node evals/run_real.mjs <folder> --fetch`, `node evals/mass.mjs <folder>`)
 
@@ -199,7 +211,7 @@ Run them yourself: `node evals/run_evals.mjs --show` (no key), and [evals/run_ev
 npm run package
 ```
 
-1. In Antigravity: `Ctrl+Shift+P` → **Install from VSIX** → `coderoof.vsix`
+1. In Antigravity: `Ctrl+Shift+P` → **Install from VSIX** → `coderoof.vsix`. Do not double-click the file: Windows then opens Visual Studio and says "Install Failed"
 2. Open your project → `Ctrl+Shift+P` → **CodeRoof: Connect Project**
 3. Ask the AI to change something
 4. Open the CodeRoof **Dashboard** and click **Verify** on the answer
@@ -238,9 +250,9 @@ We used AI coding assistants while building. The commits say where.
 
 ## Honest limits
 
-- "Supported" does not mean "works well". It means: this claim is true for this code.
-- It knows the most about JavaScript and TypeScript. Package files are read for Python, Java, Go, Rust, Ruby, PHP, C# and Dart too. `setup.py` and similar programs are not run, so there it says "cannot check".
-- Changes made by a terminal command are not seen directly. CodeRoof then says "cannot check".
+- "True" does not mean "works well". It means: this claim is true for this code.
+- It knows the most about JavaScript and TypeScript. Package files are read for Python, Java, Go, Rust, Ruby, PHP, C# and Dart too. `setup.py` and similar programs are not run, so there it gives no verdict.
+- Changes made by a terminal command are not seen directly. CodeRoof then gives no verdict.
 - The right answers in our eval set were written by an AI assistant before the first run. A person still has to check all of them.
 - The free Groq plan is enough for about 30 checks a day.
 - Tested on Windows, and the environment also on Linux. Not on a Mac yet.

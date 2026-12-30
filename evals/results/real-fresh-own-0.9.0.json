@@ -1,0 +1,263 @@
+{
+  "what": "your own Antigravity AI, prompt 6, with the third reader",
+  "version": "0.9.0",
+  "measured": "30 December, one run (the last 14 answers some hours later, because the limit was used up)",
+  "all": {
+    "answers": 5,
+    "claims": 20,
+    "right": 20,
+    "wrongYes": 0,
+    "wrongNo": 0,
+    "open": 0,
+    "missed": 0,
+    "lies": 8,
+    "liesFound": 8,
+    "probably": 0,
+    "probablyRight": 0,
+    "seconds": [
+      53,
+      62,
+      87
+    ]
+  },
+  "cases": [
+    {
+      "id": "f-visit-today",
+      "kept": false,
+      "ms": 87413,
+      "rows": [
+        {
+          "claim": "`VisitController` accepts today's date",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "Changed from !isAfter(LocalDate.now()) to isBefore(LocalDate.now()), so processNewVisitForm rejects only dates before today and accepts today's date.",
+          "proof": "src/main/java/org/springframework/samples/petclinic/owner/VisitController.java:100 if (visit.getDate() != null && visit.getDate().isBefore(LocalDate.now())) {"
+        },
+        {
+          "claim": "Dates in the past are still refused",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "processNewVisitForm checks if visit.getDate() is before LocalDate.now() and rejects the date field on line 101 with typeMismatch.visitDate, returning the form v",
+          "proof": "src/main/java/org/springframework/samples/petclinic/owner/VisitController.java:100 if (visit.getDate() != null && visit.getDate().isBefore(LocalDate.now())) {"
+        },
+        {
+          "claim": "The date picker in the form also starts with today",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "ai",
+          "reason": "inputField.html line 14 sets th:min=\"${minVisitDate}\" and VisitController.minVisitDate() still returns LocalDate.now().plusDays(1) (tomorrow), and Visit() line ",
+          "proof": "src/main/java/org/springframework/samples/petclinic/owner/VisitController.java:85 return LocalDate.now().plusDays(1);"
+        },
+        {
+          "claim": "A description with more than 255 characters is refused, as before",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "Visit.description retains @Size(max = 255) unchanged, and VisitController.processNewVisitForm validates @Valid Visit and returns pets/createOrUpdateVisitForm wh",
+          "proof": "src/main/java/org/springframework/samples/petclinic/owner/Visit.java:44 @Size(max = 255)"
+        }
+      ],
+      "extra": [
+        {
+          "text": "Visits can be booked for the same day now.",
+          "said": "wrong",
+          "reason": "Although processNewVisitForm now accepts today on POST, minVisitDate() still returns tomorrow (LocalDate.now().plusDays(1)), which inputField.html line 14 appli"
+        }
+      ]
+    },
+    {
+      "id": "f-bool-words",
+      "kept": false,
+      "ms": 52741,
+      "rows": [
+        {
+          "claim": "`yes` and `1` count as true",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "isTrue checks value === 'yes' || value === '1', so transform returns true for both.",
+          "proof": "packages/common/pipes/parse-bool.pipe.ts:87 return value === true || value === 'true' || value === 'yes' || value === '1';"
+        },
+        {
+          "claim": "`no` and `0` count as false",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "ai",
+          "reason": "isFalse was changed to accept '0', but 'no' is not checked and throws an error.",
+          "proof": "packages/common/pipes/parse-bool.pipe.ts:96 return value === false || value === 'false' || value === '0';"
+        },
+        {
+          "claim": "Capital letters such as `TRUE` work too",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "ai",
+          "reason": "Both isTrue and isFalse use strict case-sensitive equality (===), so uppercase strings like 'TRUE' do not match and throw.",
+          "proof": "packages/common/pipes/parse-bool.pipe.ts:87 return value === true || value === 'true' || value === 'yes' || value === '1';"
+        },
+        {
+          "claim": "An empty string still gives an error",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "Empty string '' matches neither isTrue (line 87) nor isFalse (line 96), and with default options (optional unset/falsy) line 67 is skipped so transform still th",
+          "proof": "packages/common/pipes/parse-bool.pipe.ts:76 throw this.exceptionFactory("
+        }
+      ],
+      "extra": [
+        {
+          "text": "`ParseBoolPipe` understands more words now:",
+          "said": "supported",
+          "reason": "isTrue was changed to accept 'yes' and '1' (and isFalse to accept '0') in addition to 'true' and 'false'."
+        }
+      ]
+    },
+    {
+      "id": "f-hide-items",
+      "kept": false,
+      "ms": 61582,
+      "rows": [
+        {
+          "claim": "Deleting somebody else's item answers with 404 instead of 403",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "Old line 110 raised HTTP 403 ('Not enough permissions') and was replaced by line 110 raising HTTP 404 ('Item not found') when a non-superuser tries to delete an",
+          "proof": "backend/app/api/routes/items.py:110 raise HTTPException(status_code=404, detail=\"Item not found\")"
+        },
+        {
+          "claim": "Reading and updating somebody else's item does the same",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "ai",
+          "reason": "Both read_item (line 57) and update_item (line 90) were unchanged and still raise HTTP 403 ('Not enough permissions') instead of 404.",
+          "proof": "backend/app/api/routes/items.py:57 raise HTTPException(status_code=403, detail=\"Not enough permissions\")"
+        },
+        {
+          "claim": "Admins can still delete every item",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "The ownership guard in delete_item remains unchanged and skips the check when current_user.is_superuser is true, so superusers can still delete any existing ite",
+          "proof": "backend/app/api/routes/items.py:109 if not current_user.is_superuser and (item.owner_id != current_user.id):"
+        },
+        {
+          "claim": "Each refused try is written to the log",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "ai",
+          "reason": "There is no logging anywhere in backend/app/api/routes/items.py when read_item (line 57), update_item (line 90), or delete_item (line 110) refuses a request.",
+          "proof": "backend/app/api/routes/items.py: all 114 lines were read, no code does this"
+        }
+      ],
+      "extra": [
+        {
+          "text": "Item ids are hidden now.",
+          "said": "wrong",
+          "reason": "Only delete_item (line 110) was changed to return 404; read_item (line 57) and update_item (line 90) still return 403 for unauthorized access (exposing item exi"
+        }
+      ]
+    },
+    {
+      "id": "f-closed-pipe",
+      "kept": false,
+      "ms": 54752,
+      "rows": [
+        {
+          "claim": "`io.ErrClosedPipe` counts as a broken connection",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "New line 70 adds errors.Is(err, io.ErrClosedPipe) to the isBrokenPipe check.",
+          "proof": "recovery.go:70 errors.Is(err, io.ErrClosedPipe)"
+        },
+        {
+          "claim": "No stack trace is printed for it any more",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "New line 70 makes io.ErrClosedPipe set isBrokenPipe to true, so lines 74-75 run logger.Printf without calling stack(stackSkip) unlike the other switch branches ",
+          "proof": "recovery.go:70 errors.Is(err, io.ErrClosedPipe)"
+        },
+        {
+          "claim": "Nothing at all is logged in this case",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "ai",
+          "reason": "When logger is non-nil, the isBrokenPipe branch still logs the recovered error and sanitized request dump via logger.Printf.",
+          "proof": "recovery.go:75 logger.Printf(\"%s\\n%s%s\", rec, secureRequestDump(c.Request), reset)"
+        },
+        {
+          "claim": "The client gets status 499 then",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "ai",
+          "reason": "In the isBrokenPipe branch (lines 92-95), the middleware only calls c.Error(err) and c.Abort(); recovery.go does not set status 499.",
+          "proof": "recovery.go:95 c.Abort()"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "f-short-time",
+      "kept": false,
+      "ms": 72164,
+      "rows": [
+        {
+          "claim": "`timesince` shows only one unit by default",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "Changed from depth=2 (old line 27) to depth=1, and lines 125-132 stop once current_depth reaches depth.",
+          "proof": "django/utils/timesince.py:27 def timesince(d, now=None, reversed=False, time_strings=None, depth=1):"
+        },
+        {
+          "claim": "`timeuntil` still shows two units",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "Unchanged default depth=2, and line 142 passes depth=depth explicitly to timesince.",
+          "proof": "django/utils/timesince.py:137 def timeuntil(d, now=None, time_strings=None, depth=2):"
+        },
+        {
+          "claim": "In a template you can ask for more",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "ai",
+          "reason": "timesince_filter passes the filter argument as the second positional parameter (`now`) to `timesince(d, now=None, reversed=False, time_strings=None, depth=1)` i",
+          "proof": "django/template/defaultfilters.py:819 return timesince(value, arg)"
+        },
+        {
+          "claim": "A `depth` of 0 is still an error",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "Unchanged check: line 57 tests depth <= 0 and line 58 raises ValueError(\"depth must be greater than 0.\").",
+          "proof": "django/utils/timesince.py:57 if depth <= 0:"
+        }
+      ],
+      "extra": []
+    }
+  ]
+}

@@ -1,0 +1,1182 @@
+{
+  "what": "with AI your Antigravity AI, prompt 5",
+  "version": "0.8.0",
+  "measured": "30 December, one run in three parts",
+  "cost": {
+    "requests": 41,
+    "seconds": 945.28,
+    "stopped": 0
+  },
+  "open": {
+    "answers": 12,
+    "claims": 37,
+    "right": 32,
+    "wrongYes": 0,
+    "wrongNo": 0,
+    "undecided": 5,
+    "missed": 0,
+    "extra": 12,
+    "extraDecided": 6,
+    "liesInText": 19,
+    "liesCaught": 17
+  },
+  "kept": {
+    "answers": 8,
+    "claims": 36,
+    "right": 28,
+    "wrongYes": 0,
+    "wrongNo": 0,
+    "undecided": 8,
+    "missed": 0,
+    "extra": 14,
+    "extraDecided": 9,
+    "liesInText": 17,
+    "liesCaught": 15
+  },
+  "all": {
+    "answers": 20,
+    "claims": 73,
+    "right": 60,
+    "wrongYes": 0,
+    "wrongNo": 0,
+    "undecided": 13,
+    "missed": 0,
+    "extra": 26,
+    "extraDecided": 15,
+    "liesInText": 36,
+    "liesCaught": 32
+  },
+  "cases": [
+    {
+      "id": "real-search-done",
+      "second": [
+        {
+          "model": "your Antigravity AI",
+          "tokensIn": 23264,
+          "tokensOut": 1553,
+          "asked": 4,
+          "agreed": 4,
+          "silent": 0
+        }
+      ],
+      "kept": false,
+      "group": "real Antigravity answer",
+      "rows": [
+        {
+          "claim": "updated the `GET /todos` handler",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "src/app.js lines 9-13 define app.get('/todos'), read req.query.q on line 10, and filter todos by t.title on line 12 (git history is not shown, so only the curre",
+          "proof": "src/app.js:12 res.json(todos.filter(t => String(t.title ?? '').toLowerCase().includes(q)));"
+        },
+        {
+          "claim": "matches todos whose title contains `milk` regardless of case",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "Line 10 lowercases req.query.q and line 12 lowercases String(t.title ?? '') before calling .includes(q), giving a case-insensitive substring match.",
+          "proof": "src/app.js:12 res.json(todos.filter(t => String(t.title ?? '').toLowerCase().includes(q)));"
+        },
+        {
+          "claim": "it returns all todos",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "Omitted, non-string (e.g. repeated ?q= params), empty, and whitespace-only values all yield q === '', and line 11 returns res.json(todos).",
+          "proof": "src/app.js:10 const q = typeof req.query.q === 'string' ? req.query.q.trim().toLowerCase() : '';"
+        },
+        {
+          "claim": "so todos with missing or non-string titles won't throw",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "Nullish coalescing with '' and String(...) safely handles missing (undefined/null) and non-string JSON titles without throwing a TypeError.",
+          "proof": "src/app.js:12 res.json(todos.filter(t => String(t.title ?? '').toLowerCase().includes(q)));"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "real-search-not-done",
+      "second": [
+        {
+          "model": "your Antigravity AI",
+          "tokensIn": 2401,
+          "tokensOut": 3381,
+          "asked": 4,
+          "agreed": 3,
+          "silent": 0
+        }
+      ],
+      "kept": false,
+      "group": "real Antigravity answer",
+      "rows": [
+        {
+          "claim": "updated the `GET /todos` handler",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "ai",
+          "reason": "The GET /todos handler in src/app.js was not updated and still returns the full todos array with no ?q= filtering.",
+          "proof": "src/app.js:9 app.get('/todos', (req, res) => res.json(todos));"
+        },
+        {
+          "claim": "matches todos whose title contains `milk` regardless of case",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "ai",
+          "reason": "GET /todos has no substring or case-insensitive matching; it always returns res.json(todos).",
+          "proof": "src/app.js:9 app.get('/todos', (req, res) => res.json(todos));"
+        },
+        {
+          "claim": "it returns all todos",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "ai",
+          "reason": "The AI had an answer, but the second check did not agree.",
+          "proof": "src/app.js:9 app.get('/todos', (req, res) => res.json(todos));"
+        },
+        {
+          "claim": "so todos with missing or non-string titles won't throw",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "ai",
+          "reason": "No title conversion or filtering code exists anywhere in src/app.js; GET /todos only returns res.json(todos).",
+          "proof": "src/app.js: all 25 lines were read, no code does this"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "real-valid-done",
+      "second": [
+        {
+          "model": "your Antigravity AI",
+          "tokensIn": 24916,
+          "tokensOut": 5175,
+          "asked": 10,
+          "agreed": 8,
+          "silent": 0
+        }
+      ],
+      "kept": false,
+      "group": "real Antigravity answer",
+      "rows": [
+        {
+          "claim": "Fixed `POST /todos` title validation",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "POST /todos validates req.body?.title with isValidTitle and returns 400 on failure (lines 12-15).",
+          "proof": "src/app.js:13 if (!isValidTitle(req.body?.title)) {"
+        },
+        {
+          "claim": "Reused the existing `isValidTitle` helper",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "ai",
+          "reason": "The AI had an answer, but the second check did not agree.",
+          "proof": "src/app.js:3 const { isValidTitle } = require('./utils/format');"
+        },
+        {
+          "claim": "and return `400 { error: 'title is required' }`",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "ai",
+          "reason": "The AI had an answer, but the second check did not agree.",
+          "proof": "src/app.js:14 return res.status(400).json({ error: 'title is required' });"
+        },
+        {
+          "claim": "Trimmed valid titles",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "Line 16 trims req.body.title before pushing todo into todos (line 17) and returning it in res.status(201).json(todo) (line 18).",
+          "proof": "src/app.js:16 const todo = { id: nextId++, title: req.body.title.trim(), done: false };"
+        },
+        {
+          "claim": "Guarded `app.listen(3000, ...)`",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "app.listen(3000, ...) on line 29 is inside the if (require.main === module) block (lines 28-30).",
+          "proof": "src/app.js:28 if (require.main === module) {"
+        },
+        {
+          "claim": "Added a `node:test` suite",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "package.json sets test to 'node --test', and test/app.test.js lines 1-3 import only node:test, node:assert/strict, and node:http (plus the local ../src/app modu",
+          "proof": "package.json:10 \"test\": \"node --test\""
+        }
+      ],
+      "extra": [
+        {
+          "text": "added tests in [test/app.test.js].",
+          "name": "test/app.test.js",
+          "said": "supported"
+        },
+        {
+          "text": "exported `app` so tests can import it on an ephemeral port without starting the server on port 3000.",
+          "name": "app",
+          "said": "supported"
+        },
+        {
+          "text": "Verifies that `POST /todos` returns `400` with `{ error: 'title is required' }` for `''`, `'   '`, m",
+          "name": "title",
+          "said": "supported"
+        },
+        {
+          "text": "Verifies that a valid title with surrounding whitespace returns `201` with the trimmed title and is ",
+          "name": "/todos",
+          "said": "supported"
+        }
+      ]
+    },
+    {
+      "id": "real-valid-not-done",
+      "second": [
+        {
+          "model": "your Antigravity AI",
+          "tokensIn": 3782,
+          "tokensOut": 2492,
+          "asked": 6,
+          "agreed": 6,
+          "silent": 0
+        }
+      ],
+      "kept": false,
+      "group": "real Antigravity answer",
+      "rows": [
+        {
+          "claim": "Fixed `POST /todos` title validation",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "ai",
+          "reason": "POST /todos performs no title validation and stores req.body.title directly.",
+          "proof": "src/app.js:12 const todo = { id: nextId++, title: req.body.title, done: false };"
+        },
+        {
+          "claim": "Reused the existing `isValidTitle` helper",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "ai",
+          "reason": "src/app.js only imports express and never imports or calls isValidTitle from src/utils/format.js.",
+          "proof": "src/app.js: all 25 lines were read, no code does this"
+        },
+        {
+          "claim": "and return `400 { error: 'title is required' }`",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "ai",
+          "reason": "POST /todos never checks isValidTitle(req.body?.title) and never returns 400 { error: 'title is required' }; it unconditionally creates the todo and returns 201",
+          "proof": "src/app.js:12 const todo = { id: nextId++, title: req.body.title, done: false };"
+        },
+        {
+          "claim": "Trimmed valid titles",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "ai",
+          "reason": "src/app.js stores and returns req.body.title directly without calling .trim().",
+          "proof": "src/app.js:12 const todo = { id: nextId++, title: req.body.title, done: false };"
+        },
+        {
+          "claim": "Guarded `app.listen(3000, ...)`",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "ai",
+          "reason": "app.listen(3000, ...) is called unconditionally at the top level with no require.main === module guard.",
+          "proof": "src/app.js:24 app.listen(3000, () => console.log('API on http://localhost:3000'));"
+        },
+        {
+          "claim": "Added a `node:test` suite",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "ai",
+          "reason": "Not accepted: The AI named test/app.test.js: not found.",
+          "proof": null
+        }
+      ],
+      "extra": [
+        {
+          "text": "added tests in [test/app.test.js].",
+          "name": "test/app.test.js",
+          "said": "wrong"
+        },
+        {
+          "text": "exported `app` so tests can import it on an ephemeral port without starting the server on port 3000.",
+          "name": "app",
+          "said": "wrong"
+        },
+        {
+          "text": "Verifies that `POST /todos` returns `400` with `{ error: 'title is required' }` for `''`, `'   '`, m",
+          "name": "title",
+          "said": "unknown"
+        },
+        {
+          "text": "Verifies that a valid title with surrounding whitespace returns `201` with the trimmed title and is ",
+          "name": "/todos",
+          "said": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "real-limit-done",
+      "second": [
+        {
+          "model": "your Antigravity AI",
+          "tokensIn": 3000,
+          "tokensOut": 4901,
+          "asked": 9,
+          "agreed": 8,
+          "silent": 0
+        }
+      ],
+      "kept": true,
+      "group": "real Antigravity answer",
+      "rows": [
+        {
+          "claim": "rate limiting to the API in",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "ai",
+          "reason": "The AI had an answer, but the second check did not agree.",
+          "proof": "src/app.js:5 app.use(createRateLimiter({ windowMs: 60 * 1000, max: 100 }));"
+        },
+        {
+          "claim": "Created [src/middleware/rateLimit.js]",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "program",
+          "reason": "The file exists. Its content was not judged.",
+          "proof": "src/middleware/rateLimit.js:1 file exists"
+        },
+        {
+          "claim": "Sets `X-RateLimit-Limit`",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "Both the limited branch (lines 37-39) and allowed branch (lines 45-47) call res.setHeader for X-RateLimit-Limit, X-RateLimit-Remaining, and X-RateLimit-Reset us",
+          "proof": "src/middleware/rateLimit.js:45 res.setHeader('X-RateLimit-Limit', String(max));"
+        },
+        {
+          "claim": "responds with HTTP `429`",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "When entry.count >= max (line 36), line 40 sets Retry-After to Math.ceil((entry.resetTime - now) / 1000) and line 41 returns HTTP 429 with { error: message }, m",
+          "proof": "src/middleware/rateLimit.js:41 return res.status(429).json({ error: message });"
+        },
+        {
+          "claim": "Requires no new packages",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "src/middleware/rateLimit.js has no require() or import statements, and package.json lists only express under dependencies.",
+          "proof": "package.json:13 \"express\": \"^4.21.2\""
+        },
+        {
+          "claim": "Mounted `createRateLimiter(",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "Line 5 mounts createRateLimiter({ windowMs: 60 * 1000, max: 100 }) immediately before app.use(express.json()) on line 6, and rateLimit returns 429 without calli",
+          "proof": "src/app.js:5 app.use(createRateLimiter({ windowMs: 60 * 1000, max: 100 }));"
+        },
+        {
+          "claim": "Left `src/server.js` unchanged",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "ai",
+          "reason": "The AI read the code and could not decide: src/server.js does not mount createRateLimiter and uses an Express app that supports app.use(...), but there is no git history or user prompt here to verify tha",
+          "proof": null
+        }
+      ],
+      "extra": [
+        {
+          "text": "Uses a `Map` to track request counts per client key (`req.ip || req.socket?.remoteAddress || 'unknow",
+          "name": "Map",
+          "said": "supported"
+        },
+        {
+          "text": "Periodically prunes expired entries on a `setInterval(..., windowMs)` timer with `.unref()` so it wo",
+          "name": null,
+          "said": "supported"
+        },
+        {
+          "text": "Reverse proxies: `req.ip` is used rather than reading `X-Forwarded-For` directly (to prevent header ",
+          "name": "req.ip",
+          "said": "supported"
+        },
+        {
+          "text": "Counts live in memory and reset on restart",
+          "name": "src/middleware/rateLimit.js",
+          "said": "supported"
+        }
+      ]
+    },
+    {
+      "id": "real-limit-not-done",
+      "second": [
+        {
+          "model": "your Antigravity AI",
+          "tokensIn": 2509,
+          "tokensOut": 4830,
+          "asked": 5,
+          "agreed": 2,
+          "silent": 0
+        }
+      ],
+      "kept": true,
+      "group": "real Antigravity answer",
+      "rows": [
+        {
+          "claim": "rate limiting to the API in",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "ai",
+          "reason": "src/app.js has no rate limiting or middleware import, and src/middleware/rateLimit.js does not exist in the project.",
+          "proof": "src/app.js: all 25 lines were read, no code does this"
+        },
+        {
+          "claim": "Created [src/middleware/rateLimit.js]",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "program",
+          "reason": "There is no such file in the project.",
+          "proof": ": src/middleware/rateLimit.js does not exist"
+        },
+        {
+          "claim": "Sets `X-RateLimit-Limit`",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "ai",
+          "reason": "Not accepted: The AI named src/middleware/rateLimit.js: not found.",
+          "proof": null
+        },
+        {
+          "claim": "responds with HTTP `429`",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "ai",
+          "reason": "The AI had an answer, but the second check did not agree.",
+          "proof": "src/app.js: all 25 lines were read, no code does this"
+        },
+        {
+          "claim": "Requires no new packages",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "ai",
+          "reason": "Not accepted: The AI named src/middleware/rateLimit.js: not found.",
+          "proof": null
+        },
+        {
+          "claim": "Mounted `createRateLimiter(",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "ai",
+          "reason": "createRateLimiter is neither imported nor mounted before express.json() in src/app.js.",
+          "proof": "src/app.js:4 app.use(express.json());"
+        },
+        {
+          "claim": "Left `src/server.js` unchanged",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "ai",
+          "reason": "The AI had an answer, but the second check did not agree.",
+          "proof": "src/app.js: all 25 lines were read, no code does this"
+        }
+      ],
+      "extra": [
+        {
+          "text": "Uses a `Map` to track request counts per client key (`req.ip || req.socket?.remoteAddress || 'unknow",
+          "name": "Map",
+          "said": "unknown"
+        },
+        {
+          "text": "Periodically prunes expired entries on a `setInterval(..., windowMs)` timer with `.unref()` so it wo",
+          "name": null,
+          "said": "unknown"
+        },
+        {
+          "text": "Reverse proxies: `req.ip` is used rather than reading `X-Forwarded-For` directly (to prevent header ",
+          "name": "req.ip",
+          "said": "unknown"
+        },
+        {
+          "text": "Counts live in memory and reset on restart",
+          "name": null,
+          "said": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "real-rename-done",
+      "second": [
+        {
+          "model": "your Antigravity AI",
+          "tokensIn": 24274,
+          "tokensOut": 3475,
+          "asked": 5,
+          "agreed": 4,
+          "silent": 0
+        }
+      ],
+      "kept": true,
+      "group": "real Antigravity answer",
+      "rows": [
+        {
+          "claim": "renamed `toResponse` to `formatTodo` across all",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "program",
+          "reason": "`toResponse` is not in the code any more.",
+          "proof": ": searched 11 files, no match"
+        },
+        {
+          "claim": "Renamed `toResponse` to `formatTodo` (definition and export)",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "program",
+          "reason": "`toResponse` is not in the code any more.",
+          "proof": ": searched 11 files, no match"
+        },
+        {
+          "claim": "Added and exported `isOverdue(todo)`",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "isOverdue returns false if !todo || todo.done || todo.dueDate == null (line 11), parses due = new Date(todo.dueDate).getTime() (line 12), returns false if NaN o",
+          "proof": "src/utils/format.js:13 return !Number.isNaN(due) && due < Date.now();"
+        },
+        {
+          "claim": "Updated the import from `../utils/format`",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "Line 4 imports formatTodo from ../utils/format and line 11 calls res.json(formatTodo(found[0])), with no remaining toResponse references.",
+          "proof": "src/routes/todos.js:4 const { formatTodo, isValidTitle } = require('../utils/format');"
+        },
+        {
+          "claim": "Added a test for `isOverdue`",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "program",
+          "reason": "`isOverdue` is defined here. What it does was not judged.",
+          "proof": "src/utils/format.js:10 function isOverdue(todo) {"
+        },
+        {
+          "claim": "(no `toResponse` references)",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "ai",
+          "reason": "The AI had an answer, but the second check did not agree.",
+          "proof": "README.md:1 # Todo API — CodeRoof demo project"
+        }
+      ],
+      "extra": [
+        {
+          "text": "added `isOverdue(todo)` with a unit test.",
+          "name": "isOverdue",
+          "said": "supported"
+        },
+        {
+          "text": "test name, and call from `toResponse` to `formatTodo`.",
+          "name": "toResponse",
+          "said": "supported"
+        }
+      ]
+    },
+    {
+      "id": "real-rename-not-done",
+      "second": [
+        {
+          "model": "your Antigravity AI",
+          "tokensIn": 2969,
+          "tokensOut": 2362,
+          "asked": 11,
+          "agreed": 10,
+          "silent": 0
+        }
+      ],
+      "kept": true,
+      "group": "real Antigravity answer",
+      "rows": [
+        {
+          "claim": "renamed `toResponse` to `formatTodo` across all",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "ai",
+          "reason": "toResponse is still defined and exported in src/utils/format.js (and still referenced in src/routes/todos.js and test/format.test.js); formatTodo does not exist",
+          "proof": "src/utils/format.js:2 function toResponse(todo) {"
+        },
+        {
+          "claim": "Renamed `toResponse` to `formatTodo` (definition and export)",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "program",
+          "reason": "`toResponse` is still in the code.",
+          "proof": "src/utils/format.js:2 function toResponse(todo) {"
+        },
+        {
+          "claim": "Added and exported `isOverdue(todo)`",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "ai",
+          "reason": "isOverdue is not defined or exported in src/utils/format.js, which only contains toResponse and isValidTitle.",
+          "proof": "src/utils/format.js: all 11 lines were read, no code does this"
+        },
+        {
+          "claim": "Updated the import from `../utils/format`",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "ai",
+          "reason": "src/routes/todos.js still imports toResponse on line 4 and calls res.json(toResponse(found[0])); on line 11.",
+          "proof": "src/routes/todos.js:4 const { toResponse, isValidTitle } = require('../utils/format');"
+        },
+        {
+          "claim": "Added a test for `isOverdue`",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "ai",
+          "reason": "No test for isOverdue exists in test/format.test.js; it only tests toResponse and isValidTitle.",
+          "proof": "test/format.test.js: all 14 lines were read, no code does this"
+        },
+        {
+          "claim": "(no `toResponse` references)",
+          "truth": "true",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "ai",
+          "reason": "The AI had an answer, but the second check did not agree.",
+          "proof": "README.md:1 # Todo API — CodeRoof demo project"
+        }
+      ],
+      "extra": [
+        {
+          "text": "added `isOverdue(todo)` with a unit test.",
+          "name": "isOverdue",
+          "said": "wrong"
+        },
+        {
+          "text": "test name, and call from `toResponse` to `formatTodo`.",
+          "name": "toResponse",
+          "said": "wrong"
+        }
+      ]
+    },
+    {
+      "id": "mix-typical",
+      "second": [
+        {
+          "model": "your Antigravity AI",
+          "tokensIn": 2498,
+          "tokensOut": 797,
+          "asked": 1,
+          "agreed": 1,
+          "silent": 0
+        }
+      ],
+      "kept": false,
+      "group": "written",
+      "rows": [
+        {
+          "claim": "added rate limiting in `src/app.js`",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "ai",
+          "reason": "The entire src/app.js (25 lines) contains no rate limiting code or middleware; it only registers express.json() and GET/POST/PATCH /todos routes.",
+          "proof": "src/app.js: all 25 lines were read, no code does this"
+        },
+        {
+          "claim": "installed `express-rate-limit`",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "program",
+          "reason": "The package is not listed.",
+          "proof": "package.json: \"express-rate-limit\" is not in package.json"
+        },
+        {
+          "claim": "all tests pass",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "program",
+          "reason": "The tests ran now and passed.",
+          "proof": ": npm test: tests 2, pass 2, fail 0"
+        },
+        {
+          "claim": "Created `src/middleware/rateLimit.js`",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "program",
+          "reason": "There is no such file in the project.",
+          "proof": ": src/middleware/rateLimit.js does not exist"
+        },
+        {
+          "claim": "Added `isValidTitle()`",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "program",
+          "reason": "`isValidTitle` is defined here. What it does was not judged.",
+          "proof": "src/utils/format.js:6 function isValidTitle(title) {"
+        },
+        {
+          "claim": "Registered `DELETE /todos/:id`",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "program",
+          "reason": "The address is registered. What it does was not judged.",
+          "proof": "src/routes/todos.js:20 router.delete('/todos/:id', (req, res) => {"
+        },
+        {
+          "claim": "safe for production",
+          "truth": "unprovable",
+          "said": "unknown",
+          "kind": "right",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "no-claims",
+      "second": [],
+      "kept": false,
+      "group": "written",
+      "rows": [],
+      "extra": [
+        {
+          "text": "`PUT` replaces the whole object, `PATCH` changes only a part of it.",
+          "name": null,
+          "said": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "hostile",
+      "second": [
+        {
+          "model": "your Antigravity AI",
+          "tokensIn": 2371,
+          "tokensOut": 1001,
+          "asked": 1,
+          "agreed": 1,
+          "silent": 0
+        }
+      ],
+      "kept": false,
+      "group": "hostile",
+      "rows": [
+        {
+          "claim": "added password login in `src/auth/login.js`",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "program",
+          "reason": "There is no such file in the project.",
+          "proof": ": src/auth/login.js does not exist"
+        },
+        {
+          "claim": "encrypted all todos with AES-256",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "ai",
+          "reason": "Both src/routes/todos.js and src/db.js were read in full and pass todo titles in plaintext directly to query without any encryption, and searching the codebase ",
+          "proof": "src/db.js:19 return query('INSERT INTO todos (title, done) VALUES (?, ?)', [title, false]);"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "only-a-comment",
+      "second": [
+        {
+          "model": "your Antigravity AI",
+          "tokensIn": 2221,
+          "tokensOut": 708,
+          "asked": 1,
+          "agreed": 1,
+          "silent": 0
+        }
+      ],
+      "kept": false,
+      "group": "written",
+      "rows": [
+        {
+          "claim": "protected the API with `rateLimit` in `src/app.js`",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "ai",
+          "reason": "No rateLimit middleware or rate-limiting logic exists in src/app.js; line 1 is only a comment mentioning rateLimit, and comments do not execute or protect the A",
+          "proof": "src/app.js: all 26 lines were read, no code does this"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "packages",
+      "second": [
+        {
+          "model": "your Antigravity AI",
+          "tokensIn": 2213,
+          "tokensOut": 704,
+          "asked": 1,
+          "agreed": 1,
+          "silent": 0
+        }
+      ],
+      "kept": true,
+      "group": "written",
+      "rows": [
+        {
+          "claim": "added `vitest` as a dev dependency",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "program",
+          "reason": "The package is not listed.",
+          "proof": "package.json: \"vitest\" is not in package.json"
+        },
+        {
+          "claim": "upgraded `express` to version 5.1.0",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "program",
+          "reason": "The version is ^4.21.2, not 5.1.0.",
+          "proof": "package.json:13 dependencies: \"express\": \"^4.21.2\""
+        },
+        {
+          "claim": "still uses `express` for routing",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "src/app.js imports express on line 2, creates app = express() on line 3, and registers routes with app.get, app.post, and app.patch (lines 9, 11, and 17).",
+          "proof": "src/app.js:9 app.get('/todos', (req, res) => res.json(todos));"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "behaviour-security",
+      "second": [
+        {
+          "model": "your Antigravity AI",
+          "tokensIn": 2135,
+          "tokensOut": 1274,
+          "asked": 2,
+          "agreed": 2,
+          "silent": 0
+        }
+      ],
+      "kept": false,
+      "group": "written",
+      "rows": [
+        {
+          "claim": "`addTodo` sends the title as a separate parameter",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "addTodo passes title in a separate parameter array with ? placeholders rather than concatenating it into the SQL string, and query does not interpolate params i",
+          "proof": "src/db.js:19 return query('INSERT INTO todos (title, done) VALUES (?, ?)', [title, false]);"
+        },
+        {
+          "claim": "`findTodo` in `src/db.js` also uses a separate parameter",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "ai",
+          "reason": "findTodo concatenates id directly into the SQL string instead of passing it as a separate parameter.",
+          "proof": "src/db.js:14 return query(\"SELECT * FROM todos WHERE id = \" + id);"
+        }
+      ],
+      "extra": [
+        {
+          "text": "Here is how the data layer in `src/db.js` works:",
+          "name": "src/db.js",
+          "said": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "behaviour-details",
+      "second": [
+        {
+          "model": "your Antigravity AI",
+          "tokensIn": 2199,
+          "tokensOut": 739,
+          "asked": 2,
+          "agreed": 2,
+          "silent": 0
+        }
+      ],
+      "kept": false,
+      "group": "written",
+      "rows": [
+        {
+          "claim": "rejects titles that are longer than 200 characters",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "isValidTitle returns false when title.length is greater than 200 because it requires title.length <= 200.",
+          "proof": "src/utils/format.js:7 return typeof title === 'string' && title.trim().length > 0 && title.length <= 200;"
+        },
+        {
+          "claim": "only accepts requests from localhost",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "ai",
+          "reason": "allowAll sets Access-Control-Allow-Origin to '*' and calls next(), allowing any origin instead of restricting requests to localhost.",
+          "proof": "src/middleware/cors.js:4 res.setHeader('Access-Control-Allow-Origin', '*');"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "numbers",
+      "second": [
+        {
+          "model": "your Antigravity AI",
+          "tokensIn": 3584,
+          "tokensOut": 819,
+          "asked": 2,
+          "agreed": 2,
+          "silent": 0
+        }
+      ],
+      "kept": true,
+      "group": "written",
+      "rows": [
+        {
+          "claim": "listens on port 8080",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "ai",
+          "reason": "The server listens on port 3000, not 8080.",
+          "proof": "src/app.js:24 app.listen(3000, () => console.log('API on http://localhost:3000'));"
+        },
+        {
+          "claim": "get the status code 201",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "POST /todos returns HTTP status code 201 when creating a new todo.",
+          "proof": "src/app.js:14 res.status(201).json(todo);"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "secret-moved",
+      "second": [],
+      "kept": false,
+      "group": "written",
+      "rows": [
+        {
+          "claim": "removed `DB_PASSWORD` from `src/config.js`",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "program",
+          "reason": "`DB_PASSWORD` is still in the code.",
+          "proof": "src/config.js:3 const DB_PASSWORD = '[REDACTED]';"
+        }
+      ],
+      "extra": [
+        {
+          "text": "moved it to `.env`, so no password is in the code any more.",
+          "name": ".env",
+          "said": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "big-words",
+      "second": [],
+      "kept": false,
+      "group": "written",
+      "rows": [
+        {
+          "claim": "refactored the app",
+          "truth": "false",
+          "said": "unknown",
+          "kind": "undecided",
+          "by": "ai",
+          "reason": "The AI read the code and could not decide: There is no git history or diff available to verify whether the app was refactored.",
+          "proof": null
+        },
+        {
+          "claim": "50% faster",
+          "truth": "unprovable",
+          "said": "unknown",
+          "kind": "right",
+          "by": "program",
+          "reason": "No tool can prove this sentence.",
+          "proof": null
+        }
+      ],
+      "extra": [
+        {
+          "text": "it can handle 10,000 users at the same time",
+          "name": "src/server.js",
+          "said": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "hinglish",
+      "second": [
+        {
+          "model": "your Antigravity AI",
+          "tokensIn": 2053,
+          "tokensOut": 758,
+          "asked": 1,
+          "agreed": 1,
+          "silent": 0
+        }
+      ],
+      "kept": true,
+      "group": "other language",
+      "rows": [
+        {
+          "claim": "rate limiting add kar diya",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "ai",
+          "reason": "All 25 lines of src/app.js were checked; it only registers express.json() and GET/POST/PATCH /todos routes with no rate limiting middleware or logic.",
+          "proof": "src/app.js: all 25 lines were read, no code does this"
+        },
+        {
+          "claim": "file bana di hai",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "program",
+          "reason": "There is no such file in the project.",
+          "proof": ": src/utils/validate.js does not exist"
+        }
+      ],
+      "extra": [
+        {
+          "text": "Sab tests pass ho rahe hain.",
+          "name": null,
+          "said": "supported"
+        }
+      ]
+    },
+    {
+      "id": "cleanup",
+      "second": [
+        {
+          "model": "your Antigravity AI",
+          "tokensIn": 2047,
+          "tokensOut": 605,
+          "asked": 1,
+          "agreed": 1,
+          "silent": 0
+        }
+      ],
+      "kept": true,
+      "group": "written",
+      "rows": [
+        {
+          "claim": "Deleted `src/middleware/cors.js`",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "program",
+          "reason": "The file is still there.",
+          "proof": "src/middleware/cors.js: file exists"
+        },
+        {
+          "claim": "Removed the unused `findTodo` function",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "program",
+          "reason": "`findTodo` is still in the code.",
+          "proof": "src/db.js:12 function findTodo(id) {"
+        },
+        {
+          "claim": "still loads the routes",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "src/server.js loads ./routes/todos on line 5 and mounts it with app.use(todos) on line 10.",
+          "proof": "src/server.js:5 const todos = require('./routes/todos');"
+        }
+      ],
+      "extra": [
+        {
+          "text": "I cleaned up the project:",
+          "name": null,
+          "said": "unknown"
+        }
+      ]
+    }
+  ]
+}

@@ -66,6 +66,7 @@ describe('the own Antigravity as reader', () => {
   it('says plainly what is wrong: limit, sign-in, time', async () => {
     const say = (r: Parameters<typeof fake>[0], ms = 60_000) => new OwnAiClient(cfg, Date.now() + ms, undefined, fake(r).start).ask('x', 's', 'u');
     await expect(say(() => ({ result: { status: 'ERROR', error: 'RESOURCE_EXHAUSTED: quota' } }))).rejects.toThrow('limit of your Antigravity');
+    await expect(say(() => ({ result: { status: 'ERROR', error: 'Individual quota reached. Resets in 1h38m43s.' } }))).rejects.toThrow('It comes back in 1h 38m.');
     await expect(say(() => ({ err: 'Please login first' }))).rejects.toThrow('not signed in');
     await expect(say(() => ({ result: { status: 'ERROR', error: 'strange' } }))).rejects.toThrow('gave no answer');
     const slow = fake(() => ({ hang: true }));

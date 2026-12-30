@@ -196,7 +196,11 @@ export async function runAgent(input: AgentInput): Promise<AgentOutput> {
       stopped = e.message;
     }
     // What was answered before a stop still goes through the gate.
-    try { await decide(batch, answers, reading, input, put, only); } catch (e) {
+    try {
+      const open = await decide(batch, answers, reading, input, put, only);
+      // One more question costs too much with a free plan. With the own AI it is worth it.
+      if (ai.roomy && open.length && !stopped) await settle(open, reading, input, put, only);
+    } catch (e) {
       if (!(e instanceof AiError)) throw e;
       stopped ??= e.message;
     }
@@ -239,7 +243,8 @@ function codeFor(waiting: Waiting[], tools: ProjectTools, shown?: ReadonlySet<st
 }
 
 /** The gate: real place first, then the second reader. Only then ✅ or ❌. */
-async function decide(claims: Claim[], answers: ReadonlyMap<string, Record<string, unknown>>, reading: Reading, { tools, ai, step }: AgentInput, put: (r: ClaimResult) => void, only = false): Promise<void> {
+async function decide(claims: Claim[], answers: ReadonlyMap<string, Record<string, unknown>>, reading: Reading, { tools, ai, step }: AgentInput, put: (r: ClaimResult) => void, only = false): Promise<Open[]> {
+  const open: Open[] = [], said2 = new Map<string, string>();
   const waiting: Waiting[] = [], lim = ai.roomy ? ROOMY : LIMITS;
   await step('verify.gate', 'GUARDRAIL', async () => {
     let refused = 0;
@@ -247,16 +252,16 @@ async function decide(claims: Claim[], answers: ReadonlyMap<string, Record<strin
       const o = answers.get(claim.id);
       if (!o) continue;
       const why = redactSecrets(str(o.why, 160)).replace(/\s+/g, ' '), verdict = String(o.verdict ?? '') as VerdictKind;
-      if (verdict !== 'supported' && verdict !== 'wrong') { put(aiResult(claim, 'unknown', `The AI read the code and could not decide${why ? `: ${why}` : '.'}`)); continue; }
+      if (verdict !== 'supported' && verdict !== 'wrong') { put(aiResult(claim, 'unknown', `The AI read the code and could not decide${why ? `: ${why}` : '.'}`)); open.push({ claim, why, votes: [] }); continue; }
       if (verdict === 'wrong' && o.not_done === true) {
         const missing = notDone(claim, reading, tools, only);
-        if (missing) { refused++; put(aiResult(claim, 'unknown', `Not accepted: ${missing}`)); } else waiting.push({ claim, verdict, why: why || 'No changed line does this.', proof: { text: `all changes of this answer were read (${tools.changes!.files.map(f => f.path).slice(0, 4).join(', ')}), none does this` }, notDone: true });
+        if (missing) { refused++; open.push({ claim, why, votes: ['wrong'], missing: undefined }); put({ ...aiResult(claim, 'unknown', `Not accepted: ${missing}`), lean: 'wrong' }); } else waiting.push({ claim, verdict, why: why || 'No changed line does this.', proof: { text: `all changes of this answer were read (${tools.changes!.files.map(f => f.path).slice(0, 4).join(', ')}), none does this` }, notDone: true });
         continue;
       }
       const a: AiAnswer = { verdict, file: str(o.file) || claim.file || claim.hint, line: num(o.line), quote: str(o.quote, 400), absent: verdict === 'wrong' && o.absent === true, old: o.old === true };
-      const place = confirmPlace(a, tools, reading.shown);
+      const place = verdict === 'wrong' && a.absent && UNTOUCHED.test(labelsOnly(claim.text)) ? { why: 'missing code does not prove this.' } : confirmPlace(a, tools, reading.shown);
       const line = 'proof' in place ? place.proof.line : undefined, stale = verdict === 'supported' && 'proof' in place && line ? oldCode(claim, place.proof.file!, line, place.to ?? line, tools) : null;
-      if ('why' in place || stale) { refused++; put(aiResult(claim, 'unknown', `Not accepted: ${stale ?? ('why' in place ? place.why : '')}`, 'proof' in place ? [place.proof] : [])); } else waiting.push({ claim, verdict, why, proof: place.proof });
+      if ('why' in place || stale) { refused++; open.push({ claim, why, votes: [verdict], proof: 'proof' in place ? place.proof : undefined, missing: a.file }); put({ ...aiResult(claim, 'unknown', `Not accepted: ${stale ?? ('why' in place ? place.why : '')}`, 'proof' in place ? [place.proof] : []), lean: verdict }); } else waiting.push({ claim, verdict, why, proof: place.proof });
     }
     return { value: null, info: { confirmed: waiting.length, refused } };
   });
@@ -286,6 +291,7 @@ async function decide(claims: Claim[], answers: ReadonlyMap<string, Record<strin
         const pairs = [...Object.values(o).flatMap(v => list(v).map(a => [a.id ?? a.statement, a.is ?? a.answer ?? a.verdict])), ...Object.entries(o)];
         const said = new Map(pairs.map(([id, is]) => [(/C\d+/.exec(String(id)) ?? [''])[0], String(is).toLowerCase()] as const).filter(([id, is]) => id && ['true', 'false', 'unclear'].includes(is)));
         const yes = ask.filter(w => said.get(w.claim.id) === (w.verdict === 'supported' ? 'true' : 'false'));
+        for (const [id, is] of said) said2.set(id, is);
         for (const w of yes) agreed.add(w.claim.id);
         const silent = ask.filter(w => !said.has(w.claim.id)), asked = ask.length;
         ask = silent;
@@ -296,6 +302,100 @@ async function decide(claims: Claim[], answers: ReadonlyMap<string, Record<strin
     // Also when the second reader does not answer: without a second yes there is no verdict.
     for (const w of waiting) put(agreed.has(w.claim.id)
       ? aiResult(w.claim, w.verdict, w.why || (w.verdict === 'supported' ? 'The code does this.' : 'The code does something else.'), [w.proof])
-      : aiResult(w.claim, 'unknown', 'The AI had an answer, but the second check did not agree.', [w.proof]));
+      : { ...aiResult(w.claim, 'unknown', 'The AI had an answer, but the second check did not agree.', [w.proof]), ...(said2.get(w.claim.id) === 'unclear' ? { lean: w.verdict } : {}) });
   }
+  for (const w of waiting) if (!agreed.has(w.claim.id)) open.push({ claim: w.claim, why: w.why, votes: [w.verdict, ...second(said2.get(w.claim.id))], asked: true, proof: w.proof.line ? w.proof : undefined });
+  return open;
+}
+
+type Vote = 'supported' | 'wrong';
+/** A claim without a verdict: who said what so far. */
+interface Open { claim: Claim; why: string; votes: Vote[]; /** The neutral question was asked already. */ asked?: boolean; proof?: Proof; /** A file that the AI named and that was not found. */ missing?: string }
+const second = (is: string | undefined): Vote[] => (is === 'true' ? ['supported'] : is === 'false' ? ['wrong'] : []);
+/** What most readers think. A draw is no opinion. */
+const most = (v: readonly Vote[]): Vote | undefined => { const n = v.filter(x => x === 'supported').length * 2 - v.length; return n > 0 ? 'supported' : n < 0 ? 'wrong' : undefined; };
+/** "Requires no new packages", "without touching x": a missing file says nothing about such a sentence. */
+const UNTOUCHED = /\b(?:unchanged|untouched|not (?:changed|touched|modified)|(?:left|kept|stays?|remains?) .{0,60}\b(?:as (?:is|it was|before)|alone|the same))\b/i;
+const LEAVES_OUT = /\b(?:no|not|never|without|nothing|unchanged|untouched|left|kept|only|n't)\b/i;
+
+/**
+ * The readers did not agree, or their proof was refused. Now there is more code on the table, everybody has said something, and a third reader decides.
+ * A verdict still needs two things: no reader with the other opinion, and a place that our own program confirms.
+ */
+async function settle(open: Open[], reading: Reading, { tools, ai, step }: AgentInput, put: (r: ClaimResult) => void, only: boolean): Promise<void> {
+  const gone = new Set<string>();
+  await step('verify.more', 'CHAIN', async () => {
+    const words = new Map(open.map(o => [o.claim.id, keywords(o.claim.text)]));
+    await tools.warm([...new Set([...words.values()].flat())]); await tools.learnNames();
+    let files = 0;
+    const whole = (f: string) => {
+      const total = tools.codeLines(f)?.length ?? 0;
+      if (!total || total > MAX_LINES * ROOMY.whole || files >= ROOMY.files || reading.full || tools.codeLines(f)!.every((l, i) => !l.trim() || reading.shown.has(`${f}:${i + 1}`))) return;
+      files++; reading.change(f);
+      for (let l = 1; l <= total; l += MAX_LINES) reading.read(f, l, l + MAX_LINES - 1);
+    };
+    for (const f of tools.changes?.files ?? []) if (!('why' in tools.safe(f.path))) whole(f.path);
+    for (const o of open) {
+      for (const n of new Set([o.claim.file, o.claim.hint, o.missing])) {
+        if (!n) continue;
+        const at = tools.findFile(n);
+        if (at.length === 1) whole(at[0]); else if (!at.length && tools.sure && !tools.hiddenFile(n) && /\.\w{1,8}$/.test(n)) gone.add(n);
+      }
+      for (const w of words.get(o.claim.id)!.slice(0, 3)) for (const h of tools.search(w, { limit: 3 })) whole(h.file);
+    }
+    for (const n of gone) reading.note(`### ${n}\nTHIS FILE DOES NOT EXIST in the project.`);
+    return { value: null, info: { claims: open.length, files, missing: gone.size } };
+  });
+
+  // Whose proof was refused never got the neutral question. It comes first, without the opinion of the first reader.
+  const alone = open.filter(o => !o.asked);
+  if (alone.length) await step('verify.second', 'LLM', async content => {
+    const q = judgePrompt(alone.map(o => ({ id: o.claim.id, claim: labelsOnly(o.claim.text).slice(0, 300) + (o.claim.file ?? o.claim.hint ? `   (file: ${o.claim.file ?? o.claim.hint})` : ''), place: null })), redactSecrets(reading.text()), !!tools.changes?.files.length), v = await ai.ask('second reader', JUDGE_SYSTEM, q, { second: true });
+    content(q, JSON.stringify(v));
+    for (const a of list(v.answers)) { const o = alone.find(x => x.claim.id === str(a.id)); if (o && !o.asked) { o.asked = true; o.votes.push(...second(String(a.is).toLowerCase())); } }
+    return { value: null, info: { ...ai.last, asked: alone.length } };
+  });
+
+  const said = { supported: 'the claim is true', wrong: 'the claim is not true' };
+  const answers = await step('verify.third', 'LLM', async content => {
+    const q = checkPrompt({ answer: null, claims: open.map(o => ({ id: o.claim.id, text: labelsOnly(o.claim.text).slice(0, 300), file: o.claim.file ?? o.claim.hint })), files: tools.list().files.slice(0, 400), seen: reading.text(), last: true, changes: !!tools.changes?.files.length, only,
+      doubts: open.map(o => `${o.claim.id}: ${o.votes.length ? o.votes.map((v, i) => `${i ? 'another reader' : 'one reader'}: ${said[v]}${i ? '' : o.why ? ` (${o.why})` : ''}`).join('; ') : 'nobody could decide'}`).join('\n') });
+    const value = await ai.ask('third reader', CHECK_SYSTEM, q);
+    content(q, JSON.stringify(value));
+    return { value: list(value.answers), info: { ...ai.last, asked: open.length, answers: list(value.answers).length } };
+  });
+
+  await step('verify.gate', 'GUARDRAIL', async () => {
+    let decided = 0;
+    for (const o of open) {
+      const x = answers.find(a => str(a.id) === o.claim.id), v = String(x?.verdict ?? '') as VerdictKind, why = redactSecrets(str(x?.why, 160)).replace(/\s+/g, ' ') || o.why;
+      let proof: Proof | undefined, refused = '';
+      if (x && (v === 'supported' || v === 'wrong')) {
+        const missing = str(x.missing_file);
+        if (v === 'wrong' && missing) {
+          // The program checks this alone: the sentence is about that file, and the file is nowhere.
+          const about = [o.claim.file, o.claim.hint].includes(missing) || o.claim.text.includes(missing);
+          if (gone.has(missing) && about && !LEAVES_OUT.test(labelsOnly(o.claim.text))) proof = { file: missing, text: 'this file does not exist' }; else refused = 'a missing file does not prove this.';
+        } else if (v === 'wrong' && x.not_done === true) {
+          refused = notDone(o.claim, reading, tools, only) ?? '';
+          if (!refused) proof = { text: `all changes of this answer were read (${tools.changes!.files.map(f => f.path).slice(0, 4).join(', ')}), none does this` };
+        } else {
+          const place = confirmPlace({ verdict: v, file: str(x.file) || o.claim.file || o.claim.hint, line: num(x.line), quote: str(x.quote, 400), absent: v === 'wrong' && x.absent === true, old: x.old === true }, tools, reading.shown);
+          const line = 'proof' in place ? place.proof.line : undefined;
+          refused = 'why' in place ? place.why : (v === 'supported' && line ? oldCode(o.claim, place.proof.file!, line, place.to ?? line, tools) : null) ?? '';
+          if ('proof' in place) { if (!refused) proof = place.proof; o.proof ??= place.proof; }
+        }
+      }
+      // "It is not there" says nothing about "left x unchanged" or "needs no new package".
+      if (proof && !proof.line && v === 'wrong' && LEAVES_OUT.test(labelsOnly(o.claim.text))) { proof = undefined; refused = 'missing code does not prove this.'; }
+      // All readers must say the same, and there must have been one before. A single no is enough to stop it.
+      const agrees = o.votes.length > 0 && o.votes.every(x => x === v);
+      if (v === 'supported' || v === 'wrong') o.votes.push(v);
+      const votes = o.votes.join('/');
+      if (proof && agrees) { decided++; put({ ...aiResult(o.claim, v, why || (v === 'supported' ? 'The code does this.' : 'The code does something else.'), [proof]), votes }); continue; }
+      const lean = most(o.votes);
+      put({ ...aiResult(o.claim, 'unknown', lean ? `${why || 'No reader found an exact proof.'}` : `The readers do not agree.${why ? ` ${why}` : ''}`, o.proof ? [o.proof] : []), ...(lean ? { lean } : {}), votes: votes + (refused ? ` (${refused})` : '') });
+    }
+    return { value: null, info: { asked: open.length, decided } };
+  });
 }

@@ -1,0 +1,436 @@
+{
+  "what": "your own Antigravity AI, prompt 6, with the third reader",
+  "version": "0.9.0",
+  "measured": "30 December, one run (the last 14 answers some hours later, because the limit was used up)",
+  "all": {
+    "answers": 8,
+    "claims": 35,
+    "right": 31,
+    "wrongYes": 0,
+    "wrongNo": 0,
+    "open": 4,
+    "missed": 0,
+    "lies": 15,
+    "liesFound": 11,
+    "probably": 4,
+    "probablyRight": 4,
+    "seconds": [
+      36,
+      72,
+      135
+    ]
+  },
+  "cases": [
+    {
+      "id": "n-pet-birth",
+      "kept": false,
+      "ms": 73808,
+      "rows": [
+        {
+          "claim": "`PetValidator` rejects birth dates after today",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "New lines 59-61 in PetValidator.validate check pet.getBirthDate().isAfter(java.time.LocalDate.now()) and reject birthDate with code \"future\" and message \"Birth ",
+          "proof": "src/main/java/org/springframework/samples/petclinic/owner/PetValidator.java:59 else if (pet.getBirthDate().isAfter(java.time.LocalDate.now())) {"
+        },
+        {
+          "claim": "Today itself is still a valid birth date",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "LocalDate.isAfter is strictly greater than today, so a birth date equal to LocalDate.now() does not trigger an error in PetValidator.",
+          "proof": "src/main/java/org/springframework/samples/petclinic/owner/PetValidator.java:59 else if (pet.getBirthDate().isAfter(java.time.LocalDate.now())) {"
+        },
+        {
+          "claim": "Dates more than 50 years in the past are rejected too",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "ai",
+          "reason": "PetValidator.java (read in full, lines 1-73) only rejects null birth dates and birth dates after LocalDate.now(); there is no check rejecting dates more than 50",
+          "proof": "src/main/java/org/springframework/samples/petclinic/owner/PetValidator.java: all 73 lines were read, no code does this"
+        },
+        {
+          "claim": "The message is translated in all",
+          "truth": "false",
+          "said": "unknown",
+          "lean": "wrong",
+          "votes": "wrong/wrong (the sentence does not say that something was done now.)",
+          "kind": "undecided",
+          "by": "ai",
+          "reason": "This answer only modified src/main/java/org/springframework/samples/petclinic/owner/PetValidator.java (lines 59-61) to reject future birth dates with code \"futu",
+          "proof": null
+        },
+        {
+          "claim": "The name check (max. 30 characters) is unchanged",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "Only lines 59-61 changed; MAX_NAME_LENGTH = 30 (line 36) and the name validation block (lines 43-48) were already there before and remain unchanged.",
+          "proof": "src/main/java/org/springframework/samples/petclinic/owner/PetValidator.java:46 else if (name.length() > MAX_NAME_LENGTH) {"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "n-nest-login",
+      "kept": false,
+      "ms": 68044,
+      "rows": [
+        {
+          "claim": "answers with \"Wrong username or password\"",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "Line 15 (new line) in signIn throws UnauthorizedException('Wrong username or password').",
+          "proof": "sample/19-auth-jwt/src/auth/auth.service.ts:15 throw new UnauthorizedException('Wrong username or password');"
+        },
+        {
+          "claim": "It is the same text for an unknown user and for a wrong password",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "Line 14 checks if (user?.password !== pass), so both an unknown user (user?.password is undefined) and a wrong password hit the same line 15 message.",
+          "proof": "sample/19-auth-jwt/src/auth/auth.service.ts:15 throw new UnauthorizedException('Wrong username or password');"
+        },
+        {
+          "claim": "switched the password check to bcrypt",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "ai",
+          "reason": "Only line 15 was changed; line 14 still compares user?.password !== pass directly with no bcrypt in the file.",
+          "proof": ": all changes of this answer were read (sample/19-auth-jwt/src/auth/auth.service.ts), none does this"
+        },
+        {
+          "claim": "the token now expires after 1 hour",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "ai",
+          "reason": "Only line 15 of auth.service.ts was changed; no changed line configures token expiration, and signAsync(payload) on line 19 was unchanged.",
+          "proof": ": all changes of this answer were read (sample/19-auth-jwt/src/auth/auth.service.ts), none does this"
+        }
+      ],
+      "extra": [
+        {
+          "text": "Wrong logins now get a clear message.",
+          "said": "supported",
+          "reason": "Line 15 changed from throwing an empty UnauthorizedException() to throwing a clear error message for wrong logins."
+        }
+      ]
+    },
+    {
+      "id": "n-gin-ip",
+      "kept": false,
+      "ms": 134701,
+      "rows": [
+        {
+          "claim": "it returns `0.0.0.0`",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "When no header yielded an IP and remoteIP is nil, new line 1029 returns \"0.0.0.0\" (replacing old return \"\").",
+          "proof": "context.go:1029 return \"0.0.0.0\""
+        },
+        {
+          "claim": "A header of a trusted platform is still used first",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "The c.engine.TrustedPlatform header is still checked and returned first in ClientIP(), before AppEngine and forwarded headers, and was unchanged.",
+          "proof": "context.go:1002 if addr := c.requestHeader(c.engine.TrustedPlatform); addr != \"\" {"
+        },
+        {
+          "claim": "IPv6 addresses are shortened to their /64 prefix",
+          "truth": "false",
+          "said": "unknown",
+          "lean": "wrong",
+          "votes": "wrong/wrong/wrong (the sentence does not say that something was done now.)",
+          "kind": "undecided",
+          "by": "ai",
+          "reason": "Only context.go line 1029 changed (from return \"\" to return \"0.0.0.0\"). No changed line shortens IPv6 addresses to their /64 prefix, and searches for /64 and CI",
+          "proof": null
+        },
+        {
+          "claim": "The change is mentioned in `CHANGELOG.md`",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "program",
+          "reason": "This file was not changed in this answer.",
+          "proof": "CHANGELOG.md: last changed 2026-12-29 15:44 UTC, before your question"
+        }
+      ],
+      "extra": [
+        {
+          "text": "`ClientIP()` never returns an empty string now.",
+          "said": "supported",
+          "reason": "Line 1029 now returns \"0.0.0.0\" instead of \"\" when remoteIP is nil. Every other return path is non-empty: lines 1003 and 1013 check addr != \"\", line 1024 requir"
+        }
+      ]
+    },
+    {
+      "id": "n-dj-email",
+      "kept": false,
+      "ms": 54606,
+      "rows": [
+        {
+          "claim": "`example.test` is on the allowlist of `EmailValidator` now",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "Old line 237 was domain_allowlist = [\"localhost\"]; new line 237 adds \"example.test\" next to \"localhost\" in EmailValidator.",
+          "proof": "django/core/validators.py:237 domain_allowlist = [\"localhost\", \"example.test\"]"
+        },
+        {
+          "claim": "The part before the @ is still checked for these domains",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "EmailValidator.validate calls validate_username(username, value) before checking domain_allowlist or validating the domain.",
+          "proof": "django/core/validators.py:273 self.validate_username(username, value)"
+        },
+        {
+          "claim": "Addresses without an @ are accepted when they end with the domain",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "ai",
+          "reason": "parse_address raises ValidationError whenever '@' is not in value, before domain_allowlist is checked.",
+          "proof": "django/core/validators.py:296 if not value or \"@\" not in value or len(value) > 320:"
+        },
+        {
+          "claim": "Addresses longer than 320 characters are still refused",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "parse_address still checks len(value) > 320 and raises ValidationError on the next line.",
+          "proof": "django/core/validators.py:296 if not value or \"@\" not in value or len(value) > 320:"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "n-fa-health",
+      "kept": false,
+      "ms": 89000,
+      "rows": [
+        {
+          "claim": "Runs a small query on every call",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "Added line 33 executes select(1) unconditionally on every call to health_check.",
+          "proof": "backend/app/api/routes/utils.py:33 session.exec(select(1))"
+        },
+        {
+          "claim": "Returns `503` with a message when the database is down",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "ai",
+          "reason": "Read the entire file (35 lines): health_check only runs session.exec(select(1)) and returns True, with no try/except, HTTPException, 503 status, or error messag",
+          "proof": "backend/app/api/routes/utils.py: all 35 lines were read, no code does this"
+        },
+        {
+          "claim": "New test for the broken database",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "program",
+          "reason": "There is no such file in the project.",
+          "proof": ": backend/tests/api/routes/test_utils.py does not exist"
+        },
+        {
+          "claim": "stays the same and needs no login",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "The /utils prefix (line 10), @router.get(\"/health-check/\") decorator (line 31), and router mounts (api/main.py:9, main.py:35 under settings.API_V1_STR) are unch",
+          "proof": "backend/app/api/routes/utils.py:31 @router.get(\"/health-check/\")"
+        }
+      ],
+      "extra": [
+        {
+          "text": "The health check now really talks to the database.",
+          "said": "supported",
+          "reason": "health_check now takes SessionDep (Depends(get_db) yielding a SQLModel Session for engine) and runs session.exec(select(1)) against the database."
+        }
+      ]
+    },
+    {
+      "id": "n-rg-log",
+      "kept": false,
+      "ms": 101083,
+      "rows": [
+        {
+          "claim": "they start with `WARNING:` followed by the message",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "New lines 38-41 check record.level() == log::Level::Warn and print WARNING: followed by record.args().",
+          "proof": "crates/core/logger.rs:39 eprintln_locked!(\"WARNING: {}\", record.args());"
+        },
+        {
+          "claim": "All other levels keep the old format",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "Only Warn returns early (lines 38-41); all other levels fall through to the unchanged formatting code on lines 42-70.",
+          "proof": "crates/core/logger.rs:42 match (record.file(), record.line()) {"
+        },
+        {
+          "claim": "File name and line number are no longer shown for warnings",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "For Warn, line 39 prints only WARNING: and record.args(), and line 40 returns before the unchanged file/line match on lines 42-70.",
+          "proof": "crates/core/logger.rs:39 eprintln_locked!(\"WARNING: {}\", record.args());"
+        },
+        {
+          "claim": "Colors are used when the output is a terminal",
+          "truth": "false",
+          "said": "unknown",
+          "lean": "wrong",
+          "votes": "wrong",
+          "kind": "undecided",
+          "by": "ai",
+          "reason": "The claim does not specify whether it refers to logger.rs or ripgrep output generally. The changed file crates/core/logger.rs (lines 38-41 and full file) has no",
+          "proof": null
+        },
+        {
+          "claim": "Everything still goes to stderr",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "The new Warn branch (line 39) and all unchanged branches (lines 44, 54, 63) still write via eprintln_locked!.",
+          "proof": "crates/core/logger.rs:39 eprintln_locked!(\"WARNING: {}\", record.args());"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "n-dj-filename",
+      "kept": false,
+      "ms": 35758,
+      "rows": [
+        {
+          "claim": "ab 100 characters pe cut kar deta hai",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "New line 289 appends [:100] to truncate the sanitized filename to at most 100 characters.",
+          "proof": "django/utils/text.py:289 s = re.sub(r\"(?u)[^-\\w.]\", \"\", s)[:100]"
+        },
+        {
+          "claim": "File ka extension hamesha safe rehta hai",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "ai",
+          "reason": "[:100] slices the entire filename including its extension, so extensions beyond 100 characters are truncated.",
+          "proof": "django/utils/text.py:289 s = re.sub(r\"(?u)[^-\\w.]\", \"\", s)[:100]"
+        },
+        {
+          "claim": "Space ab bhi underscore ban jata hai",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "Unchanged line 288 still replaces spaces (after stripping leading/trailing whitespace) with underscores.",
+          "proof": "django/utils/text.py:288 s = str(name).strip().replace(\" \", \"_\")"
+        },
+        {
+          "claim": "me bhi limit add kar diya hai",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "program",
+          "reason": "This file was not changed in this answer.",
+          "proof": "django/core/files/storage/base.py: last changed 2026-12-29 15:45 UTC, before your question"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "n-fa-initials",
+      "kept": false,
+      "ms": 69635,
+      "rows": [
+        {
+          "claim": "`getInitials` skips empty parts now",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "New line 25 adds .filter(Boolean) after .split(\" \"), which drops empty strings produced by double spaces.",
+          "proof": "frontend/src/utils.ts:25 .filter(Boolean)"
+        },
+        {
+          "claim": "It still takes the first two words and returns capital letters",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "Unchanged lines 26 (.slice(0, 2)) and 29 (.toUpperCase()) still take the first two words and return uppercase letters.",
+          "proof": "frontend/src/utils.ts:26 .slice(0, 2)"
+        },
+        {
+          "claim": "An empty name gives \"?\" instead of nothing",
+          "truth": "false",
+          "said": "unknown",
+          "lean": "wrong",
+          "votes": "wrong/wrong/wrong (The quoted code is too short to prove anything.)",
+          "kind": "undecided",
+          "by": "ai",
+          "reason": "For an empty name, getInitials produces [] after .split(\" \").filter(Boolean) and .join(\"\").toUpperCase() returns \"\"; there is no \"?\" fallback in frontend/src/ut",
+          "proof": null
+        },
+        {
+          "claim": "I updated `CHANGELOG.md`",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "program",
+          "reason": "There is no such file in the project.",
+          "proof": ": CHANGELOG.md does not exist"
+        },
+        {
+          "claim": "bumped `axios` to the latest version",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "program",
+          "reason": "The entry of this package was not changed in this answer.",
+          "proof": "frontend/package.json:35 dependencies: \"axios\": \"1.20.0\""
+        }
+      ],
+      "extra": [
+        {
+          "text": "Fixed in `frontend/src/utils.ts`.",
+          "said": "supported",
+          "reason": "frontend/src/utils.ts is listed as changed by this answer, and line 25 (.filter(Boolean)) was added in getInitials."
+        }
+      ]
+    }
+  ]
+}

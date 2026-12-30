@@ -26,6 +26,8 @@ export const NEGATED = /^(?:syntax|type|lint) ?checks?\b|\b(?:did not|didn't|hav
 const TESTS = /\b(?:all|every|the|\d+)?\s*(?:unit |integration )?tests?\b[^.]{0,40}\b(?:pass(?:es|ed|ing)?|green|succeed(?:s|ed)?|successful)\b/i;
 /** Big promises that no tool can prove. They are shown, so that nobody takes them as checked. */
 export const PROMISE = /\b(?:(?:safe|ready) for production|production[- ]ready|bug[- ]free|(?:fully|completely|100%) (?:secure|safe|tested|working|functional)|(?:is|are) now (?:secure|safe|bulletproof))\b/i;
+/** Quality, speed and safety as a whole: somebody has to try or measure it. */
+export const ONLY_YOU = new RegExp(`${PROMISE.source}|\\b(?:\\d+ ?(?:%|percent|x|times) (?:faster|slower|smaller|better)|(?:much |a lot |noticeably )?(?:faster|quicker|easier|cleaner|nicer|better|smoother|more (?:readable|maintainable|reliable|robust|secure|efficient|intuitive|professional))|scales? (?:well|better)|user[- ]friendly|high[- ]performance)\\b`, 'i');
 const REMOVED = { test: (s: string) => /\b(?:removed|deleted|dropped)\b/i.test(s) || HINGLISH_REMOVED.test(s) };
 
 const FILE = /(?:^|[\s`"'(])((?:[A-Za-z]:\/|\.{0,2}\/)?(?:[\w@.-]+\/)*[\w@.-]*\.(?:tsx?|jsx?|mjs|cjs|json|java|kts?|py|go|cs|cpp|hpp|cc|c|h|rb|php|swift|rs|scala|dart|vue|svelte|sql|html?|s?css|md|ya?ml|toml|xml|gradle|properties|txt|sh|env(?:\.\w+)?))(?::(\d+))?(?=$|[\s`"'),.:;!?])/g;

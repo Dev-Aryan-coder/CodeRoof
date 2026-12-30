@@ -1,4 +1,4 @@
-// Measures CodeRoof on evals/dataset.json.   node evals/run_evals.mjs [--save name] [--show] [--paths-as-written] [--ai] [--only id,id]
+// Measures CodeRoof on evals/dataset.json.   node evals/run_evals.mjs [--save name] [--show] [--paths-as-written] [--ai | --own (your Antigravity)] [--only id,id]
 //
 // answers: each case is one AI answer and one project (demo/todo-api, sometimes with changed files).
 //          A person decides for every claim what is TRUE in that project. The Verifier never sees this.
@@ -20,17 +20,17 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'coderoof-evals-'));
 try {
   // The real source code, bundled fresh, so we never measure an old build.
   const lib = path.join(tmp, 'lib.cjs');
-  await esbuild.build({ stdin: { contents: "export { verifyAnswer } from './src/core/verify'; export { aiFromEnv } from './src/core/verify/ai'; export { PROMPT_VERSION } from './src/core/verify/prompt'; export { classifyByRules } from './src/core/classifier/rules';", resolveDir: root, loader: 'ts' }, bundle: true, platform: 'node', format: 'cjs', outfile: lib, logLevel: 'error' });
-  const { verifyAnswer, classifyByRules, aiFromEnv, PROMPT_VERSION } = createRequire(import.meta.url)(lib);
+  await esbuild.build({ stdin: { contents: "export { verifyAnswer } from './src/core/verify'; export { aiFromEnv } from './src/core/verify/ai'; export { ownAi } from './src/core/verify/ownAi'; export { PROMPT_VERSION } from './src/core/verify/prompt'; export { classifyByRules } from './src/core/classifier/rules';", resolveDir: root, loader: 'ts' }, bundle: true, platform: 'node', format: 'cjs', outfile: lib, logLevel: 'error' });
+  const { verifyAnswer, classifyByRules, aiFromEnv, ownAi, PROMPT_VERSION } = createRequire(import.meta.url)(lib);
 
   // [app.js](file:///...) and [app.js] are compared by their label only.
   const flat = s => s.replace(/\]\([^)]*\)/g, ']').toLowerCase().replace(/\s+/g, ' ');
   // With --ai also the "yes" to running tests is given. It is our own sample project.
   // --ai uses the same settings as the command: GROQ_API_KEY, or CODEROOF_AI_URL + CODEROOF_AI_MODEL. Only our sample project is sent.
-  const ai = args.includes('--ai') ? aiFromEnv() : null, only = args.includes('--only') ? args[args.indexOf('--only') + 1].split(',') : null;
-  if (args.includes('--ai') && !ai) { console.log('NOT RUN: no AI is set. No number was made up.'); process.exitCode = 3; }
+  const wantsAi = args.includes('--ai') || args.includes('--own'), ai = args.includes('--own') ? ownAi() : wantsAi ? aiFromEnv() : null, only = args.includes('--only') ? args[args.indexOf('--only') + 1].split(',') : null;
+  if (wantsAi && !ai) { console.log('NOT RUN: no AI is set. No number was made up.'); process.exitCode = 3; }
   const cases = [], cost = { requests: 0, seconds: 0, stopped: 0 };
-  for (const c of args.includes('--ai') && !ai ? [] : data.answers) {
+  for (const c of wantsAi && !ai ? [] : data.answers) {
     if (only && !only.includes(c.id)) continue;
     const dir = path.join(tmp, c.id);
     fs.cpSync(path.join(root, 'demo', 'todo-api'), dir, { recursive: true });
@@ -54,7 +54,7 @@ try {
       const said = found.length ? ['supported', 'wrong', 'unknown'].find(v => found.some(f => f.verdict === v)) : 'missed';
       const good = { true: 'supported', false: 'wrong', unprovable: 'unknown' }[e.truth];
       const kind = said === good ? 'right' : said === 'supported' ? 'WRONG ✅' : said === 'wrong' ? 'WRONG ❌' : said === 'missed' ? 'missed' : 'undecided';
-      const f = found.find(f => f.verdict === said); rows.push({ claim: e.has, truth: e.truth, said, kind, ...(f ? { by: f.by, reason: f.reason, proof: f.proof[0] ? `${f.proof[0].file ?? ''}:${f.proof[0].line ?? ''} ${f.proof[0].text}` : null } : {}) });
+      const f = found.find(f => f.verdict === said); rows.push({ claim: e.has, truth: e.truth, said, kind, ...(f ? { lean: f.lean, votes: f.votes, yours: f.yours, by: f.by, reason: f.reason, proof: f.proof[0] ? `${f.proof[0].file ?? ''}:${f.proof[0].line ?? ''} ${f.proof[0].text}` : null } : {}) });
     }
     cases.push({ id: c.id, ...(ai ? { second: run.steps.filter(s => s.name === 'verify.second').map(s => s.info) } : {}), kept: !!c.kept, group: c.group, rows, extra: left.map(r => ({ text: r.claim.text.replace(/\]\([^)]*\)/g, ']').slice(0, 100), name: r.claim.name ?? r.claim.file ?? null, said: r.verdict })) });
   }

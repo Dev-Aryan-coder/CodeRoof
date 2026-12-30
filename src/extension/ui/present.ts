@@ -1,5 +1,6 @@
 // Shared labels/icons so the sidebar, status bar and pickers look the same.
 
+import { KINDS, LABEL, kindOf, sumUp } from '../../core/verify/label';
 import * as vscode from 'vscode';
 import { Turn, TurnStatus } from '../../core/types';
 
@@ -60,14 +61,16 @@ export function turnTooltip(t: Turn): vscode.MarkdownString {
 function verificationLines(t: Turn): string[] {
   const v = t.verification;
   if (!v) return [];
-  const mark = { wrong: '❌ Wrong', unknown: '❓ Cannot check', supported: '✅ Supported' } as const;
   // A list, not a table: the editor shows this page as plain text.
-  const item = (r: (typeof v.results)[number]) => [`- ${mark[r.verdict]}${r.by === 'ai' && r.verdict !== 'unknown' ? ' (AI)' : ''}: ${r.text}`, `  - Why: ${r.reason}`, ...(r.proof && r.verdict !== 'unknown' ? [`  - Proof: ${r.proof}`] : [])];
+  const item = (r: (typeof v.results)[number]) => {
+    const k = kindOf(r), sure = r.verdict !== 'unknown';
+    return [`- ${LABEL[k].mark} ${LABEL[k].text}${r.by === 'ai' && sure ? ' (AI)' : ''}: ${r.text}`, `  - Why: ${r.reason}`, ...(r.proof ? [`  - ${sure ? 'Proof' : 'Look here'}: ${r.proof}`] : [])];
+  };
   return [
     '', '## CodeRoof Verifier', '',
-    `${v.wrong} wrong · ${v.supported} supported · ${v.unknown} cannot check · checked ${new Date(v.at).toLocaleString()}${v.mode === 'ai' ? ' with AI' : ' without AI'}`, '',
-    ...(v.results.length ? (['wrong', 'unknown', 'supported'] as const).flatMap(k => v.results.filter(r => r.verdict === k).flatMap(item)) : ['Nothing to check in this answer.']),
-    '', '"Supported" is not a promise that the code works well. You decide.',
+    `${sumUp(v.results, ' · ')} · checked ${new Date(v.at).toLocaleString()}${v.mode === 'ai' ? ' with AI' : ' without AI'}`, '',
+    ...(v.results.length ? KINDS.flatMap(k => v.results.filter(r => kindOf(r) === k).flatMap(item)) : ['Nothing to check in this answer.']),
+    '', '"True" and "Wrong" have a proof in your code. "Probably" has none: it is what an AI thinks after reading the code. "True" is not a promise that the code works well. You decide.',
   ];
 }
 

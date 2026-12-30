@@ -9,6 +9,7 @@ import { allowSend, consentText, logSent, maySend } from '../core/verify/consent
 import { openTracer } from '../core/telemetry';
 import { askAutoCheck } from './commands';
 import { LedgerService } from './ledgerService';
+import { sumUp } from '../core/verify/label';
 import { openPoints, OwnAiCheck } from './ownAiCheck';
 import { findAgy } from '../core/verify/ownAi';
 import { TurnItem } from './ui/ledgerTree';
@@ -47,7 +48,7 @@ export function registerVerifyCommands(context: vscode.ExtensionContext, ledger:
       await tracer.finish();
       const v = summarize(run);
       l.setVerification(turn.id, v);
-      log(`Verified: ${v.supported} supported, ${v.wrong} wrong, ${v.unknown} cannot check${run.stopped ? ` (AI stopped: ${run.stopped})` : ''}`);
+      log(`Verified: ${sumUp(v.results)}${run.stopped ? ` (AI stopped: ${run.stopped})` : ''}`);
       await vscode.window.showTextDocument(turnUri(turn.id), { preview: true });
       if (!run.results.length) { void vscode.window.showInformationMessage('CodeRoof: nothing to check. This answer does not say that something was done in your project.'); return; }
       let asked = false;
@@ -57,7 +58,7 @@ export function registerVerifyCommands(context: vscode.ExtensionContext, ledger:
       if (open && mode === undefined && !asked && findAgy()) mode = await own.ask(l, open);
       const goesOn = open > 0 && (mode === 'verify' || mode === 'always');
       if (goesOn) own.add(l, turn.id, run.results);
-      const text = `CodeRoof: ${v.wrong} wrong, ${v.supported} supported, ${v.unknown} cannot check${goesOn ? ' (your Antigravity AI reads on in the background)' : ''}. Your decision?`;
+      const text = `CodeRoof: ${sumUp(v.results)}${goesOn ? ' (your Antigravity AI reads on in the background)' : ''}. Your decision?`;
       // Not awaited: the message may stay open while the user reads.
       void (v.wrong ? vscode.window.showWarningMessage(text, 'Agree', 'Disagree') : vscode.window.showInformationMessage(text, 'Agree', 'Disagree')).then(p => {
         const status = p && ({ Agree: 'AGREED', Disagree: 'DISAGREED' } as Record<string, TurnStatus>)[p];

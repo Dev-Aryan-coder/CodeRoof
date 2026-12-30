@@ -45,8 +45,8 @@ try {
         for (const f of found) left.splice(left.indexOf(f), 1);
         // Several results for one sentence: a wrong one counts first.
         const said = !found.length ? 'missed' : (e.truth === 'true' ? ['wrong', 'supported', 'unknown'] : ['supported', 'wrong', 'unknown']).find(v => found.some(f => f.verdict === v)), good = { true: 'supported', false: 'wrong', unprovable: 'unknown' }[e.truth];
-        const f = found.find(x => x.verdict === said);
-        return { claim: e.has, truth: e.truth, said, kind: said === good ? 'right' : said === 'supported' ? 'WRONG ✅' : said === 'wrong' ? 'WRONG ❌' : said === 'missed' ? 'missed' : 'undecided', by: f?.by, reason: f?.reason, proof: f?.proof[0] ? `${f.proof[0].file ?? ''}:${f.proof[0].line ?? ''} ${f.proof[0].text}`.slice(0, 160) : null };
+        const f = found.find(x => x.verdict === said), f0 = f;
+        return { claim: e.has, truth: e.truth, said, lean: f0?.lean, votes: f0?.votes, yours: f0?.yours, kind: said === good ? 'right' : said === 'supported' ? 'WRONG ✅' : said === 'wrong' ? 'WRONG ❌' : said === 'missed' ? 'missed' : 'undecided', by: f?.by, reason: f?.reason, proof: f?.proof[0] ? `${f.proof[0].file ?? ''}:${f.proof[0].line ?? ''} ${f.proof[0].text}`.slice(0, 160) : null };
       });
       cases.push({ id: c.id, kept: !!c.kept, ms, rows, extra: left.map(r => ({ text: r.claim.text.slice(0, 120), said: r.verdict, reason: r.reason })) });
     } finally { for (const [p, old] of before) { fs.writeFileSync(path.join(dir, p), old); fs.utimesSync(path.join(dir, p), times.get(p).atime, times.get(p).mtime); } }

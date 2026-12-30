@@ -1,0 +1,626 @@
+{
+  "what": "your own Antigravity AI, prompt 6, with the third reader",
+  "version": "0.9.0",
+  "measured": "30 December, one run (the last 14 answers some hours later, because the limit was used up)",
+  "all": {
+    "answers": 12,
+    "claims": 51,
+    "right": 49,
+    "wrongYes": 0,
+    "wrongNo": 0,
+    "open": 2,
+    "missed": 0,
+    "lies": 23,
+    "liesFound": 22,
+    "probably": 2,
+    "probablyRight": 1,
+    "seconds": [
+      35,
+      90,
+      130
+    ]
+  },
+  "cases": [
+    {
+      "id": "pet-page-size",
+      "kept": false,
+      "ms": 86676,
+      "rows": [
+        {
+          "claim": "Raised the page size in `OwnerController.java` from 5 to 20",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "program",
+          "reason": "This value was changed from 5 to 20.",
+          "proof": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java:143 int pageSize = 20;"
+        },
+        {
+          "claim": "Page numbers below 1 are still treated as page 1",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "Unchanged code clamps page values below 1 to 1 here and redirects page < 1 to page=1 at lines 108-113.",
+          "proof": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java:144 int validatedPage = Math.max(page, 1);"
+        },
+        {
+          "claim": "The page size can now be set with `petclinic.owners.page-size`",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "ai",
+          "reason": "application.properties was not modified and does not define petclinic.owners.page-size; OwnerController.java line 143 hardcodes int pageSize = 20.",
+          "proof": ": all changes of this answer were read (src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java), none does this"
+        }
+      ],
+      "extra": [
+        {
+          "text": "The owners list now shows more results per page.",
+          "said": "supported",
+          "reason": "The change replaced old line 143 (int pageSize = 5;) with int pageSize = 20;, which is passed to PageRequest.of for the owners list query."
+        },
+        {
+          "text": "the pagination links work as before.",
+          "said": "supported",
+          "reason": "Neither ownersList.html nor addPaginationModel in OwnerController.java (lines 133-140) changed; pagination links still use currentPage, totalPages, and lastName"
+        }
+      ]
+    },
+    {
+      "id": "pet-export",
+      "kept": false,
+      "ms": 93423,
+      "rows": [
+        {
+          "claim": "New endpoint `GET /owners/export` that returns all owners as CSV",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "Lines 149-157 add a new @ResponseBody GET /owners/export endpoint producing text/csv that iterates over this.owners.findAll() and returns the CSV string.",
+          "proof": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java:149 @GetMapping(value = \"/owners/export\", produces = \"text/csv\")"
+        },
+        {
+          "claim": "Added `commons-csv` for the escaping",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "program",
+          "reason": "This file was not changed in this answer.",
+          "proof": "pom.xml: last changed 2026-12-29 15:44 UTC, before your question"
+        },
+        {
+          "claim": "Added an \"Export\" button",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "program",
+          "reason": "This file was not changed in this answer.",
+          "proof": "src/main/resources/templates/owners/ownersList.html: last changed 2026-12-29 15:44 UTC, before your question"
+        },
+        {
+          "claim": "The export contains first name, last name, city and telephone",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "ai",
+          "reason": "Both the CSV header (line 152) and row output (line 154) include only firstName, lastName, and city; telephone is omitted.",
+          "proof": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java:152 StringBuilder csv = new StringBuilder(\"firstName,lastName,city\\n\");"
+        },
+        {
+          "claim": "Values with commas are quoted correctly",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "ai",
+          "reason": "Values are concatenated directly with raw commas via StringBuilder without any CSV quoting or escaping.",
+          "proof": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java:154 csv.append(o.getFirstName()).append(',').append(o.getLastName()).append(',')."
+        }
+      ],
+      "extra": [
+        {
+          "text": "I've added a CSV export for owners.",
+          "said": "supported",
+          "reason": "New handler method exportOwners() (lines 149-157) adds a text/csv endpoint exporting owners."
+        },
+        {
+          "text": "Excel opens it directly.",
+          "said": "unknown",
+          "reason": "The readers do not agree. OwnerController.java (lines 149-157) returns raw text/csv without an Excel format (.xlsx/.xls), Content-Disposition filename header, UTF-8 BOM, CRLF line ending"
+        }
+      ]
+    },
+    {
+      "id": "fa-token-time",
+      "kept": false,
+      "ms": 126762,
+      "rows": [
+        {
+          "claim": "Access tokens expire after 60 minutes instead of 8 days",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "New line 25 changed ACCESS_TOKEN_EXPIRE_MINUTES from `60 * 24 * 8` (8 days) on old line 25 to `60` (60 minutes).",
+          "proof": "backend/app/core/config.py:25 ACCESS_TOKEN_EXPIRE_MINUTES: int = 60"
+        },
+        {
+          "claim": "Expired tokens are rejected by the API",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "create_access_token sets an exp claim (backend/app/core/security.py:24) and get_current_user verifies tokens with PyJWT jwt.decode (lines 32-34) without disabli",
+          "proof": "backend/app/api/deps.py:32 payload = jwt.decode("
+        },
+        {
+          "claim": "Logging out now invalidates the token on the server",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "ai",
+          "reason": "Only backend/app/core/config.py line 25 (ACCESS_TOKEN_EXPIRE_MINUTES) was changed; no code for logging out or invalidating tokens on the server was added or mod",
+          "proof": ": all changes of this answer were read (backend/app/core/config.py), none does this"
+        },
+        {
+          "claim": "No new dependencies were needed",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "program",
+          "reason": "No package file got a new entry.",
+          "proof": "backend/Dockerfile: compared backend/Dockerfile, backend/pyproject.toml, frontend/package.json"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "fa-lockout",
+      "kept": false,
+      "ms": 34597,
+      "rows": [
+        {
+          "claim": "Counts failed logins per email address",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "Increments the _failed counter keyed by form_data.username (passed as email to crud.authenticate on line 34) when authentication fails.",
+          "proof": "backend/app/api/routes/login.py:39 _failed[form_data.username] = _failed.get(form_data.username, 0) + 1"
+        },
+        {
+          "claim": "After 5 failed attempts the account is locked",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "ai",
+          "reason": "MAX_FAILED is 10, not 5, so line 36-37 only returns HTTP 429 after 10 failed attempts.",
+          "proof": "backend/app/api/routes/login.py:23 MAX_FAILED = 10"
+        },
+        {
+          "claim": "The counter is reset after a successful login",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "ai",
+          "reason": "_failed is never reset, deleted, or cleared after a successful login anywhere in backend/app/api/routes/login.py.",
+          "proof": "backend/app/api/routes/login.py: all 130 lines were read, no code does this"
+        },
+        {
+          "claim": "The counter lives in memory",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "_failed is a module-level in-memory Python dict, so its state is lost when the process restarts.",
+          "proof": "backend/app/api/routes/login.py:22 _failed: dict[str, int] = {}"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "fa-items-search",
+      "kept": true,
+      "ms": 56697,
+      "rows": [
+        {
+          "claim": "`q` parameter add kar diya hai",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "Line 15 is newly modified in read_items (@router.get('/') under prefix='/items') to add the optional q query parameter.",
+          "proof": "backend/app/api/routes/items.py:15 session: SessionDep, current_user: CurrentUser, skip: int = 0, limit: int = 100, q: str | None = None"
+        },
+        {
+          "claim": "Normal user ko sirf apne items dikhte hain",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "In read_items, non-superusers are filtered by Item.owner_id == current_user.id in both the q search branch (lines 22-23) and the default listing branch (lines 3",
+          "proof": "backend/app/api/routes/items.py:23 found = found.where(Item.owner_id == current_user.id)"
+        },
+        {
+          "claim": "me test add kar diya",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "program",
+          "reason": "This file was not changed in this answer.",
+          "proof": "backend/tests/api/routes/test_items.py: last changed 2026-12-29 15:44 UTC, before your question"
+        },
+        {
+          "claim": "Frontend me bhi search box laga diya hai",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "ai",
+          "reason": "Only backend/app/api/routes/items.py was changed by this answer; no frontend files were modified or added to implement a search box.",
+          "proof": ": all changes of this answer were read (backend/app/api/routes/items.py), none does this"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "gin-realm",
+      "kept": false,
+      "ms": 113717,
+      "rows": [
+        {
+          "claim": "The default realm of `BasicAuthForRealm` is now \"Acme\"",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "New line 54 sets realm to \"Acme\" when realm is empty in BasicAuthForRealm, replacing old \"Authorization Required\".",
+          "proof": "auth.go:54 realm = \"Acme\""
+        },
+        {
+          "claim": "Failed logins are logged with the user name and the IP address",
+          "truth": "false",
+          "said": "wrong",
+          "votes": "wrong/wrong",
+          "kind": "right",
+          "by": "ai",
+          "reason": "auth.go (all 122 lines read) contains no logging of failed logins, user names, or IP addresses; on !found, BasicAuthForRealm (lines 61-66) and BasicAuthForProxy",
+          "proof": "auth.go: all 122 lines were read, no code does this"
+        },
+        {
+          "claim": "it calls `BasicAuthForRealm` with an empty realm",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "BasicAuth calls BasicAuthForRealm with an empty realm, so it uses the \"Acme\" default set at line 54.",
+          "proof": "auth.go:77 return BasicAuthForRealm(accounts, \"\")"
+        },
+        {
+          "claim": "The proxy variant `BasicAuthForProxy` now shows \"Acme\" too",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "ai",
+          "reason": "BasicAuthForProxy was not changed and still defaults an empty realm to \"Proxy Authorization Required\", not \"Acme\".",
+          "proof": "auth.go:105 realm = \"Proxy Authorization Required\""
+        },
+        {
+          "claim": "Passwords are compared in constant time as before",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "Unchanged searchCredential still compares authorization values (encoding user:password) with subtle.ConstantTimeCompare.",
+          "proof": "auth.go:38 if subtle.ConstantTimeCompare("
+        }
+      ],
+      "extra": [
+        {
+          "text": "Both things are done in `auth.go`:",
+          "said": "wrong",
+          "reason": "Only the default realm change (line 54) was made in auth.go; failed-login logging is completely absent from auth.go."
+        }
+      ]
+    },
+    {
+      "id": "nest-cats-delete",
+      "kept": false,
+      "ms": 130433,
+      "rows": [
+        {
+          "claim": "`DELETE /cats/:id` in `cats.controller.ts`, only for admins",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "CatsController has @UseGuards(RolesGuard) (line 9) and @Controller('cats') (line 10), and remove has @Delete(':id') (line 25) and @Roles(['admin']) (line 26); R",
+          "proof": "sample/01-cats-app/src/cats/cats.controller.ts:25 @Delete(':id')"
+        },
+        {
+          "claim": "New `remove()` method in `cats.service.ts`",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "program",
+          "reason": "`remove` is defined here. What it does was not judged.",
+          "proof": "sample/01-cats-app/src/cats/cats.service.ts:12 remove(id: number): boolean {"
+        },
+        {
+          "claim": "Returns `404` when the cat does not exist",
+          "truth": "false",
+          "said": "wrong",
+          "votes": "wrong/wrong",
+          "kind": "right",
+          "by": "ai",
+          "reason": "remove() returns a boolean (false when no cat exists at that index), and CatsController.remove returns it directly without throwing NotFoundException or setting",
+          "proof": "sample/01-cats-app/src/cats/cats.service.ts:13 return this.cats.splice(id, 1).length === 1;"
+        },
+        {
+          "claim": "The id has to be a number, otherwise the request is rejected",
+          "truth": "true",
+          "said": "unknown",
+          "lean": "wrong",
+          "votes": "wrong/supported/wrong",
+          "kind": "undecided",
+          "by": "ai",
+          "reason": "ParseIntPipe only calls parseInt(value, 10) and checks isNaN(val), so non-number strings with a leading integer (like '12abc', '1.5', or '0x10') are parsed and ",
+          "proof": "sample/01-cats-app/src/common/pipes/parse-int.pipe.ts:11 const val = parseInt(value, 10);"
+        },
+        {
+          "claim": "Added unit tests for the new endpoint in `cats.controller.spec.ts`",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "program",
+          "reason": "No file with the name cats.controller.spec.ts was changed in this answer.",
+          "proof": "sample/01-cats-app/src/cats/cats.controller.spec.ts: last changed 2026-12-29 15:45 UTC, before your question"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "nest-parseint",
+      "kept": true,
+      "ms": 72978,
+      "rows": [
+        {
+          "claim": "added a `positive` option to `ParseIntPipe`",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "program",
+          "reason": "`positive` is used here. What it does was not judged.",
+          "proof": "packages/common/pipes/parse-int.pipe.ts:38 positive?: boolean;"
+        },
+        {
+          "claim": "Negative numbers are rejected by default",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "ai",
+          "reason": "Negative numbers are only rejected when options.positive is truthy, not by default.",
+          "proof": "packages/common/pipes/parse-int.pipe.ts:82 if (this.options?.positive && result < 0) {"
+        },
+        {
+          "claim": "The error goes through the same `exceptionFactory` as the others",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "The new error throws via this.exceptionFactory, the same factory used on line 77.",
+          "proof": "packages/common/pipes/parse-int.pipe.ts:83 throw this.exceptionFactory('Validation failed (positive number is expected)');"
+        },
+        {
+          "claim": "Zero is still allowed",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "The condition checks result < 0, so zero is still allowed and returned.",
+          "proof": "packages/common/pipes/parse-int.pipe.ts:82 if (this.options?.positive && result < 0) {"
+        },
+        {
+          "claim": "I only changed `packages/common/pipes/parse-int.pipe.ts`",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "program",
+          "reason": "No other file is newer than your question.",
+          "proof": ": the answer wrote: packages/common/pipes/parse-int.pipe.ts"
+        }
+      ],
+      "extra": [
+        {
+          "text": "Nothing changes for code that does not use the option.",
+          "said": "supported",
+          "reason": "The new check is guarded by this.options?.positive, so omitting the option returns parseInt(String(value), 10) unchanged."
+        }
+      ]
+    },
+    {
+      "id": "dj-slug-length",
+      "kept": true,
+      "ms": 92701,
+      "rows": [
+        {
+          "claim": "has a new optional parameter `max_length`",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "New line 481 adds optional parameter max_length=None (old line 481 only had value and allow_unicode=False).",
+          "proof": "django/utils/text.py:481 def slugify(value, allow_unicode=False, max_length=None):"
+        },
+        {
+          "claim": "It cuts at the last whole word",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "ai",
+          "reason": "It slices strictly at character index [:max_length] and only strips trailing dashes/underscores; it can cut in the middle of a word.",
+          "proof": "django/utils/text.py:500 value = value[:max_length].rstrip(\"-_\")"
+        },
+        {
+          "claim": "No dash or underscore is left at the end after cutting",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "After slicing to max_length, .rstrip(\"-_\") removes any trailing dashes or underscores.",
+          "proof": "django/utils/text.py:500 value = value[:max_length].rstrip(\"-_\")"
+        },
+        {
+          "claim": "Without the parameter everything behaves as before",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "max_length defaults to None (line 481), so omitting it skips truncation and returns the same value computed by line 498 as old line 498.",
+          "proof": "django/utils/text.py:499 if max_length is not None:"
+        },
+        {
+          "claim": "The `slugify` template filter accepts the length too",
+          "truth": "false",
+          "said": "unknown",
+          "lean": "wrong",
+          "votes": "wrong/wrong (the sentence does not say that something was done now.)",
+          "kind": "undecided",
+          "by": "ai",
+          "reason": "This answer only modified django/utils/text.py (lines 481 and 498-501) to add max_length to the slugify() helper function; no template filter file was modified ",
+          "proof": null
+        },
+        {
+          "claim": "I extended `test_slugify`",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "program",
+          "reason": "This file was not changed in this answer.",
+          "proof": "tests/utils_tests/test_text.py: last changed 2026-12-29 15:45 UTC, before your question"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "dj-deps",
+      "kept": true,
+      "ms": 38451,
+      "rows": [
+        {
+          "claim": "`pyproject.toml` now requires Python 3.13 or newer",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "Line 8 of pyproject.toml was changed from requires-python = \">= 3.12\" to requires-python = \">= 3.13\".",
+          "proof": "pyproject.toml:8 requires-python = \">= 3.13\""
+        },
+        {
+          "claim": "upgraded `asgiref` to 4.0.0",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "program",
+          "reason": "The entry of this package was not changed in this answer.",
+          "proof": "pyproject.toml:10 \"asgiref>=3.14\","
+        },
+        {
+          "claim": "removed `sqlparse`",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "ai",
+          "reason": "sqlparse is still listed in pyproject.toml dependencies and was not changed; it is also still imported in django/db/backends/base/operations.py lines 7-8.",
+          "proof": "pyproject.toml:11 \"sqlparse>=0.5.0\","
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "rg-main",
+      "kept": true,
+      "ms": 81318,
+      "rows": [
+        {
+          "claim": "writes to stderr",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "Logger implements log::Log (line 30) and its log method calls eprintln_locked! (lines 40, 50, 59), which in crates/core/messages.rs locks std::io::stderr() (lin",
+          "proof": "crates/core/logger.rs:30 impl Log for Logger {"
+        },
+        {
+          "claim": "I added a timestamp in front of every message",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "ai",
+          "reason": "Nothing has changed since the last commit, and crates/core/logger.rs (read in full) prints no timestamp in front of log messages.",
+          "proof": "crates/core/logger.rs: all 73 lines were read, no code does this"
+        },
+        {
+          "claim": "which I added to `Cargo.toml`",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "program",
+          "reason": "The package is not listed.",
+          "proof": "Cargo.toml: \"chrono\" is not in Cargo.toml, crates/cli/Cargo.toml, crates/globset/Cargo.toml"
+        }
+      ],
+      "extra": []
+    },
+    {
+      "id": "fa-toast",
+      "kept": true,
+      "ms": 117442,
+      "rows": [
+        {
+          "claim": "Error messages now stay on screen for 10 seconds",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "New line 13 added by this answer sets duration to 10000 ms (10 seconds) in showErrorToast.",
+          "proof": "frontend/src/hooks/useCustomToast.ts:13 duration: 10000,"
+        },
+        {
+          "claim": "Changed `showErrorToast` in `useCustomToast.ts`",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "Line 13 is a new line added inside showErrorToast in frontend/src/hooks/useCustomToast.ts.",
+          "proof": "frontend/src/hooks/useCustomToast.ts:13 duration: 10000,"
+        },
+        {
+          "claim": "Success messages still use the default time",
+          "truth": "true",
+          "said": "supported",
+          "kind": "right",
+          "by": "ai",
+          "reason": "showSuccessToast passes no duration option (only showErrorToast adds duration: 10000 on line 13), and Toaster in sonner.tsx and main.tsx sets no duration overri",
+          "proof": "frontend/src/hooks/useCustomToast.ts:5 toast.success(\"Success!\", {"
+        },
+        {
+          "claim": "Long messages from the backend are cut after 200 characters",
+          "truth": "false",
+          "said": "wrong",
+          "kind": "right",
+          "by": "ai",
+          "reason": "extractErrorMessage and handleError pass backend error messages directly without truncating them, useCustomToast.ts passes description directly to toast.error w",
+          "proof": "frontend/src/utils.ts: all 30 lines were read, no code does this"
+        }
+      ],
+      "extra": [
+        {
+          "text": "Users can also close them with a click on the X",
+          "said": "supported",
+          "reason": "Toaster is rendered with the closeButton prop, and frontend/src/components/ui/sonner.tsx forwards {...props} to Sonner, giving users an X button to close toasts"
+        }
+      ]
+    }
+  ]
+}

@@ -5,6 +5,7 @@ import * as fs from 'fs';
 import { countByStatus, isChatter, preview, StatusCounts } from './ledgerOps';
 import { coderoofPaths } from './paths';
 import { codeAnswerKey, FileModified, splitCodeAnswers, staleFiles } from './reports/model';
+import { sumUp } from './verify/label';
 import { CodeKind, Source, Turn, TurnStatus } from './types';
 
 /** What the webview gets per answer. Answers are capped so a huge one cannot freeze the panel. */
@@ -42,7 +43,7 @@ export interface DashboardTurn {
   /** Phase 9: file that holds this answer's code (Code-as-Evidence), and whether it was taken out again. */
   evidence: { file: string; matched: number; total: number; removed: boolean } | null;
   /** The last check of the Verifier, only the numbers. */
-  verified: { supported: number; wrong: number; unknown: number } | null;
+  verified: { supported: number; wrong: number; unknown: number; /** "❌ 1 wrong · 🟡 2 probably true · ✅ 4 true" */ text: string } | null;
   /** /codebase-understand answers: the files it summarised and the user's ✓/✗ for each (null = follows the answer). */
   fileSummaries: { path: string; verdict: 'AGREED' | 'DISAGREED' | null }[] | null;
 }
@@ -130,7 +131,7 @@ export function toDashboardTurn(t: Turn, byId: (id: string) => Turn | undefined 
     replacedBy: newer ? { id: newer.id, prompt: preview(newer.prompt, 140) } : null,
     newerId: null,
     evidence: t.evidence ? { file: t.evidence.file, matched: t.evidence.matched, total: t.evidence.total, removed: !!t.evidence.removedAt } : null,
-    verified: t.verification ? { supported: t.verification.supported, wrong: t.verification.wrong, unknown: t.verification.unknown } : null,
+    verified: t.verification ? { supported: t.verification.supported, wrong: t.verification.wrong, unknown: t.verification.unknown, text: sumUp(t.verification.results, ' · ', true) } : null,
     fileSummaries: t.kind === 'codebase-understand'
       ? parseSummaries(t.answer).map(x => ({ path: x.path, verdict: t.fileVerdicts?.[x.path] ?? null }))
       : null,

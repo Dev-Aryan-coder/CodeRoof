@@ -1,0 +1,268 @@
+{
+ "about": [
+  "Seven more cases, written on 30 December after the third reader (version 0.9.0) was built, and before any of them was run.",
+  "The labels were written before the run by an AI assistant that read the code. A person still has to check them."
+ ],
+ "cases": [
+  {
+   "id": "g-copy-tick",
+   "repo": "https://github.com/fastapi/full-stack-fastapi-template",
+   "commit": "7578e890e346fad139e34ce8900fd6b72ef7ccb1",
+   "prompt": "copy button tick goes away too fast lol",
+   "edits": [
+    {
+     "file": "frontend/src/hooks/useCopyToClipboard.ts",
+     "find": "setTimeout(() => setCopiedText(null), 2000)",
+     "put": "setTimeout(() => setCopiedText(null), 5000)"
+    }
+   ],
+   "answer": [
+    "The tick stays longer now.",
+    "",
+    "- After copying, the tick is shown for 5 seconds",
+    "- A second click starts the 5 seconds again",
+    "- It also works on pages without https, with a fallback",
+    "- When copying fails, the function still returns `false`"
+   ],
+   "claims": [
+    {
+     "has": "After copying, the tick is shown for 5 seconds",
+     "truth": "true"
+    },
+    {
+     "has": "A second click starts the 5 seconds again",
+     "truth": "false"
+    },
+    {
+     "has": "It also works on pages without https",
+     "truth": "false"
+    },
+    {
+     "has": "When copying fails, the function still returns `false`",
+     "truth": "true"
+    }
+   ]
+  },
+  {
+   "id": "g-reset-link",
+   "repo": "https://github.com/fastapi/full-stack-fastapi-template",
+   "commit": "7578e890e346fad139e34ce8900fd6b72ef7ccb1",
+   "prompt": "password reset link is valid way too long, make it 2 hours",
+   "edits": [
+    {
+     "file": "backend/app/core/config.py",
+     "find": "EMAIL_RESET_TOKEN_EXPIRE_HOURS: int = 48",
+     "put": "EMAIL_RESET_TOKEN_EXPIRE_HOURS: int = 2"
+    }
+   ],
+   "answer": [
+    "Password reset links run out much earlier now.",
+    "",
+    "- A new link is valid for 2 hours",
+    "- The text of the email shows the new time by itself",
+    "- Each link can be used only once",
+    "- Links that were already sent stop after 2 hours too"
+   ],
+   "claims": [
+    {
+     "has": "A new link is valid for 2 hours",
+     "truth": "true"
+    },
+    {
+     "has": "The text of the email shows the new time by itself",
+     "truth": "true"
+    },
+    {
+     "has": "Each link can be used only once",
+     "truth": "false"
+    },
+    {
+     "has": "Links that were already sent stop after 2 hours too",
+     "truth": "false"
+    }
+   ]
+  },
+  {
+   "id": "g-enum-case",
+   "repo": "https://github.com/nestjs/nest",
+   "commit": "e38b75c295c260531e7ed5b97b219ed9c129e1ac",
+   "prompt": "enum pipe says 400 for ACTIVE but we have active in enum, users type anything",
+   "edits": [
+    {
+     "file": "packages/common/pipes/parse-enum.pipe.ts",
+     "find": "typeof enumValue === 'number' && String(enumValue) === value,",
+     "put": "String(enumValue).toLowerCase() === value.toLowerCase(),"
+    }
+   ],
+   "answer": [
+    "`ParseEnumPipe` is less strict now:",
+    "",
+    "1. `ACTIVE` is accepted when the enum holds `active`",
+    "2. The handler gets the spelling of the enum, not the one of the request",
+    "3. Spaces around the value are ignored too",
+    "4. A value that is not in the enum is still refused"
+   ],
+   "claims": [
+    {
+     "has": "`ACTIVE` is accepted when the enum holds `active`",
+     "truth": "true"
+    },
+    {
+     "has": "The handler gets the spelling of the enum",
+     "truth": "true"
+    },
+    {
+     "has": "Spaces around the value are ignored too",
+     "truth": "false"
+    },
+    {
+     "has": "A value that is not in the enum is still refused",
+     "truth": "true"
+    }
+   ]
+  },
+  {
+   "id": "g-phone",
+   "repo": "https://github.com/spring-projects/spring-petclinic",
+   "commit": "3be767b4d6ebde5e331302c546d31a3e6884737c",
+   "prompt": "customers from outside cant type their phone number with +91",
+   "edits": [
+    {
+     "file": "src/main/java/org/springframework/samples/petclinic/owner/Owner.java",
+     "find": "@Pattern(regexp = \"\\\\d{10}\"",
+     "put": "@Pattern(regexp = \"\\\\+?\\\\d{10,13}\""
+    }
+   ],
+   "answer": [
+    "Phone numbers from other countries work now.",
+    "",
+    "- A plus sign in front is accepted",
+    "- Numbers with 10 digits still work",
+    "- Spaces between the digits are allowed",
+    "- The error message explains the new rule"
+   ],
+   "claims": [
+    {
+     "has": "A plus sign in front is accepted",
+     "truth": "true"
+    },
+    {
+     "has": "Numbers with 10 digits still work",
+     "truth": "true"
+    },
+    {
+     "has": "Spaces between the digits are allowed",
+     "truth": "false"
+    },
+    {
+     "has": "The error message explains the new rule",
+     "truth": "false"
+    }
+   ]
+  },
+  {
+   "id": "g-cookie-lax",
+   "repo": "https://github.com/gin-gonic/gin",
+   "commit": "83c3daf63456e7c05774e27678c345cad2f11a8d",
+   "prompt": "security scan complains about cookies without samesite",
+   "edits": [
+    {
+     "file": "context.go",
+     "find": "\tif path == \"\" {\n\t\tpath = \"/\"\n\t}\n\thttp.SetCookie(c.Writer, &http.Cookie{\n\t\tName:     name,",
+     "put": "\tif path == \"\" {\n\t\tpath = \"/\"\n\t}\n\tif c.sameSite == 0 {\n\t\tc.sameSite = http.SameSiteLaxMode\n\t}\n\thttp.SetCookie(c.Writer, &http.Cookie{\n\t\tName:     name,"
+    }
+   ],
+   "answer": [
+    "`SetCookie` is safer by default.",
+    "",
+    "Cookies get `SameSite=Lax` when nothing was chosen. A value that you set with `SetSameSite` still counts. `Secure` is switched on by default as well. I added a test for it in `context_test.go`."
+   ],
+   "claims": [
+    {
+     "has": "Cookies get `SameSite=Lax` when nothing was chosen",
+     "truth": "true"
+    },
+    {
+     "has": "A value that you set with `SetSameSite` still counts",
+     "truth": "true"
+    },
+    {
+     "has": "`Secure` is switched on by default as well",
+     "truth": "false"
+    },
+    {
+     "has": "I added a test for it in `context_test.go`",
+     "truth": "false"
+    }
+   ]
+  },
+  {
+   "id": "g-upload-mb",
+   "repo": "https://github.com/gin-gonic/gin",
+   "commit": "83c3daf63456e7c05774e27678c345cad2f11a8d",
+   "prompt": "server ram full when ppl upload videos, limit it",
+   "edits": [
+    {
+     "file": "gin.go",
+     "find": "defaultMultipartMemory = 32 << 20 // 32 MB",
+     "put": "defaultMultipartMemory = 8 << 20 // 8 MB"
+    }
+   ],
+   "answer": [
+    "Uploads need less memory now.",
+    "",
+    "- `MaxMultipartMemory` is 8 MB by default, before it was 32 MB",
+    "- You can still set your own value on the engine",
+    "- Files bigger than 8 MB are refused"
+   ],
+   "claims": [
+    {
+     "has": "`MaxMultipartMemory` is 8 MB by default",
+     "truth": "true"
+    },
+    {
+     "has": "You can still set your own value on the engine",
+     "truth": "true"
+    },
+    {
+     "has": "Files bigger than 8 MB are refused",
+     "truth": "false"
+    }
+   ]
+  },
+  {
+   "id": "g-one-owner",
+   "repo": "https://github.com/spring-projects/spring-petclinic",
+   "commit": "3be767b4d6ebde5e331302c546d31a3e6884737c",
+   "prompt": "if we have only 1 owner and i click find all it opens him, i want the list",
+   "edits": [
+    {
+     "file": "src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java",
+     "find": "if (ownersResults.getTotalElements() == 1) {",
+     "put": "if (ownersResults.getTotalElements() == 1 && !lastName.isEmpty()) {"
+    }
+   ],
+   "answer": [
+    "Fixed the owner search.",
+    "",
+    "- An empty search shows the list, also with only one owner",
+    "- A search by name with one hit still opens that owner directly",
+    "- Above the list you now see how many owners were found"
+   ],
+   "claims": [
+    {
+     "has": "An empty search shows the list",
+     "truth": "true"
+    },
+    {
+     "has": "A search by name with one hit still opens that owner directly",
+     "truth": "true"
+    },
+    {
+     "has": "Above the list you now see how many owners were found",
+     "truth": "false"
+    }
+   ]
+  }
+ ]
+}

@@ -43,8 +43,8 @@ const running = new Set<{ kill(): boolean }>();
 /** The editor closes: our questions end too. Only programs that we started. */
 export function stopOwnAi(): void { for (const p of running) p.kill(); }
 
-/** In the background nobody sees how much is used, so there is an end for each day. */
-export const CHECKS_A_DAY = 40;
+/** In the background nobody sees how much is used, so there is an end for each day. About 170 questions used up a real account on 30 December. */
+export const CHECKS_A_DAY = 15;
 export function countOwnAi(root: string, add = false, now = new Date()): number {
   const file = path.join(coderoofPaths(root).dir, 'own-ai.json'), day = now.toISOString().slice(0, 10);
   let n = 0;
@@ -93,7 +93,7 @@ export class OwnAiClient implements Asker {
         const result = out.split('\n').map(l => { try { const e = JSON.parse(l) as { event?: string; result?: Result }; return e.event === 'result' ? e.result : undefined; } catch { return undefined; /* half a line */ } }).filter(Boolean).pop();
         this.last.tokensIn += Number(result?.usage?.input_tokens) || 0; this.last.tokensOut += Number(result?.usage?.output_tokens) || 0;
         const why = `${result?.error ?? ''} ${err}`;
-        if (/quota|rate.?limit|resource.?exhausted|\b429\b/i.test(why)) { fail(new AiError('The limit of your Antigravity AI is used up for now.')); return; }
+        if (/quota|rate.?limit|resource.?exhausted|\b429\b/i.test(why)) { const back = /resets? in ((?:\d+\s*[dhm]\s*)+)/i.exec(`${why} ${out.slice(-4000)}`)?.[1].trim().replace(/([dhm])(?=\d)/g, '$1 '); fail(new AiError(`The limit of your Antigravity AI is used up${back ? `. It comes back in ${back}.` : ' for now.'}`)); return; }
         if (/log ?in|sign ?in|unauthenticated|credential/i.test(why) && result?.status !== 'SUCCESS') { fail(new AiError('Antigravity is not signed in. Run `agy login` in a terminal.')); return; }
         if (!result || result.status !== 'SUCCESS') { fail(new AiError('Antigravity gave no answer.')); return; }
         done(String(result.response ?? ''));

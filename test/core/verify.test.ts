@@ -227,7 +227,7 @@ describe.skipIf(!fs.existsSync(path.join(DIST, 'cli.js')) || !fs.existsSync(path
   it('checks the last answer, keeps the proof, and leaves the decision to the user', async () => {
     const file = path.join(root, '.coderoof/ledger.json');
     const { code, out } = await cli(['--trace']);
-    expect(code).toBe(0); expect(out).toMatch(/❌ Wrong[\s\S]*express-rate-limit[\s\S]*✅ Supported[\s\S]*format\.js:6/);
+    expect(code).toBe(0); expect(out).toMatch(/❌ Wrong[\s\S]*express-rate-limit[\s\S]*✅ True[\s\S]*format\.js:6/);
     const t = JSON.parse(fs.readFileSync(file, 'utf8')).turns[0];
     expect(t).toMatchObject({ status: 'DISAGREED', source: 'manual', verification: { wrong: 1, supported: 1, mode: 'offline' } });
     expect(JSON.parse((await cli(['--json'])).out).results).toHaveLength(2);
