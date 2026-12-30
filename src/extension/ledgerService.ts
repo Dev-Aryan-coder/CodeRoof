@@ -223,6 +223,8 @@ export class LedgerService implements vscode.Disposable {
   /** undefined: the user was not asked yet. */
   get autoCheck(): boolean | undefined { return readConfig(this.root).autoCheck; }
   setAutoCheck(on: boolean): void { writeConfig(this.root, { ...readConfig(this.root), autoCheck: on }); this.emitter.fire(); }
+  get autopilot(): 'off' | 'quick' | 'full' | undefined { return readConfig(this.root).autopilot; }
+  setAutopilot(mode: 'off' | 'quick' | 'full'): void { writeConfig(this.root, { ...readConfig(this.root), autopilot: mode, ...(mode === 'off' ? {} : { autoCheck: true }) }); this.emitter.fire(); }
   get ownAi(): 'off' | 'verify' | 'always' | undefined { return readConfig(this.root).ownAi; }
   setOwnAi(mode: 'off' | 'verify' | 'always'): void { writeConfig(this.root, { ...readConfig(this.root), ownAi: mode }); this.emitter.fire(); }
   get recording(): boolean { return readConfig(this.root).recording; }

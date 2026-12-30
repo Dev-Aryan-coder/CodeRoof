@@ -33,6 +33,17 @@ export function stillWorking(root: string, turn: Pick<Turn, 'sessionId' | 'stepI
   return null;
 }
 
+/** The user asked something new, and the answer to it is not finished. `after` = the last question that we have recorded. */
+export function newQuestion(root: string, chat: string, after: number, transcript: string | undefined, now = Date.now()): Busy | null {
+  if (!transcript || !isSafeTranscriptPath(transcript) || !fs.existsSync(transcript)) return null;
+  const asked = parseTranscript(fs.readFileSync(transcript, 'utf8')).filter(s => s.type === 'USER_INPUT' && s.source === 'USER_EXPLICIT').pop(), at = Date.parse(asked?.created_at ?? '');
+  if (!asked || asked.step_index <= after || now - fs.statSync(transcript).mtimeMs > WRITING_MS) return null;
+  const e = lastEvent(root, chat);
+  // Finished, but never recorded: one of our own commands, or recording was paused.
+  if (e && e.fullyIdle !== false && Date.parse(e.ts) >= at) return null;
+  return { why: 'writing', since: asked.created_at ?? null };
+}
+
 const YES = /^(?:(?:yes|yep|yeah|yup|ya|ok|okay|okey|kk?|sure|a+g+r+e*d*|agreed|agree|right|correct|fine|good|great|perfect|nice|cool|sounds good|looks good|go|go ahead|go on|do it|do that|do this|do all|do both|both|all|all of (?:it|them)|start|start it|continue|proceed|next|build|build it|build both|make it|let'?s (?:go|do it|start)|please|pls|plz|now|then|and|it|this|that|first|one|option|number|step|part|haan?|ji|theek hai|thik hai|kar ?do|karo|chalo|\d+|[a-d])[\s,.!:;&+-]*)+$/i;
 /** "agrred", "ok do it", "build 1 and 2": the real task stands in the message before. */
 export const shortYes = (prompt: string) => { const p = prompt.replace(/[^\p{L}\p{N}\s,.!:;&'+-]/gu, ' ').trim(); return !!p && p.length <= 80 && YES.test(p); };
@@ -65,7 +76,7 @@ export function mergeFiles(lists: readonly (readonly TurnFile[] | null)[]): Turn
   return lists.some(l => l) ? [...out.values()] : null;
 }
 
-export interface Earlier { /** What was said before, newest last. */ text: string; /** Where the wishes stand: in the offer that the user agreed to, in the first of the earlier messages, or in the message itself. */ wishes: 'offer' | 'before' | 'message' }
+export interface Earlier { /** What was said before, newest last. */ text: string; /** Where the wishes stand: in the offer that the user agreed to, in the first of the earlier messages, in the message itself, or in all messages together. */ wishes: 'offer' | 'before' | 'message' | 'several' }
 /** For short messages: what the user and the assistant said right before. A long message explains itself. */
 export function earlierTalk(turn: Turn, turns: readonly Turn[], max = 9000): Earlier | null {
   const say = (t: Turn, room: number) => `The user: ${t.prompt.trim().slice(0, 1500)}\nThe assistant: ${t.answer.trim().slice(0, Math.max(500, room))}`;
@@ -78,4 +89,14 @@ export function earlierTalk(turn: Turn, turns: readonly Turn[], max = 9000): Ear
   if (turn.prompt.trim().length > 160) return null;
   const last = turns.filter(t => t.sessionId === turn.sessionId && t.stepIndex < turn.stepIndex).sort((a, b) => b.stepIndex - a.stepIndex)[0];
   return last ? { text: say(last, max - 1500), wishes: 'message' } : null;
+}
+
+/** For Autopilot: one piece of work with several requests, for example five quick prompts. Null: one answer, use the normal way. */
+export function pieceTalk(piece: readonly Turn[], turns: readonly Turn[], max = 9000): Earlier | null {
+  if (piece.length < 2) return null;
+  const last = piece[piece.length - 1], head = noTask(piece[0].prompt) ? wholeWork(piece[0], turns).root : null, before = piece.slice(0, -1);
+  // Only "ok" and "thanks" after one task: the normal way knows that better.
+  if (piece.filter(t => !noTask(t.prompt)).length + (head ? 1 : 0) < 2) return null;
+  const room = Math.floor(max / (before.length + (head ? 2 : 1)));
+  return { wishes: 'several', text: [...(head ? [head] : []), ...before].filter(t => t !== last).map(t => `The user: ${t.prompt.trim().slice(0, Math.floor(room * .5))}\nThe assistant: ${t.answer.trim().slice(0, Math.floor(room * (t === head ? .9 : .4)))}`).join('\n\n') };
 }

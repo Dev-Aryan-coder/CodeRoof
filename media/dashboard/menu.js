@@ -20,6 +20,7 @@
     spark: I('<path d="M8 1.5v3M8 11.5v3M1.5 8h3M11.5 8h3M3.5 3.5l2 2M10.5 10.5l2 2M12.5 3.5l-2 2M5.5 10.5l-2 2"/>'),
     user: I('<circle cx="8" cy="5.5" r="2.5"/><path d="M3 14c.8-2.7 2.7-4 5-4s4.2 1.3 5 4"/>'),
     bell: I('<path d="M4 11V7a4 4 0 0 1 8 0v4l1 1.5H3z"/><path d="M6.5 14h3"/>'),
+    shield: I('<path d="M8 1.5 13 3.5v4c0 3.2-2 5.6-5 7-3-1.4-5-3.8-5-7v-4z"/><path d="m5.8 8 1.6 1.6 2.9-3.1"/>'),
     logs: I('<path d="M3 2.5h10v11H3z"/><path d="M5.5 5.5h5M5.5 8h5M5.5 10.5h3"/>'),
   };
   /** @param {string} cmd @param {string} icon @param {string} label @param {string} [sub] @param {number} [badge] */
@@ -51,6 +52,7 @@
         </div>
         ${todo ? `<button class="todo" data-view="NEEDS_REVIEW">${ICON.review}<span>Decide now</span><span class="n">${todo}</span></button>`
           : `<button class="todo done" disabled>${ICON.review}<span>All caught up</span></button>`}
+        <button class="pilot ${s.autopilot?.on ? 'on' : ''}" data-cmd="toggleAutopilot" title="${s.autopilot?.on ? 'Click to switch Autopilot off' : 'Click to switch Autopilot on'}">${ICON.shield}<span class="label">Autopilot<small>${esc(s.autopilot?.line)}</small></span><span class="switch"><i></i></span></button>
       </div>
       <div class="section"><h4>View</h4>
         ${item('openDashboard', ICON.dash, 'Open Dashboard', `${s.total} answers · search, filter, bulk actions`)}

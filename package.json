@@ -2,7 +2,7 @@
   "name": "coderoof",
   "displayName": "CodeRoof",
   "description": "Your AI says it is done. CodeRoof checks: every claim of an AI answer is compared with your real code, with proof. Made for Antigravity.",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "publisher": "coderoof",
   "license": "SEE LICENSE IN LICENSE",
   "repository": { "type": "git", "url": "https://github.com/Dev-Aryan-coder/CodeRoof.git" },
@@ -159,6 +159,11 @@
         "title": "Let My Antigravity AI Check in the Background…",
         "category": "CodeRoof",
         "icon": "$(sparkle)"
+      },
+      {
+        "command": "coderoof.toggleAutopilot",
+        "title": "Autopilot (On / Off)",
+        "category": "CodeRoof"
       },
       {
         "command": "coderoof.toggleAutoCheck",

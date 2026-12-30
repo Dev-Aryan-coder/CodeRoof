@@ -132,6 +132,8 @@ export interface ProjectConfig {
   autoCheck?: boolean;
   /** The user's own Antigravity reads what we cannot check: after "Verify", or after every answer that changed files. Not set: not asked yet. */
   ownAi?: 'off' | 'verify' | 'always';
+  /** Everything by itself: quick checks after each answer, a deep check for risky work. 'quick' = without the own AI. Not set: not asked yet. */
+  autopilot?: 'off' | 'quick' | 'full';
 }
 
 export const DEFAULT_CONFIG: ProjectConfig = { version: 1, recording: true, mode: 'dev' };

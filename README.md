@@ -122,6 +122,7 @@ flowchart LR
 - **Tools:** read lines, search code, find a file, look up a package, see what changed. All of them only read.
 - **Memory:** decisions that you agreed with. It warns when an answer goes against one ("You agreed on PostgreSQL. This answer uses MySQL").
 - **Check by itself (you switch it on):** right after "Done!", our own program compares the answer with the files. Clear lies go back to the assistant once. In our live test Antigravity answered: "Correction: neither change was actually made."
+- **Autopilot (one switch):** the user only goes on prompting. After each answer the checks without AI run. When a piece of work is finished and touches something risky (login, money, stored data, input from outside, a lot of code), one deep check follows, at most 4 a day. Rules decide this, not an AI. It speaks up only when something is serious, and it stops sending a kind of message that the user marked as not useful three times.
 - **Deep check (a click):** "what happens when somebody uses this?" It compares your request with the result, says what is still to do before it works, and plays real situations through the code. We let Antigravity build one feature in a React website, a Spring backend and a FastAPI + React app. The deep check found, for example, that a new API answers `"id": null`, and that sorting by date only sorts the newest 100 entries. We compared the findings with the code, but did not run these projects.
 - **No shortcuts, no broken calls:** Verify also looks at the new code itself, without AI. It finds `TODO`, empty functions and swallowed errors, and pages that call an address which your API does not have.
 - **Human approval:** before anything is sent to an AI, and before your tests are started. The last decision is always yours.
@@ -261,6 +262,7 @@ Optional, finds more: **CodeRoof: My AI** (your own Antigravity without a key, o
 | Without a key | Nothing |
 | With an AI key | The answer and small pieces of code (at most 40 lines each), after you said yes for this project. Known kinds of passwords and keys are masked. Every request is listed in `.coderoof/sent-log.jsonl` |
 | With your own Antigravity | The answer and the code that the open points are about, after you said yes for this project. Masked and listed in the same way |
+| Autopilot | Without AI: nothing. With your own Antigravity, after you said yes for this project: the changed files and the files around them, at most 4 times a day. Masked and listed in the same way |
 | "Explain files" (you click it) | Whole files, to the AI that you choose. Asked every time. Masked and listed in the same way |
 | Traces | Step names, times, counts and verdicts. **No text and no code**, except for our invented sample project |
 | Never | `.env` and key files |

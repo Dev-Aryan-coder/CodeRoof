@@ -7,6 +7,7 @@ import { hookLogTail, resetProjectData } from '../core/reset';
 import { isConnected } from '../core/config';
 import { addGitignoreEntry, connectProject, gitignoreNeedsEntry, installTools, updateHooks } from '../core/install';
 import { registerRepairCommands } from './repairCommands';
+import { Autopilot } from './autopilotService';
 import { AccountService } from './accountService';
 import { ClassifierService } from './classifierService';
 import { DashboardPanel } from './dashboardPanel';
@@ -29,6 +30,7 @@ import { CodeRoofStatusBar } from './ui/statusBar';
 
 let output: vscode.OutputChannel;
 let own: OwnAiCheck | undefined;
+let pilot: Autopilot | undefined;
 let ledger: LedgerService | undefined;
 let watcher: InboxWatcher | undefined;
 let tree: LedgerTreeProvider;
@@ -53,6 +55,7 @@ function projectRoot(): string | undefined {
 
 function stopRecordingSession() {
   watcher?.dispose();
+  pilot?.setLedger(undefined);
   ledger?.dispose();
   watcher = undefined;
   ledger = undefined;
@@ -77,7 +80,7 @@ function startRecordingSession(root: string) {
   const problem = l.loadProblem();
   if (problem) { log(problem); void vscode.window.showWarningMessage(problem); }
   checkNodeOnPath();
-  watcher = new InboxWatcher(l, log, ids => own?.captured(l, ids));
+  watcher = new InboxWatcher(l, log, ids => { own?.captured(l, ids); void pilot?.captured(l, ids); });
   tree.setLedger(l);
   statusBar.setLedger(l);
   viewer.setLedger(l);
@@ -86,6 +89,7 @@ function startRecordingSession(root: string) {
   recap.setLedger(l);
   decisions.setLedger(l);
   evidence.setLedger(l);
+  pilot?.setLedger(l);
   // One-line summary at the top of the sidebar.
   const summarize = () => {
     const c = l.counts();
@@ -172,7 +176,12 @@ export function activate(context: vscode.ExtensionContext) {
     { dispose: stopRecordingSession },
   );
   own = new OwnAiCheck(log, distDir);
-  context.subscriptions.push(own);
+  pilot = new Autopilot(log, own, () => menu.refresh());
+  menu.autopilotLine = l => pilot?.line(l) ?? '';
+  context.subscriptions.push(own, pilot,
+    vscode.commands.registerCommand('coderoof.toggleAutopilot', async () => {
+      if (ledger && pilot) { await pilot.toggle(ledger); menu.refresh(); } else void vscode.window.showWarningMessage('CodeRoof: connect a project first.');
+    }));
   log('CodeRoof activated.');
 
   const root = projectRoot();

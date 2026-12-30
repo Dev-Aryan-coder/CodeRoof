@@ -153,6 +153,40 @@ exports.run = async function run_() {
     assert.equal(fs.readFileSync(p(file), 'utf8'), code, 'the file was changed');
   });
 
+  // A chat as Antigravity writes it, and the event of our hook. Nobody clicks anything after the switch.
+  // With the real Antigravity account, and the deep check: CODEROOF_SMOKE_AUTO=1 npm run smoke
+  const withAi = !!process.env.CODEROOF_SMOKE_AUTO;
+  await step(`Autopilot: one switch, then it checks by itself and tells what is not true${withAi ? ', with a deep check' : ''}`, async () => {
+    const choice = withAi ? 'Switch On' : 'Only Without AI', cfg = p('.coderoof', 'config.json'), mem = p('.coderoof', 'autopilot.json'), before = fs.readFileSync(cfg, 'utf8');
+    ANSWERS.push(choice); await run('coderoof.toggleAutopilot'); ANSWERS.splice(ANSWERS.indexOf(choice), 1);
+    assert.equal(JSON.parse(fs.readFileSync(cfg, 'utf8')).autopilot, withAi ? 'full' : 'quick');
+    const ago = min => new Date(Date.now() - min * 60000).toISOString(), chat = 'smoke-autopilot', log = path.join(path.dirname(ROOT), 'transcript_full.jsonl'), file = p('src', 'login.js');
+    fs.writeFileSync(mem, JSON.stringify({ ...JSON.parse(fs.readFileSync(mem, 'utf8')), since: ago(30) }));
+    const code = "const tries = new Map();\nfunction login(req, res, users) {\n  const ip = req.headers['x-forwarded-for'] || req.socket.remoteAddress;\n  const n = (tries.get(ip) || 0) + 1;\n  tries.set(ip, n);\n  if (n > 5) return res.status(429).end();\n  const user = users.find(u => u.email === req.body.email);\n  if (user.password !== req.body.password) return res.status(401).end();\n  res.cookie('session', String(user.id));\n  res.json({ ok: true, user });\n}\nmodule.exports = { login };\n";
+    fs.writeFileSync(file, code);
+    fs.writeFileSync(log, [
+      { step_index: 0, source: 'USER_EXPLICIT', type: 'USER_INPUT', status: 'DONE', created_at: ago(6), content: '<USER_REQUEST>\nadd a login with a limit of 5 tries\n</USER_REQUEST>' },
+      { step_index: 1, source: 'MODEL', type: 'PLANNER_RESPONSE', status: 'DONE', created_at: ago(5.8), tool_calls: [{ name: 'write_file', args: { Path: file, Content: code } }] },
+      { step_index: 2, source: 'MODEL', type: 'GENERIC', status: 'DONE', created_at: ago(5.6), content: 'Created file.' },
+      { step_index: 3, source: 'MODEL', type: 'PLANNER_RESPONSE', status: 'DONE', created_at: ago(5.5), content: 'Done! I created `src/login.js` with `login()`, and I installed `bcrypt` for the passwords.' },
+    ].map(x => JSON.stringify(x)).join('\n') + '\n');
+    const old = new Date(Date.now() - 5 * 60000); fs.utimesSync(log, old, old);
+    const from = prompts.length;
+    fs.appendFileSync(p('.coderoof', 'inbox.jsonl'), JSON.stringify({ v: 1, event: 'Stop', conversationId: chat, transcriptPath: log, fullyIdle: true, ts: ago(5) }) + '\n');
+    await waitFor('the quick check', () => ledger().turns.some(t => t.sessionId === chat && t.verification), 45000);
+    await waitFor('the message about bcrypt', () => prompts.slice(from).some(m => /bcrypt.*not true/.test(m)), 5000);
+    assert.ok(!prompts.slice(from).some(m => /new AI answer|New answer/i.test(m)), 'the message after every answer is still there');
+    await waitFor('the piece of work is done', () => JSON.parse(fs.readFileSync(mem, 'utf8')).marks[chat] === 0, 45000);
+    if (withAi) {
+      const t = () => ledger().turns.find(x => x.sessionId === chat);
+      await waitFor('the result of the deep check', () => t().deep && !t().deep.reading, 300000);
+      steps.push(`    autopilot, by itself: ${t().deep.problems.map(x => `${x.serious}: ${x.title}`).join(' | ')} (${t().deep.seconds} s). Said: ${prompts.slice(from).join(' || ')}. ${JSON.parse(fs.readFileSync(mem, 'utf8')).last}`);
+    } else assert.equal(ledger().turns.find(x => x.sessionId === chat).deep ?? null, null, 'a deep check without a yes');
+    await run('coderoof.toggleAutopilot');
+    assert.equal(JSON.parse(fs.readFileSync(cfg, 'utf8')).autopilot, 'off');
+    fs.rmSync(file); fs.writeFileSync(cfg, before);
+  });
+
   await step('Explain files offers the own AI and never asks for an account', async () => {
     const from = prompts.length;
     await run('coderoof.explainCodebaseCloud'); // the last question is not answered with yes, so nothing is sent

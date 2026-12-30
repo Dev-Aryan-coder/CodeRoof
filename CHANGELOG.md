@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.14.0
+- **New: Autopilot.** Most people go on prompting and never click "Verify". One switch at the top of the side bar, and CodeRoof does it by itself:
+  - **After each answer that changed files**, when the AI is really finished: the checks without AI. Untrue sentences, calls to addresses that do not exist, unfinished code.
+  - **When a piece of work is finished and risky**, one deep check with your own Antigravity AI. Risky means: login, money, stored data, input from outside, or a lot of new code. Our own rules decide this, no AI. A colour or a text never uses your limit.
+  - **Five quick prompts are one piece of work**: it waits until the chat was quiet for 3 minutes (or 25 minutes when you never stop), and never checks while the AI works. At most 4 deep checks a day.
+  - **You get a message only when something is serious**, with "Copy Repair Prompt". The message after every answer goes away. Everything else stands in the dashboard.
+  - **It learns:** after three times "Not Useful", this kind of message stays silent. This is kept in your project and never leaves your computer.
+- CodeRoof offers it once, after the first answer that changed files. "Only Without AI" is possible too.
+
 ## 0.13.0
 Found in a real test by a person:
 - **"this works" and "thanks" are understood.** Such a message wants nothing new, so the Deep check looks at the whole piece of work before it: all files of these answers, and the request or the list where it began.

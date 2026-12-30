@@ -12,7 +12,7 @@ import { ClassifierService } from './classifierService';
 import { LedgerService } from './ledgerService';
 
 const ALLOWED = new Set([
-  'connect', 'openDashboard', 'reviewQueue', 'ingestNow', 'exportReport', 'exportCodeReport', 'toggleRecording', 'toggleAutoCheck', 'ownAi',
+  'connect', 'openDashboard', 'reviewQueue', 'ingestNow', 'exportReport', 'exportCodeReport', 'toggleRecording', 'toggleAutoCheck', 'toggleAutopilot', 'ownAi',
   'chooseClassifier', 'account', 'chooseServer', 'signIn', 'setVerifyKey', 'showRecap', 'showLogs', 'openDecisions', 'loadDemoData', 'removeDemoData', 'createDemoProject', 'scanCodebase', 'explainCodebaseCloud', 'exportCodebaseGuide',
 ]);
 
@@ -23,6 +23,7 @@ export interface MenuState {
   project: string | null;
   recording: boolean;
   autoCheck: boolean;
+  autopilot: { on: boolean; line: string };
   ownAi: 'off' | 'verify' | 'always';
   counts: StatusCounts | null;
   total: number;
@@ -40,6 +41,7 @@ export interface MenuState {
 
 export class MenuViewProvider implements vscode.WebviewViewProvider, vscode.Disposable {
   static readonly viewId = 'coderoof.menu';
+  autopilotLine: (l: LedgerService) => string = () => '';
   private view?: vscode.WebviewView;
   private ledger?: LedgerService;
   private ledgerSub?: vscode.Disposable;
@@ -99,6 +101,7 @@ export class MenuViewProvider implements vscode.WebviewViewProvider, vscode.Disp
       project: l ? path.basename(l.root) : null,
       recording: l?.recording ?? false,
       autoCheck: l?.autoCheck === true,
+      autopilot: { on: l?.autopilot === 'quick' || l?.autopilot === 'full', line: l ? this.autopilotLine(l) : '' },
       ownAi: l?.ownAi ?? 'off',
       counts: l ? l.counts() : null,
       total: l ? l.turns().length : 0,

@@ -4,17 +4,17 @@
 import * as vscode from 'vscode';
 import { summarize, verifyAnswer } from '../core/verify';
 import { allowSend, consentText, logSent, maySend } from '../core/verify/consent';
-import { earlierTalk, mergeFiles, wholeWork } from '../core/verify/context';
+import { earlierTalk, mergeFiles, pieceTalk, wholeWork } from '../core/verify/context';
 import { repairPrompt } from '../core/verify/repair';
 import { checkAnyway } from './repairCommands';
 import { Changes } from '../core/verify/changes';
-import { deepCheck, deepLine } from '../core/verify/deep';
+import { DeepCheck, deepCheck, deepLine } from '../core/verify/deep';
 import { CHECKS_A_DAY, countOwnAi, ownAi, OwnAiClient, stopOwnAi } from '../core/verify/ownAi';
 import { ProjectTools } from '../core/verify/tools';
 import { foundLine, sumUp } from '../core/verify/label';
 import { ClaimResult } from '../core/verify/types';
 import { openTracer } from '../core/telemetry';
-import { TurnStatus } from '../core/types';
+import { Turn, TurnStatus } from '../core/types';
 import { LedgerService } from './ledgerService';
 import { turnUri } from './turnViewer';
 
@@ -44,7 +44,7 @@ export class OwnAiCheck implements vscode.Disposable {
 
   /** New answers from the chat. Only those that changed files, and only if the user wants it for every answer. */
   captured(l: LedgerService, ids: readonly string[]): void {
-    if (l.ownAi !== 'always') return;
+    if (l.ownAi !== 'always' || /quick|full/.test(l.autopilot ?? '')) return; // Autopilot does this in a calmer way
     for (const id of ids) { const t = l.get(id); if (t && !t.kind && t.wrote?.length) this.add(l, id); }
   }
 
@@ -59,7 +59,7 @@ export class OwnAiCheck implements vscode.Disposable {
   async deep(l: LedgerService, id: string): Promise<void> {
     const ai = ownAi(), turn = l.get(id);
     if (!turn) return;
-    if (this.thinking.has(id)) { void vscode.window.showInformationMessage('CodeRoof is already thinking about this answer.'); return; }
+    if (this.thinking.size) { void vscode.window.showInformationMessage('CodeRoof is already thinking about an answer. You get a message when it is finished.'); return; }
     if (!ai) { void vscode.window.showWarningMessage('CodeRoof: the deep check needs your own Antigravity AI. Its command line program (`agy`) was not found on this computer.'); return; }
     if (!maySend(l.root, ai)) {
       const pick = await vscode.window.showInformationMessage('Shall your own Antigravity AI think this answer through?', { modal: true, detail: consentText(ai) }, 'Allow for this project');
@@ -67,40 +67,51 @@ export class OwnAiCheck implements vscode.Disposable {
       allowSend(l.root, ai);
     }
     if (!(await checkAnyway(l, id))) return;
-    if (this.thinking.has(id)) return; // clicked twice while the question was open
+    if (this.thinking.size) return; // clicked twice while the question was open
     if (countOwnAi(l.root) >= CHECKS_A_DAY) { void vscode.window.showInformationMessage(`CodeRoof: ${CHECKS_A_DAY} checks with your Antigravity AI today. That is enough, it needs some of its limit for your chat.`); return; }
+    const was = turn.deep ?? null, show = () => vscode.window.showTextDocument(turnUri(id), { preview: true });
+    void vscode.window.showInformationMessage('CodeRoof: your Antigravity AI plays real situations through this code. You get a message when it is finished, usually after 1 to 3 minutes.');
+    const d = await this.think(l, id).catch(e => { if (!this.closed) void vscode.window.showWarningMessage(`CodeRoof, deep check: ${e instanceof Error ? e.message : String(e)}`); return null; });
+    if (!d || d === was) return;
+    const bad = d.problems.some(p => p.serious === 'high') || (!d.agreed && d.wishes.some(w => w.state === 'missing'));
+    void (bad ? vscode.window.showWarningMessage : vscode.window.showInformationMessage)(`CodeRoof, deep check: ${deepLine(d)}.`, 'Show', ...(repairPrompt({ deep: d }) ? ['Copy Repair Prompt'] : []), ...(d.problems.some(p => p.change) ? ['Suggested Code'] : [])).then(p => {
+      if (p === 'Show') void show();
+      if (p === 'Copy Repair Prompt') void vscode.commands.executeCommand('coderoof.copyRepair', id);
+      if (p === 'Suggested Code') void vscode.commands.executeCommand('coderoof.showSuggestion', id);
+    });
+    await show();
+  }
+
+  get isThinking(): boolean { return this.thinking.size > 0; }
+  /** The work itself, without questions and messages. `piece`: the answers that belong together, when Autopilot has found them. Null: not kept. Throws when the AI cannot help. */
+  async think(l: LedgerService, id: string, piece?: readonly Turn[]): Promise<DeepCheck | null> {
+    const ai = ownAi(), turn = l.get(id);
+    if (!ai || !turn || this.thinking.size) return null;
     countOwnAi(l.root, true);
-    const was = turn.deep ?? null, answer = turn.answer, show = () => vscode.window.showTextDocument(turnUri(id), { preview: true });
+    const was = turn.deep ?? null, answer = turn.answer;
     this.thinking.add(id);
     l.setDeep(id, { at: new Date().toISOString(), reading: true, wishes: [], before: [], problems: [], small: [], dropped: 0, more: 0, files: [], questions: 0, seconds: 0 });
     const status = vscode.window.setStatusBarMessage('$(sync~spin) CodeRoof: your Antigravity AI is thinking it through…');
-    void vscode.window.showInformationMessage('CodeRoof: your Antigravity AI plays real situations through this code. You get a message when it is finished, usually after 1 to 3 minutes.');
     let result = was;
     try {
       const { tracer, note } = openTracer(l.root, this.distDir);
       if (note) this.log(note);
-      const work = wholeWork(turn, l.turns()), first = work.turns[0], files = mergeFiles(work.turns.map(t => l.answerFiles(t.id)));
-      const whole = { ...turn, wrote: [...new Set(work.turns.flatMap(t => t.wrote ?? []))] };
+      const own = wholeWork(turn, l.turns()), several = piece && pieceTalk(piece, l.turns()), all = several ? [...piece] : own.turns, first = all[0], files = mergeFiles(all.map(t => l.answerFiles(t.id)));
+      const whole = { ...turn, wrote: [...new Set(all.flatMap(t => t.wrote ?? []))] };
       const tools = new ProjectTools(l.root, files ? new Changes(files, Date.parse(first.timestamp), false, l.earlierFiles(first.id)) : null), span = tracer.start('coderoof.deep', 'AGENT');
-      const d = await deepCheck(whole, tools, new OwnAiClient(ai, Date.now() + 460_000, s => logSent(l.root, s)), earlierTalk(turn, l.turns()), work.turns.length, async (name, kind, fn) => { const s = span.child(name, kind); try { const { value, info } = await fn((i, o) => s.content(i, o)); s.set(info); return value; } finally { s.end(); } });
+      const d = await deepCheck(whole, tools, new OwnAiClient(ai, Date.now() + 460_000, s => logSent(l.root, s)), several ?? earlierTalk(turn, l.turns()), all.length, async (name, kind, fn) => { const s = span.child(name, kind); try { const { value, info } = await fn((i, o) => s.content(i, o)); s.set(info); return value; } finally { s.end(); } });
       span.set({ wishes: d.wishes.length, problems: d.problems.length, dropped: d.dropped }); span.end();
       await tracer.finish();
-      if (this.closed) return;
-      if (l.get(id)?.answer !== answer) { this.log('Deep check: the answer changed meanwhile, the result was not kept.'); return; }
-      result = d;
+      if (this.closed) return null;
+      if (l.get(id)?.answer !== answer) { this.log('Deep check: the answer changed meanwhile, the result was not kept.'); return null; }
+      result = piece ? { ...d, auto: true } : d;
       this.log(`Deep check: ${deepLine(d)} (${d.questions} questions, ${d.seconds} seconds, ${d.dropped} thrown away)`);
-      const bad = d.problems.some(p => p.serious === 'high') || (!d.agreed && d.wishes.some(w => w.state === 'missing'));
-      void (bad ? vscode.window.showWarningMessage : vscode.window.showInformationMessage)(`CodeRoof, deep check: ${deepLine(d)}.`, 'Show', ...(repairPrompt({ deep: d }) ? ['Copy Repair Prompt'] : []), ...(d.problems.some(p => p.change) ? ['Suggested Code'] : [])).then(p => {
-        if (p === 'Show') void show();
-        if (p === 'Copy Repair Prompt') void vscode.commands.executeCommand('coderoof.copyRepair', id);
-        if (p === 'Suggested Code') void vscode.commands.executeCommand('coderoof.showSuggestion', id);
-      });
+      return result;
     } catch (e) {
       const why = e instanceof Error ? e.message : String(e);
       this.log(`Deep check failed: ${why}`);
-      if (!this.closed) void vscode.window.showWarningMessage(`CodeRoof, deep check: ${why}`);
+      throw e;
     } finally { this.thinking.delete(id); status.dispose(); if (l.get(id)) l.setDeep(id, result); }
-    if (result && result !== was) await show();
   }
 
   private async run(): Promise<void> {

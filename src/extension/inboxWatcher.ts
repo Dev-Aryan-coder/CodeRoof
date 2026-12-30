@@ -61,7 +61,7 @@ export class InboxWatcher implements vscode.Disposable {
       }
       // Live captures only — no popups for older messages caught up on startup or manual sync.
       this.tellAutoChecks(catchUp);
-      if (!catchUp) { notifyCaptured(this.ledger, res.addedIds, this.log); this.onCaptured(res.addedIds); }
+      if (!catchUp) { if (!/quick|full/.test(this.ledger.autopilot ?? '')) notifyCaptured(this.ledger, res.addedIds, this.log); this.onCaptured(res.addedIds); }
       if (res.skippedCommands) this.log(`Skipped ${res.skippedCommands} CodeRoof command(s).`);
       if (res.skippedPaused) this.log(`Skipped ${res.skippedPaused} message(s) sent while recording was paused.`);
       if (res.badLines) this.log(`${res.badLines} unreadable inbox line(s) moved to pending.jsonl.`);
@@ -83,6 +83,7 @@ export class InboxWatcher implements vscode.Disposable {
       if (e.sent[0]?.startsWith('not explained: ')) { this.log(`Explanation was not complete, ${e.sent.length} piece(s) went back to the AI: ${e.sent.join(' | ')}`); vscode.window.setStatusBarMessage(`$(sync) CodeRoof asked the AI to explain ${e.sent.length} more ${e.sent.length === 1 ? 'piece' : 'pieces'} of code`, 15_000); }
       else if (e.sent.length) { this.log(`Check by itself: ${e.sent.length} sentence(s) went back to the AI: ${e.sent.join(' | ')}`); vscode.window.setStatusBarMessage(`$(sync) CodeRoof sent ${e.sent.length} untrue ${e.sent.length === 1 ? 'sentence' : 'sentences'} back to the AI`, 15_000); }
       else if (e.left?.length) { this.log(`Check by itself: still not true: ${e.left.join(' | ')}`); void vscode.window.showWarningMessage(`CodeRoof: the AI corrected itself, but ${e.left.length === 1 ? 'one sentence is' : `${e.left.length} sentences are`} still not true: "${e.left[0]}"`); }
+      else if (/quick|full/.test(this.ledger.autopilot ?? '')) { this.log('Check by itself: the AI repaired it.'); vscode.window.setStatusBarMessage('$(check) CodeRoof found something untrue, and the AI repaired it', 15_000); }
       else { this.log('Check by itself: the AI repaired it.'); void vscode.window.showInformationMessage('CodeRoof found something untrue in the answer. The AI repaired it, and now nothing wrong is found.'); }
     }
   }

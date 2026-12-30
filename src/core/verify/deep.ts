@@ -25,7 +25,7 @@ export interface Wish { text: string; state: WishState; why: string; proof: stri
 export interface Problem { title: string; when: string; then: string; serious: 'high' | 'medium' | 'low'; steps: { place: string; text: string }[]; fix: string; /** Suggested code. Its old lines stand in the file, but nobody has run it. */ change?: Change }
 /** Something that the user has to do before it works: a migration, a key, an address that is still empty. */
 export interface Before { text: string; proof: string }
-export interface DeepCheck { at: string; /** Still at work, see stillReading. */ reading?: boolean; /** The message was only "ok", so the wishes come from the list that the user agreed to. */ agreed?: boolean; /** So many answers belong to this piece of work. */ answers?: number; wishes: Wish[]; before: Before[]; problems: Problem[]; /** Only the titles: true, but nobody is stopped by it. */ small: string[]; /** Problems of the first reader that had no real line, or that the second reader did not see. */ dropped: number; /** Confirmed, but not shown: too many warnings are read by nobody. */ more: number; files: string[]; questions: number; seconds: number }
+export interface DeepCheck { at: string; /** Still at work, see stillReading. */ reading?: boolean; /** The message was only "ok", so the wishes come from the list that the user agreed to. */ agreed?: boolean; /** So many answers belong to this piece of work. */ answers?: number; /** Started by Autopilot, not by a click. */ auto?: boolean; wishes: Wish[]; before: Before[]; problems: Problem[]; /** Only the titles: true, but nobody is stopped by it. */ small: string[]; /** Problems of the first reader that had no real line, or that the second reader did not see. */ dropped: number; /** Confirmed, but not shown: too many warnings are read by nobody. */ more: number; files: string[]; questions: number; seconds: number }
 
 const str = (v: unknown, max = 300) => (typeof v === 'string' ? redactSecrets(v.trim().replace(/\s+/g, ' ')).slice(0, max) : '');
 const list = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is Record<string, unknown> => !!x && typeof x === 'object') : []);
@@ -62,7 +62,7 @@ ${data(x.earlier.text)}
 
 ` : ''}The user asked for:
 ${data(x.asked)}
-${x.earlier ? (x.earlier.wishes === 'offer' ? '\nThis only agrees to what the assistant offered earlier. So the wishes in PART 1 are the single things of that offer: take each point by itself, as it was offered ("rate limit on login", "shared lists"), the most important ones first. Leave out what the assistant called optional or "instead".\n' : x.earlier.wishes === 'before' ? '\nThis message wants nothing new. The task stands in the first message of the earlier talk, so the wishes in PART 1 come from there.\n' : '\nThe earlier talk only helps you to understand this message. Wishes come from this message.\n') : ''}
+${x.earlier ? (x.earlier.wishes === 'offer' ? '\nThis only agrees to what the assistant offered earlier. So the wishes in PART 1 are the single things of that offer: take each point by itself, as it was offered ("rate limit on login", "shared lists"), the most important ones first. Leave out what the assistant called optional or "instead".\n' : x.earlier.wishes === 'several' ? '\nThis piece of work has several messages. The wishes in PART 1 come from ALL messages of the user, the earlier ones too. When two of them do not fit together, the later one counts.\n' : x.earlier.wishes === 'before' ? '\nThis message wants nothing new. The task stands in the first message of the earlier talk, so the wishes in PART 1 come from there.\n' : '\nThe earlier talk only helps you to understand this message. Wishes come from this message.\n') : ''}
 The assistant answered:
 ${data(x.answer)}
 
@@ -201,7 +201,7 @@ export function deepMarkdown(d: DeepCheck): string[] {
   const order = { missing: 0, partly: 1, open: 2, done: 3 };
   return [
     '', '## Deep check: what happens when somebody uses it?', '',
-    ...(d.answers ? [`Your message asked for nothing new, so CodeRoof looked at the whole piece of work: ${d.answers} answers.`, ''] : []),
+    ...(d.answers ? [d.auto ? `Autopilot looked at the whole piece of work: ${d.answers} answers.` : `Your message asked for nothing new, so CodeRoof looked at the whole piece of work: ${d.answers} answers.`, ''] : []),
     ...(d.before.length ? ['### Before it works, you must', '', ...d.before.flatMap((b, i) => [`${i + 1}. ${b.text}`, `   - ${b.proof}`]), ''] : []),
     ...(d.wishes.length ? [d.agreed ? '### You agreed to this list. What of it is there?' : '### Did you get what you asked for?', '', ...(d.agreed ? ['Not there does not have to be a mistake: the AI may do the list in steps. But you should know it.', ''] : []), ...[...d.wishes].sort((a, b) => order[a.state] - order[b.state]).flatMap(w => [`- ${WISH[w.state]}: ${w.text}`, ...(w.state === 'done' ? [] : [`  - ${w.why}`])]), ''] : []),
     '### What can go wrong', '',
