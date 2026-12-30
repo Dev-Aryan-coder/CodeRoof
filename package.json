@@ -2,7 +2,7 @@
   "name": "coderoof",
   "displayName": "CodeRoof",
   "description": "Your AI says it is done. CodeRoof checks: every claim of an AI answer is compared with your real code, with proof. Made for Antigravity.",
-  "version": "0.11.1",
+  "version": "0.12.0",
   "publisher": "coderoof",
   "license": "SEE LICENSE IN LICENSE",
   "repository": { "type": "git", "url": "https://github.com/Dev-Aryan-coder/CodeRoof.git" },
@@ -107,6 +107,16 @@
         "title": "Deep Check: What Happens When Somebody Uses It?",
         "category": "CodeRoof",
         "icon": "$(beaker)"
+      },
+      {
+        "command": "coderoof.copyRepair",
+        "title": "Copy Repair Prompt for the AI",
+        "category": "CodeRoof"
+      },
+      {
+        "command": "coderoof.showSuggestion",
+        "title": "Show Suggested Code",
+        "category": "CodeRoof"
       },
       {
         "command": "coderoof.verifyAnswer",
@@ -488,6 +498,14 @@
         },
         {
           "command": "coderoof.deepCheck",
+          "when": "coderoof.connected"
+        },
+        {
+          "command": "coderoof.copyRepair",
+          "when": "coderoof.connected"
+        },
+        {
+          "command": "coderoof.showSuggestion",
           "when": "coderoof.connected"
         },
         {

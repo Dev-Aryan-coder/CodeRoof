@@ -203,6 +203,12 @@ export class DashboardPanel implements vscode.Disposable {
         case 'deep':
           await vscode.commands.executeCommand('coderoof.deepCheck', m.id);
           break;
+        case 'repair':
+          await vscode.commands.executeCommand('coderoof.copyRepair', m.id);
+          return;
+        case 'suggestion':
+          await vscode.commands.executeCommand('coderoof.showSuggestion', m.id);
+          return;
         case 'verify':
           await vscode.commands.executeCommand('coderoof.verifyAnswer', m.id);
           break;

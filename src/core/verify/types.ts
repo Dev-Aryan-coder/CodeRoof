@@ -1,6 +1,8 @@
 // CodeRoof Verifier — checks whether the claims in an AI answer are true in the real project.
 // No vscode imports, no network here.
 
+import type { Found } from './shortcuts';
+
 export type ClaimKind = 'file' | 'symbol' | 'package' | 'route' | 'removed' | 'tests' | 'code' | 'other'
   /** "I did not touch x.js", "I only changed x.js" */
   | 'untouched' | 'only';
@@ -79,6 +81,8 @@ export interface VerifyRun {
   model: string | null;
   aiRequests: number;
   toolCalls: number;
+  /** Half-finished code and calls to addresses that do not exist. No sentence of the answer is about them. */
+  found: Found[];
   /** Why the AI part did not finish, or null. */
   stopped: string | null;
   ms: number;
@@ -93,6 +97,8 @@ export interface Verification {
   unknown: number;
   /** The user's own AI still reads the open points. Only believed for some minutes after `at`: the editor may have been closed. */
   reading?: boolean;
+  /** Half-finished code and broken calls in the new code. Not there: checked by an older version. */
+  found?: Found[];
   results: { text: string; verdict: VerdictKind; reason: string; proof: string | null; by: 'program' | 'ai'; lean?: 'supported' | 'wrong'; yours?: boolean }[];
 }
 

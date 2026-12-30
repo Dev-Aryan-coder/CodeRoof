@@ -74,6 +74,7 @@ export class LedgerService implements vscode.Disposable {
     const f = this.answerFiles(id);
     return f && toChanges(this.root, f);
   }
+  transcriptPath(sessionId: string): string | undefined { return this.store.getTranscriptPath(sessionId); }
   latest(): Turn | undefined { return this.store.latest(); }
   counts(): StatusCounts { return countByStatus(this.store.all()); }
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.12.0
+Most of it comes from one real test by a person ([the whole story](docs/DEEP-CHECK-EXAMPLE.md)):
+- **"And now?": Copy repair prompt.** One button below Verify and Deep check makes a ready message for your AI from everything that was found: what goes wrong, where, and the rules for the repair. Paste it into the chat.
+- **Suggested code.** A Deep check problem can come with code. You see your file on the left and the suggestion on the right. CodeRoof shows it only when the old lines really stand in your file, exactly once. Nobody has tested it, and nothing is changed by itself.
+- **"ok, agreed" is understood.** When your message only agrees to something, the Deep check compares the code with the list that you agreed to, point by point.
+- **It notices that the AI is not finished.** When a command still runs, or the AI still writes, CodeRoof tells you before it checks. A test run that hangs is noticed too.
+- **Verify finds half-finished code**, without AI: `TODO`, "rest of the code", empty functions, swallowed errors, switched-off tests, buttons that do nothing. Only in the lines that this answer wrote.
+- **Verify finds broken calls**, without AI: a page calls an address that your API does not have, or with the wrong method. Also when this answer renamed the address and forgot the page. In two real projects with 64 calls: no false alarm, and 32 of 36 calls that we broke on purpose were found (the other project of a team is only checked when it is in the same folder).
+
 ## 0.11.1
 - Every prompt shows its real time next to "5m ago", for example "5m ago · 2:35 PM". When it was not today, also the date. In the dashboard, the side bar and the review list.
 

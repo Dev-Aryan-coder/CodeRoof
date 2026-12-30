@@ -139,6 +139,17 @@ exports.run = async function run_() {
     steps.push(`    deep check: ${d.wishes.length} wishes, ${d.before.length} before, ${d.problems.length} problems, ${d.seconds} s`);
   });
 
+  await step('Repair prompt is copied, suggested code opens next to the file, and the file stays as it is', async () => {
+    const f = p('.coderoof', 'ledger.json'), file = 'src/app.js', code = fs.readFileSync(p(file), 'utf8'), old = code.split(/\r?\n/).find(l => l.trim().length > 12 && code.split(l).length === 2);
+    const l = ledger(), t = l.turns.find(x => !x.kind);
+    t.deep = { at: new Date().toISOString(), wishes: [], before: [], small: [], dropped: 0, more: 0, files: [file], questions: 2, seconds: 1, problems: [{ title: 'smoke problem', when: 'w', then: 't', serious: 'high', steps: [{ place: `${file}:1  x`, text: 'x' }], fix: 'idea', change: { file, line: 1, old, new: `${old} // smoke suggestion` } }] };
+    fs.writeFileSync(f, JSON.stringify(l));
+    await waitFor('the repair prompt in the clipboard', async () => { await run('coderoof.copyRepair', t.id); return /1\. smoke problem\./.test(await vscode.env.clipboard.readText()); });
+    await run('coderoof.showSuggestion', t.id);
+    await waitFor('the suggestion next to the file', () => vscode.workspace.textDocuments.some(d => d.uri.scheme === 'coderoof-suggestion' && d.getText().includes('// smoke suggestion')));
+    assert.equal(fs.readFileSync(p(file), 'utf8'), code, 'the file was changed');
+  });
+
   await step('Explain files offers the own AI and never asks for an account', async () => {
     const from = prompts.length;
     await run('coderoof.explainCodebaseCloud'); // the last question is not answered with yes, so nothing is sent

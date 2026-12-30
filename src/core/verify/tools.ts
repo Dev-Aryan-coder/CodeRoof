@@ -211,6 +211,12 @@ export class ProjectTools {
     return this.code.get(rel)!;
   }
 
+  /** The file as it is, comments too. Null when we may not read it. */
+  whole(rel: string): string | null {
+    const s = this.safe(rel);
+    try { return 'why' in s || fs.statSync(s.abs).size > MAX_BYTES ? null : fs.readFileSync(s.abs, 'utf8'); } catch { return null; }
+  }
+
   /** Like codeLines, but texts in quotation marks are blank too: "rateLimit() later" is no function. */
   bareLines(rel: string): string[] | null {
     if (!this.bare.has(rel)) {

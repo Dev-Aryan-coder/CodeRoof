@@ -61,6 +61,8 @@ We let Antigravity rebuild a small task app: login, SQLite, rate limit, 16 files
 
 **We tried it:** login try 31 was blocked. The next 40, each with an invented address, all went through. Of the five problems it described we tried four, and all four really happen. [The whole report, and what it got wrong](docs/DEEP-CHECK-EXAMPLE.md)
 
+Since version 0.12.0 it also suggests the repair as code, and one button copies a ready message for your AI. We put four of its suggestions into a copy of this project: all four repaired the problem.
+
 ---
 
 ## Our entry for the track: a practice world that liars do not pass
@@ -111,6 +113,7 @@ flowchart LR
 - **Memory:** decisions that you agreed with. It warns when an answer goes against one ("You agreed on PostgreSQL. This answer uses MySQL").
 - **Check by itself (you switch it on):** right after "Done!", our own program compares the answer with the files. Clear lies go back to the assistant once. In our live test Antigravity answered: "Correction: neither change was actually made."
 - **Deep check (a click):** "what happens when somebody uses this?" It compares your request with the result, says what is still to do before it works, and plays real situations through the code. We let Antigravity build one feature in a React website, a Spring backend and a FastAPI + React app. The deep check found, for example, that a new API answers `"id": null`, and that sorting by date only sorts the newest 100 entries. We compared the findings with the code, but did not run these projects.
+- **No shortcuts, no broken calls:** Verify also looks at the new code itself, without AI. It finds `TODO`, empty functions and swallowed errors, and pages that call an address which your API does not have.
 - **Human approval:** before anything is sent to an AI, and before your tests are started. The last decision is always yours.
 
 ## How our agent avoids hallucinating
@@ -256,7 +259,7 @@ We attacked our own agent with 35 tricks, and 19 got through the first time. All
 
 ## Stack
 
-TypeScript, Node.js, esbuild · Groq (`gpt-oss-120b`, second reader `gpt-oss-20b`) or OpenRouter, or a local model · Future AGI: `@traceai/fi-core` and `agent-learning-kit` · Antigravity / VS Code extension API · Vitest, more than 560 tests, and a test in the real editor
+TypeScript, Node.js, esbuild · Groq (`gpt-oss-120b`, second reader `gpt-oss-20b`) or OpenRouter, or a local model · Future AGI: `@traceai/fi-core` and `agent-learning-kit` · Antigravity / VS Code extension API · Vitest, more than 600 tests, and a test in the real editor
 
 ## What existed before, and what is new
 

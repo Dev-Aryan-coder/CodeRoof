@@ -6,6 +6,7 @@ import { deleteResets, deleteStoredCode, markActive, mb, oldAnswers, removeFromP
 import { hookLogTail, resetProjectData } from '../core/reset';
 import { isConnected } from '../core/config';
 import { addGitignoreEntry, connectProject, gitignoreNeedsEntry, installTools, updateHooks } from '../core/install';
+import { registerRepairCommands } from './repairCommands';
 import { AccountService } from './accountService';
 import { ClassifierService } from './classifierService';
 import { DashboardPanel } from './dashboardPanel';
@@ -188,6 +189,7 @@ export function activate(context: vscode.ExtensionContext) {
   registerDemoCommands(context, { ledger: () => ledger, log, hookJs: path.join(distDir, 'hook.js'), openDashboard: () => dashboard.show() });
   registerClassifierCommands(context, classifier, () => ledger, log, refreshClassifierInfo);
   registerReportCommands(context, () => ledger, log);
+  registerRepairCommands(context, () => ledger, log);
   registerCodebaseCommands(context, () => ledger, log, account);
   void refreshClassifierInfo();
   // Pick up plan changes made on the website (e.g. an upgrade) when the IDE starts.

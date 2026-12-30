@@ -4,11 +4,14 @@
 import * as vscode from 'vscode';
 import { summarize, verifyAnswer } from '../core/verify';
 import { allowSend, consentText, logSent, maySend } from '../core/verify/consent';
+import { earlierTalk } from '../core/verify/context';
+import { repairPrompt } from '../core/verify/repair';
+import { checkAnyway } from './repairCommands';
 import { Changes } from '../core/verify/changes';
 import { deepCheck, deepLine } from '../core/verify/deep';
 import { CHECKS_A_DAY, countOwnAi, ownAi, OwnAiClient, stopOwnAi } from '../core/verify/ownAi';
 import { ProjectTools } from '../core/verify/tools';
-import { sumUp } from '../core/verify/label';
+import { foundLine, sumUp } from '../core/verify/label';
 import { ClaimResult } from '../core/verify/types';
 import { openTracer } from '../core/telemetry';
 import { TurnStatus } from '../core/types';
@@ -63,6 +66,8 @@ export class OwnAiCheck implements vscode.Disposable {
       if (!pick) return;
       allowSend(l.root, ai);
     }
+    if (!(await checkAnyway(l, id))) return;
+    if (this.thinking.has(id)) return; // clicked twice while the question was open
     if (countOwnAi(l.root) >= CHECKS_A_DAY) { void vscode.window.showInformationMessage(`CodeRoof: ${CHECKS_A_DAY} checks with your Antigravity AI today. That is enough, it needs some of its limit for your chat.`); return; }
     countOwnAi(l.root, true);
     const was = turn.deep ?? null, answer = turn.answer, show = () => vscode.window.showTextDocument(turnUri(id), { preview: true });
@@ -75,15 +80,19 @@ export class OwnAiCheck implements vscode.Disposable {
       const { tracer, note } = openTracer(l.root, this.distDir);
       if (note) this.log(note);
       const files = l.answerFiles(id), tools = new ProjectTools(l.root, files ? new Changes(files, Date.parse(turn.timestamp), false, l.earlierFiles(id)) : null), span = tracer.start('coderoof.deep', 'AGENT');
-      const d = await deepCheck(turn, tools, new OwnAiClient(ai, Date.now() + 400_000, s => logSent(l.root, s)), async (name, kind, fn) => { const s = span.child(name, kind); try { const { value, info } = await fn((i, o) => s.content(i, o)); s.set(info); return value; } finally { s.end(); } });
+      const d = await deepCheck(turn, tools, new OwnAiClient(ai, Date.now() + 400_000, s => logSent(l.root, s)), earlierTalk(turn, l.turns()), async (name, kind, fn) => { const s = span.child(name, kind); try { const { value, info } = await fn((i, o) => s.content(i, o)); s.set(info); return value; } finally { s.end(); } });
       span.set({ wishes: d.wishes.length, problems: d.problems.length, dropped: d.dropped }); span.end();
       await tracer.finish();
       if (this.closed) return;
       if (l.get(id)?.answer !== answer) { this.log('Deep check: the answer changed meanwhile, the result was not kept.'); return; }
       result = d;
       this.log(`Deep check: ${deepLine(d)} (${d.questions} questions, ${d.seconds} seconds, ${d.dropped} thrown away)`);
-      const bad = d.problems.some(p => p.serious === 'high') || d.wishes.some(w => w.state === 'missing');
-      void (bad ? vscode.window.showWarningMessage : vscode.window.showInformationMessage)(`CodeRoof, deep check: ${deepLine(d)}.`, 'Show').then(p => { if (p) void show(); });
+      const bad = d.problems.some(p => p.serious === 'high') || (!d.agreed && d.wishes.some(w => w.state === 'missing'));
+      void (bad ? vscode.window.showWarningMessage : vscode.window.showInformationMessage)(`CodeRoof, deep check: ${deepLine(d)}.`, 'Show', ...(repairPrompt({ deep: d }) ? ['Copy Repair Prompt'] : []), ...(d.problems.some(p => p.change) ? ['Suggested Code'] : [])).then(p => {
+        if (p === 'Show') void show();
+        if (p === 'Copy Repair Prompt') void vscode.commands.executeCommand('coderoof.copyRepair', id);
+        if (p === 'Suggested Code') void vscode.commands.executeCommand('coderoof.showSuggestion', id);
+      });
     } catch (e) {
       const why = e instanceof Error ? e.message : String(e);
       this.log(`Deep check failed: ${why}`);
@@ -123,20 +132,23 @@ export class OwnAiCheck implements vscode.Disposable {
       // The AI went on writing: this result belongs to an older text.
       if (now.answer !== answer) { if (tries < 1) this.add(l, id, undefined, tries + 1); return; }
       if (run.stopped) this.log(`Background check stopped: ${run.stopped}`);
-      const v = summarize(run), better = known(v.results) > known(before ?? []); // "probably true" that became "true" counts too
+      const v = summarize(run);
+      if (before && now.verification?.found) v.found = now.verification.found; // the second round looks only at the open points
+      const better = known(v.results) > known(before ?? []); // "probably true" that became "true" counts too
       this.log(`Background check: ${sumUp(v.results)} (${run.aiRequests} questions, ${Math.round(run.ms / 1000)} seconds)`);
-      if (!run.results.length || (before && !better)) { if (before) void vscode.window.showInformationMessage(run.stopped ? `CodeRoof: ${run.stopped} The first result stays.` : 'CodeRoof: your Antigravity AI is finished. It found no more proof, so the first result stays.'); return; }
+      if ((!run.results.length && !v.found?.length) || (before && !better)) { if (before) void vscode.window.showInformationMessage(run.stopped ? `CodeRoof: ${run.stopped} The first result stays.` : 'CodeRoof: your Antigravity AI is finished. It found no more proof, so the first result stays.'); return; }
       l.setVerification(id, v);
-      const news = `CodeRoof: your Antigravity AI ${before ? 'is finished' : 'checked an answer'}. ${sumUp(v.results)}.`;
+      const news = `CodeRoof: your Antigravity AI ${before ? 'is finished' : 'checked an answer'}. ${sumUp(v.results)}${foundLine(v.found)}.`;
       const show = () => vscode.window.showTextDocument(turnUri(id), { preview: true });
       if (before) { // the user clicked "Verify" and waits for this
         const say = v.wrong ? vscode.window.showWarningMessage : vscode.window.showInformationMessage;
-        void say(`${news} Your decision?`, 'Show', 'Agree', 'Disagree').then(p => {
+        void say(`${news} Your decision?`, 'Show', ...(repairPrompt({ verification: v }) ? ['Copy Repair Prompt'] : []), 'Agree', 'Disagree').then(p => {
+          if (p === 'Copy Repair Prompt') { void vscode.commands.executeCommand('coderoof.copyRepair', id); return; }
           if (p === 'Show') { void show(); return; }
           const status = p && ({ Agree: 'AGREED', Disagree: 'DISAGREED' } as Record<string, TurnStatus>)[p];
           if (status && !this.closed && l.get(id)) l.setStatus(id, status);
         });
-      } else if (v.wrong) void vscode.window.showWarningMessage(news, 'Show').then(p => { if (p) void show(); });
+      } else if (v.wrong || v.found?.length) void vscode.window.showWarningMessage(news, 'Show').then(p => { if (p) void show(); });
       else vscode.window.setStatusBarMessage(`$(check) ${news}`, 15_000);
     } catch (e) { this.log(`Background check failed: ${e instanceof Error ? e.message : String(e)}`); } finally { status.dispose(); }
   }

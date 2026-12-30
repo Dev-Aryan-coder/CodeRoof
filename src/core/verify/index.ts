@@ -13,6 +13,7 @@ import { Changes } from './changes';
 import { checkClaim, wordsOf } from './gate';
 import { OwnAiClient } from './ownAi';
 import { PROMPT_VERSION } from './prompt';
+import { Found, findBrokenCalls, findShortcuts } from './shortcuts';
 import { oneLine } from './text';
 import { ProjectTools, TestRun, checkDecisions } from './tools';
 import { ClaimResult, Step, Verification, VerifyRun } from './types';
@@ -102,6 +103,13 @@ export async function verifyAnswer(root: string, turn: Turn, opts: VerifyOptions
       }));
     }
 
+    // What the answer does not talk about: unfinished places, and calls that nobody answers. A failure here never stops the check.
+    const found = opts.before ? [] : await step('verify.newcode', 'TOOL', async () => {
+      const value: Found[] = [];
+      for (const look of [findShortcuts, findBrokenCalls]) { try { value.push(...look(tools) ?? []); } catch { /* an unusual file */ } }
+      return { value, info: { found: value.length } };
+    });
+
     let model: string | null = null, aiRequests = 0, toolCalls = 0, stopped: string | null = null;
     if (opts.ai) {
       const until = Date.now() + (opts.maxMs ?? (isLocal(opts.ai) ? 600_000 : opts.ai.cli ? 400_000 : 150_000));
@@ -117,14 +125,14 @@ export async function verifyAnswer(root: string, turn: Turn, opts: VerifyOptions
     await step('verify.decision', 'CHAIN', async () => ({ value: null, info: { ...c, conflicts: conflicts.length } }));
     run.set({ mode: opts.ai ? 'ai' : 'offline', ...(model ? { model, prompt: PROMPT_VERSION } : {}), claims: results.length, changed: opts.files?.length ?? 0, ...c, aiRequests, toolCalls, finished: !stopped });
     run.content(undefined, `${c.supported} supported, ${c.wrong} wrong, ${c.unknown} cannot check`);
-    return { id: crypto.randomUUID(), turnId: turn.id, at: new Date().toISOString(), results, steps, conflicts, mode: opts.ai ? 'ai' : 'offline', model, aiRequests, toolCalls, stopped, ms: Date.now() - started };
+    return { id: crypto.randomUUID(), turnId: turn.id, at: new Date().toISOString(), results, steps, conflicts, found, mode: opts.ai ? 'ai' : 'offline', model, aiRequests, toolCalls, stopped, ms: Date.now() - started };
   } finally { run.end(); }
 }
 
 /** What is kept with the answer in the ledger. The status of the answer is not touched: the user decides. */
 export function summarize(run: VerifyRun): Verification {
   return {
-    at: run.at, mode: run.mode, ...count(run.results),
+    at: run.at, mode: run.mode, ...count(run.results), ...(run.found.length ? { found: run.found } : {}),
     results: run.results.map(r => ({ text: preview(oneLine(labelsOnly(r.claim.text)), 200), verdict: r.verdict, reason: preview(oneLine(r.reason), 200), proof: r.proof[0] ? preview(oneLine(`${r.proof[0].file ? r.proof[0].file + (r.proof[0].line ? `:${r.proof[0].line}` : '') + '  ' : ''}${r.proof[0].text}`), 200) : null, by: r.by, ...(r.lean ? { lean: r.lean } : {}), ...(r.yours ? { yours: true } : {}) })),
   };
 }

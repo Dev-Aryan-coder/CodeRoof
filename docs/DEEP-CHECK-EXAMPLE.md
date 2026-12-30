@@ -23,6 +23,17 @@ We copied the project and used it the way the report describes:
 - **It checked too early.** The AI was still running its tests.
 - **Two tests of this project fail.** The Deep check only reads. It does not run tests, so it could not know.
 
+## What we changed because of it: version 0.12.0
+
+The same answer, checked again on the same day:
+
+- **It compares with the list.** 12 points: 3 done, 8 not or only partly, 1 to look at. For example "Shared lists: not done", and "Full-text search: only partly, it still uses `LIKE`".
+- **It says that the AI is not finished.** The test run hung since 14:50, and CodeRoof now tells you that a command is still running.
+- **It suggests code.** Four of its five problems came with code. We put all four into a copy: now all 40 tries with an invented address are blocked, `createSession(id, 100)` lives 100 ms, and page 2 shows the last page. All 20 tests of the project pass (after we corrected one test that used the wrong method).
+- **"Serious" for code that nobody calls** was still there in this run. We changed the question to the AI after it.
+
+This is one project and one run.
+
 ## What it said
 
 Word for word. It named 2 more problems without details.

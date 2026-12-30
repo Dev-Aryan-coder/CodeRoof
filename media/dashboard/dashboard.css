@@ -426,3 +426,7 @@ input.pick { width: 14px; height: 14px; margin: 0; accent-color: var(--accent); 
 .dl.del { background: color-mix(in srgb, var(--disagreed) 18%, transparent); }
 .dl.gap { color: var(--muted); }
 @media (max-width: 480px) { .dl i:first-child { display: none; } }
+
+/* What to do now, below Verify and Deep check */
+.repair-box { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 12px; }
+.repair-box span { color: var(--muted); font-size: 11.5px; }

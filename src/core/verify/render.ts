@@ -12,6 +12,7 @@ export const proofText = (p: Proof) => `${p.file ? p.file + (p.line ? `:${p.line
 
 export function renderRun(run: VerifyRun, turn: Turn, opts: { trace?: boolean } = {}): string {
   const out = [`CodeRoof Verifier: "${preview(turn.prompt, 60)}" (answer of ${turn.timestamp.slice(0, 16).replace('T', ' ')} UTC)`, ''];
+  if (run.found.length) out.push('Look at this new code:', ...run.found.flatMap(f => [`🚧 ${f.file}:${f.line}  ${f.what}`, `      ${f.code}`]), '');
   if (!run.results.length) {
     out.push('Nothing to check: this answer does not say that something was done in your project.');
   } else {

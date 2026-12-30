@@ -44,6 +44,7 @@ const dTurns = turns.map(t => ({ id: t.id, sessionId: t.sessionId, chatter: chat
   newerId: t.id === 'cu-old' ? turns.find(x => x.kind === 'codeunderstand' && x.id !== 'cu-old').id : null,
   changedFiles: t.kind === 'codeunderstand' && t.id !== 'cu-old' ? ['src/app.js'] : [], deletedFiles: [],
   evidence: t.evidence ? { file: t.evidence.file, matched: t.evidence.matched, total: t.evidence.total, removed: !!t.evidence.removedAt } : null, verified: t.verification ? { supported: t.verification.supported, wrong: t.verification.wrong, unknown: t.verification.unknown } : null,
+  ...(t.prompt === 'add rate limiting' ? { verified: { supported: 3, wrong: 1, unknown: 0, found: 2, text: '❌ 1 wrong · ✅ 3 true · 🚧 2 places in the new code to look at' }, deep: { text: 'you agreed to 8 things: 5 done, 3 not or only partly · 5 problems (1 serious)', reading: false, bad: true }, repair: true, suggestions: true } : {}),
   fileSummaries: t.kind === 'codebase-understand' ? [...t.answer.matchAll(/^### (.+)$/gm)].map(m => ({ path: m[1], verdict: (t.fileVerdicts || {})[m[1]] || null })) : null }));
 const state = {
   project: 'coderoof-demo', recording: true, counts, total: turns.length, codeCount: turns.filter(t => t.kind).length,

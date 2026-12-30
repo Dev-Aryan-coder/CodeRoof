@@ -195,7 +195,7 @@ describe('what the AI gets', () => {
     const attrs: unknown[] = [], names: string[] = [], b: Backend = { start(name) { names.push(name); return { raw: 1, set: a => { attrs.push(a); }, end() {} }; }, finish: async () => {} };
     const f = fake((k, t) => (k === 'second' ? YES(t) : answers({ id: 'C1', verdict: 'supported', file: 'src/app.js', line: 5, quote: 'return title.trim().length <= 200;' })));
     await verifyAnswer(project(APP), turn(CLAIM), { ai: AI, fetchFn: f.fetchFn, tracer: tracerFrom(b, false) });
-    expect(names).toEqual(['coderoof.verify', 'verify.claims', 'verify.search', 'verify.check', 'verify.plan', 'verify.think', 'verify.gate', 'verify.second', 'verify.decision']);
+    expect(names).toEqual(['coderoof.verify', 'verify.claims', 'verify.search', 'verify.check', 'verify.newcode', 'verify.plan', 'verify.think', 'verify.gate', 'verify.second', 'verify.decision']);
     expect(JSON.stringify(attrs)).not.toMatch(/title|app\.js|trim/);
   });
 });

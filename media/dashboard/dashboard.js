@@ -276,8 +276,8 @@
   function verifiedBox(/** @type {any} */ t) {
     const v = t.verified;
     if (!v) return '';
-    const none = !v.wrong && !v.supported && !v.unknown;
-    return `<div class="${v.wrong ? 'stale-box' : 'ev-box'} verified"><span><b>Verified:</b> ${none ? 'nothing to check in this answer' : esc(v.text)}${v.reading ? '<br><span class="reading">⏳ First result. Your Antigravity AI is still reading the open points…</span>' : ''}</span>${none ? '' : '<button class="act link" data-action="view">See the proof</button>'}</div>`;
+    const none = !v.wrong && !v.supported && !v.unknown && !v.found;
+    return `<div class="${v.wrong || v.found ? 'stale-box' : 'ev-box'} verified"><span><b>Verified:</b> ${none ? 'nothing to check in this answer' : esc(v.text)}${v.reading ? '<br><span class="reading">⏳ First result. Your Antigravity AI is still reading the open points…</span>' : ''}</span>${none ? '' : '<button class="act link" data-action="view">See the proof</button>'}</div>`;
   }
 
   /** "Deep check" in one line. */
@@ -286,6 +286,12 @@
     if (!d) return '';
     if (d.reading) return '<div class="ev-box verified"><span class="reading">⏳ Deep check: your Antigravity AI is playing real situations through the code…</span></div>';
     return `<div class="${d.bad ? 'stale-box' : 'ev-box'} verified"><span><b>Deep check:</b> ${esc(d.text)}</span><button class="act link" data-action="view">See what can happen</button></div>`;
+  }
+
+  /** What to do now: the ready message for the chat, and the suggested code. */
+  function repairBox(/** @type {any} */ t) {
+    if (!t.repair) return '';
+    return `<div class="repair-box"><button class="btn small primary" data-action="repair" title="One message with everything that was found. It is copied, then press Ctrl+V and Enter in the chat">Copy repair prompt</button>${t.suggestions ? '<button class="btn small" data-action="suggestion" title="Your file on the left, the suggestion on the right. Nothing is changed">Suggested code</button>' : ''}<span>Paste it into the AI chat</span></div>`;
   }
 
   /** Asked once per answer; asked again when the AI worked on. */
@@ -369,7 +375,7 @@
             <button class="act agree ${f.verdict === 'AGREED' ? 'on' : ''}" data-action="file-verdict" data-file="${esc(f.path)}" data-verdict="AGREED" title="Agree with this file's summary">${ICON.check}</button>
             <button class="act reject ${f.verdict === 'DISAGREED' ? 'on' : ''}" data-action="file-verdict" data-file="${esc(f.path)}" data-verdict="DISAGREED" title="Disagree with this file's summary">${ICON.x}</button></div>`;
         }).join('')}</div>`;
-    return `${replaceBox}${replacedBy}${olderBox}${staleBox}${evBox}${verifiedBox(t)}${deepBox(t)}${wroteBox(t)}${metaLine(t)}
+    return `${replaceBox}${replacedBy}${olderBox}${staleBox}${evBox}${verifiedBox(t)}${deepBox(t)}${repairBox(t)}${wroteBox(t)}${metaLine(t)}
       <div class="answer ${clampLong && long && !expanded ? 'clamped' : ''}">${markdown(t.answer)}${t.answerTruncated ? '<p class="trunc">Very long answer — open it in the editor to see all of it.</p>' : ''}</div>
       ${fileBox}
       ${t.note && !editing ? `<div class="note"><b>Your note:</b> ${esc(t.note)}</div>` : ''}
@@ -602,6 +608,8 @@
       case 'open-file': e.preventDefault(); send({ type: 'openFile', id, file: act.dataset.file }); break;
       case 'verify': send({ type: 'verify', id }); break;
       case 'deep': send({ type: 'deep', id }); break;
+      case 'repair': send({ type: 'repair', id }); toast('Copied. Ctrl+V, then Enter in the chat'); break;
+      case 'suggestion': send({ type: 'suggestion', id }); break;
       case 'view': send({ type: 'view', id }); break;
       case 'open-evidence': send({ type: 'openEvidence', id }); break;
       case 'file-verdict': {

@@ -20,6 +20,9 @@ export const kindOf = (r: Labelled): Kind => (r.verdict === 'supported' ? 'true'
 /** Is the own AI still at work? After this time it is not, whatever stands there. */
 export const stillReading = (v: { at: string; reading?: boolean }, now = Date.now()) => v.reading === true && now - Date.parse(v.at) < 10 * 60_000;
 
+/** ", 2 places to look at in the new code", or nothing. */
+export const foundLine = (f: readonly unknown[] | undefined, sep = ', ') => (f?.length ? `${sep}${f.length} ${f.length === 1 ? 'place' : 'places'} in the new code to look at` : '');
+
 /** "2 wrong, 1 probably true, 5 true". Wrong and true always stand there, also when they are 0. */
 export function sumUp(results: readonly Labelled[], sep = ', ', marks = false): string {
   return KINDS.map(k => ({ k, n: results.filter(r => kindOf(r) === k).length })).filter(x => x.n || x.k === 'wrong' || x.k === 'true').map(x => `${marks ? `${LABEL[x.k].mark} ` : ''}${x.n} ${LABEL[x.k].short}`).join(sep);
