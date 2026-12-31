@@ -307,8 +307,9 @@ describe('privacy: default settings make no network calls', () => {
       }
     }
     // antigravity.google is only the name in the log: we start the user's own program and open no connection (see ownAi.test.ts).
+    // feedback.ts: opened in the browser only after the person chose it in "Send feedback"; CodeRoof itself sends nothing.
     // The others: the Verifier's AI services. They need the user's own key AND a yes for this project (see verifyAgent.test.ts).
-    expect(outside.filter(o => !['ai.ts: https://api.groq.com/openai/v1', 'ai.ts: https://openrouter.ai/api/v1', 'ownAi.ts: https://antigravity.google'].includes(o))).toEqual([]);
+    expect(outside.filter(o => !['ai.ts: https://api.groq.com/openai/v1', 'ai.ts: https://openrouter.ai/api/v1', 'ownAi.ts: https://antigravity.google', 'feedback.ts: https://github.com/Dev-Aryan-coder/CodeRoof/issues/new'].includes(o))).toEqual([]);
     const props = pkg.contributes.configuration.properties;
     for (const [k, v] of Object.entries(props) as [string, { default?: unknown }][]) {
       if (typeof v.default === 'string' && /^https?:/.test(v.default)) expect(v.default, k).toMatch(/^https?:\/\/(localhost|127\.0\.0\.1)[:/]/);

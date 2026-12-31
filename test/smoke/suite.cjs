@@ -242,6 +242,35 @@ exports.run = async function run_() {
     await run('coderoof.showLogs');
   });
 
+  await step('Send feedback: opens the filled-in form or copies the text, and Escape sends nothing', async () => {
+    const w = vscode.window, old = [w.showQuickPick, w.showInputBox, vscode.env.openExternal];
+    const opened = [];
+    let where = 1, text = 'Search & filter #2 fails';
+    let asked = 0;
+    try {
+      w.showQuickPick = async items => { asked++; const l = await items; return l.length === 2 ? l[where] : l[0]; };
+      w.showInputBox = async () => text;
+      await run('coderoof.sendFeedback');
+      const copied = await vscode.env.clipboard.readText();
+      const version = require('../../package.json').version;
+      assert.ok(copied.includes(text) && copied.includes(`CodeRoof ${version}`), copied);
+      assert.ok(!copied.includes(ROOT) && !copied.includes('todo-api'), 'names the project');
+      let real = true;
+      try { vscode.env.openExternal = async u => { opened.push(String(u)); return true; }; } catch { real = false; }
+      if (real && vscode.env.openExternal !== old[2]) {
+        where = 0;
+        await run('coderoof.sendFeedback');
+        assert.equal(new URL(opened[0]).searchParams.get('title'), `Problem: ${text}`);
+        opened.length = 0;
+        steps.push('      the form was filled in');
+      } else steps.push('      this editor does not let a test catch the browser: the form was not tried here');
+      asked = 0; text = undefined;
+      await run('coderoof.sendFeedback');
+      assert.equal(asked, 1, 'went on after Escape');
+      assert.equal(opened.length, 0);
+    } finally { [w.showQuickPick, w.showInputBox] = old; try { vscode.env.openExternal = old[2]; } catch { /* read-only */ } }
+  });
+
   await step('Clean up shows the space, Remove takes CodeRoof out and nothing comes back', async () => {
     await run('coderoof.cleanUp');
     const own = fs.readFileSync(p('src', 'app.js'), 'utf8');

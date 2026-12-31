@@ -14,6 +14,7 @@ import { DashboardPanel } from './dashboardPanel';
 import { DecisionSync } from './decisionSync';
 import { EvidenceWatcher } from './evidenceWatcher';
 import { registerDemoCommands } from './demoCommands';
+import { registerFeedbackCommand } from './feedbackCommand';
 import { MenuViewProvider } from './menuView';
 import { RecapScheduler } from './recapScheduler';
 import { registerClassifierCommands } from './classifierCommands';
@@ -199,6 +200,7 @@ export function activate(context: vscode.ExtensionContext) {
   registerClassifierCommands(context, classifier, () => ledger, log, refreshClassifierInfo);
   registerReportCommands(context, () => ledger, log);
   registerRepairCommands(context, () => ledger, log);
+  registerFeedbackCommand(context);
   registerCodebaseCommands(context, () => ledger, log, account);
   void refreshClassifierInfo();
   // Pick up plan changes made on the website (e.g. an upgrade) when the IDE starts.

@@ -21,6 +21,7 @@
     user: I('<circle cx="8" cy="5.5" r="2.5"/><path d="M3 14c.8-2.7 2.7-4 5-4s4.2 1.3 5 4"/>'),
     bell: I('<path d="M4 11V7a4 4 0 0 1 8 0v4l1 1.5H3z"/><path d="M6.5 14h3"/>'),
     shield: I('<path d="M8 1.5 13 3.5v4c0 3.2-2 5.6-5 7-3-1.4-5-3.8-5-7v-4z"/><path d="m5.8 8 1.6 1.6 2.9-3.1"/>'),
+    chat: I('<path d="M2.5 3h11v8H8l-3 2.5V11H2.5z"/><path d="M5.5 6h5M5.5 8.2h3"/>'),
     logs: I('<path d="M3 2.5h10v11H3z"/><path d="M5.5 5.5h5M5.5 8h5M5.5 10.5h3"/>'),
   };
   /** @param {string} cmd @param {string} icon @param {string} label @param {string} [sub] @param {number} [badge] */
@@ -35,7 +36,7 @@
         After connecting, every AI answer in this project's chat is saved so you can mark it Agreed, Disagreed or Open — and export only what you agreed.</div>
         <button class="connect" data-cmd="connect">Connect Project</button>
         <button class="connect ghost" data-cmd="createDemoProject" title="Copies a tiny todo API, connects it and opens it">Create a demo project</button>
-        <div class="section"><h4>Help</h4>${item('showLogs', ICON.logs, 'Show logs')}</div>${version}`;
+        <div class="section"><h4>Help</h4>${item('sendFeedback', ICON.chat, 'Send feedback', 'Problem, idea or question')}${item('showLogs', ICON.logs, 'Show logs')}</div>${version}`;
       return;
     }
     const c = s.counts;
@@ -58,6 +59,9 @@
         ${item('openDashboard', ICON.dash, 'Open Dashboard', `${s.total} answers · search, filter, bulk actions`)}
         ${item('reviewQueue', ICON.review, 'Review one by one', 'Quick picker', (s.toDecide ?? c.NEEDS_REVIEW) + c.OPEN || undefined)}
         ${item('ingestNow', ICON.sync, 'Sync chats now', 'Read new answers right away')}
+      </div>
+      <div class="section"><h4>Feedback</h4>
+        ${item('sendFeedback', ICON.chat, 'Send feedback', 'Problem, false alarm or idea')}
       </div>
       <div class="section"><h4>Reports · 0 AI tokens</h4>
         ${item('exportReport', ICON.pdf, 'Export Report', 'Agreed answers → PDF, Word or Markdown')}

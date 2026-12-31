@@ -67,6 +67,7 @@ Back to the [main page](../README.md). This page describes everything around the
 | `CodeRoof: Sign Out of CodeRoof` | — | Removes the sign-in from this PC |
 | `CodeRoof: Account & Usage…` | — | Plan, today's usage, dashboard, upgrade, consent on/off |
 | `CodeRoof: Pause / Resume Recording` | — | Toggle recording for the current project |
+| `CodeRoof: Send Feedback…` | — | Opens a filled-in GitHub form, or copies the text. Sends nothing by itself |
 | `CodeRoof: Show Logs` | — | Open the `CodeRoof` output channel |
 
 ### In Antigravity chat

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.14.1
+- **New: "Send feedback"** in the side bar. Choose what it is (a problem, a false alarm, an idea, praise), write a sentence, and then open the filled-in GitHub form or copy the text for a chat. CodeRoof sends nothing by itself, and adds only the versions of CodeRoof and of the editor, and the system. No code and no file names.
+
 ## 0.14.0
 - **New: Autopilot.** Most people go on prompting and never click "Verify". One switch at the top of the side bar, and CodeRoof does it by itself:
   - **After each answer that changed files**, when the AI is really finished: the checks without AI. Untrue sentences, calls to addresses that do not exist, unfinished code.

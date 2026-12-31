@@ -13,7 +13,7 @@ import { LedgerService } from './ledgerService';
 
 const ALLOWED = new Set([
   'connect', 'openDashboard', 'reviewQueue', 'ingestNow', 'exportReport', 'exportCodeReport', 'toggleRecording', 'toggleAutoCheck', 'toggleAutopilot', 'ownAi',
-  'chooseClassifier', 'account', 'chooseServer', 'signIn', 'setVerifyKey', 'showRecap', 'showLogs', 'openDecisions', 'loadDemoData', 'removeDemoData', 'createDemoProject', 'scanCodebase', 'explainCodebaseCloud', 'exportCodebaseGuide',
+  'chooseClassifier', 'account', 'chooseServer', 'signIn', 'setVerifyKey', 'showRecap', 'showLogs', 'sendFeedback', 'openDecisions', 'loadDemoData', 'removeDemoData', 'createDemoProject', 'scanCodebase', 'explainCodebaseCloud', 'exportCodebaseGuide',
 ]);
 
 export interface MenuState {
