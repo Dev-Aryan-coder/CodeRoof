@@ -18,6 +18,10 @@ export type LoadOutcome = 'new' | 'ok' | 'recovered-backup' | 'reset-corrupt';
 
 const LOCK_STALE_MS = 10_000;
 const LOCK_WAIT_MS = 3_000;
+/** One save takes milliseconds. Only a lock that is held for longer than this is taken over after the wait. */
+const LOCK_HELD_MS = 2_000;
+/** Never wait for ever, whatever the clock of the file says. */
+const LOCK_GIVE_UP_MS = 15_000;
 
 function sleep(ms: number): void {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
@@ -223,7 +227,9 @@ export class LedgerStore {
         if (busy && Date.now() - started > LOCK_WAIT_MS * 2) throw err;
         let age = 0;
         try { age = Date.now() - fs.statSync(lock).mtimeMs; } catch { sleep(5); continue; }
-        if (age > LOCK_STALE_MS || Date.now() - started > LOCK_WAIT_MS) {
+        const waited = Date.now() - started;
+        // A young lock belongs to a window that is saving right now: taking it away would lose that window's answers.
+        if (age > LOCK_STALE_MS || (waited > LOCK_WAIT_MS && age > LOCK_HELD_MS) || waited > LOCK_GIVE_UP_MS) {
           try { fs.unlinkSync(lock); } catch { /* someone else took it over */ }
           continue;
         }

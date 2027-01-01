@@ -3,7 +3,7 @@
 //   everything else    → unknown ("cannot check"), with the reason
 
 import { redactSecrets } from '../sanitizer';
-import { labelsOnly, onlyExistence, saysNoPackages } from './claims';
+import { aboutHere, labelsOnly, onlyExistence, saysNoPackages } from './claims';
 import { isBuiltIn, manifestKind } from './packages';
 import { folderRoute, isCode, mainPart, routesIn } from './routes';
 import { ProjectTools, TestRun, hitProof } from './tools';
@@ -186,6 +186,8 @@ export function checkClaim(claim: Claim, tools: ProjectTools, tests?: TestRun): 
       return found.length ? result(claim, 'wrong', 'The file is still there.', [{ file: found[0], text: 'file exists' }])
         : tools.list().complete ? result(claim, 'supported', 'The file is not in the project.', [{ text: `${claim.file} does not exist` }]) : result(claim, 'unknown', 'The project is too big to be sure.');
     }
+    const other = !found.length && kind !== 'file' && !claim.file.includes('/') ? tools.hiddenFile(claim.file) : null;
+    if (other && other !== '?') return result(claim, 'unknown', `The file is at ${other}. CodeRoof does not read this folder.`);
     if (!found.length && kind !== 'file' && !claim.file.includes('/')) return result(claim, 'unknown', `No file with the name ${claim.file} was found. Maybe it is not a file.`);
     if (!found.length) {
       const near = tools.hiddenFile(claim.file);
@@ -209,6 +211,8 @@ export function checkClaim(claim: Claim, tools: ProjectTools, tests?: TestRun): 
     const listing = /\b(?:dependenc|requirements|pyproject|pom\.xml|gradle|go\.mod|cargo|gemfile|composer|csproj|pubspec|to the project)/i.test(claim.text) || !!claim.hint;
     const npm = manifests.some(m => manifestKind(m) === 'npm'), others = manifests.some(m => !['npm', 'text'].includes(manifestKind(m)!));
     if (!found.length && !gone && ((others && !listing) || !(npm || others) || /[A-Z]/.test(claim.name!) || /\bglobal(?:ly)?\b/i.test(claim.text))) return result(claim, 'unknown', `The package is not in ${manifests.slice(0, 3).join(', ')}. It may still be installed on this computer.`);
+    // "React uses the `scheduler` package", and no file was changed: an explanation, not work in this project.
+    if (!found.length && !gone && tools.changes?.files.length === 0 && !saysDone(claim.text) && !aboutHere(claim.text)) return result(claim, 'unknown', 'The package is not listed here. The sentence does not say that it was added.');
     if (!found.length) return result(claim, gone ? 'supported' : 'wrong', gone ? 'The package is not listed any more.' : 'The package is not listed.', [{ file: manifests[0], text: `"${claim.name}" is not in ${manifests.slice(0, 3).join(', ')}` }]);
     const f = found[0], proof = [{ file: f.file, line: f.line, text: f.text + (f.installed ? ` (installed: ${f.installed})` : '') }];
     if (gone) return result(claim, 'wrong', 'The package is still listed.', proof);

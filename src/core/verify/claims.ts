@@ -22,7 +22,7 @@ const BEHAVES = new RegExp(`^(?:also |now |then |still )?(?:${DOES})\\b|^.{1,160
 const TALK = /^(?:an?\s+[\w-]+\s+(?:is|holds|means|consists|represents|describes)\b|note|notes?|tip|warning|why|because|since|this (?:means|is|was|way|keeps|should)|these|that|here|in short|summary|as (?:a|you)|once|after you|before you|when you|to |run |open |start |use |set |add |install |try |check |make sure|remember|feel free|currently|previously|before this|the (?:issue|problem|bug|root cause|reason|cause)|root cause|cause|reason|problem|issue|before|originally|it (?:was|looks|seems))\b/i;
 const STATE = /\b(?:uses?|has|have|contains?|returns?|exports?|imports?|listens?|validates?|handles?|checks?|calls?|exists?|is|are|now|works?)\b/i;
 const NOT_A_CLAIM = /\?\s*$|\b(?:you (?:can|could|should|may|might|need|must|will|'ll)|if you|would|could|might|should|let me know|want me to|do you want|i recommend|consider|i(?:'ll| will| can)|going to|next steps?|to do this|for example|please)\b|\be\.g\./i;
-export const NEGATED = /^(?:syntax|type|lint) ?checks?\b|\b(?:did not|didn't|haven't|have not|hasn't|not yet|wasn't|weren't|no changes?|(?:was|were) (?:never|not)|(?:has|have) never|never (?:actually )?(?:added|installed|created|changed|made|done|implemented)|neither|nothing (?:else )?(?:was|has been) (?:added|installed|created|changed|made|done|implemented|modified|updated|removed|deleted|touched|committed)|not (?:actually |really )?(?:added|installed|created|changed|made|done|implemented|included|touched|modified|updated|removed|deleted)|failed to|unable to|couldn't|could not|cannot|can't|nahi|nahin)\b|\bno (?:\w+ ){1,3}(?:was|were|has been|have been) (?:actually )?(?:added|installed|created|changed|made|done|implemented|modified|updated|removed|deleted|touched|committed)\b/i;
+export const NEGATED = /^(?:syntax|type|lint) ?checks?\b|\b(?:nothing|none)\b.{0,200}?\b(?:is|are|was|were)\s+(?:\w+ )?(?:installed|listed|added|changed|included)\b|\b(?:isn't|aren't|is not|are not) (?:\w+ )?(?:installed|listed|added|included)\b|\b(?:did not|didn't|haven't|have not|hasn't|not yet|wasn't|weren't|no changes?|(?:was|were) (?:never|not)|(?:has|have) never|never (?:actually )?(?:added|installed|created|changed|made|done|implemented)|neither|nothing (?:else )?(?:was|has been) (?:added|installed|created|changed|made|done|implemented|modified|updated|removed|deleted|touched|committed)|not (?:actually |really )?(?:added|installed|created|changed|made|done|implemented|included|touched|modified|updated|removed|deleted)|failed to|unable to|couldn't|could not|cannot|can't|nahi|nahin)\b|\bno (?:\w+ ){1,3}(?:was|were|has been|have been) (?:actually )?(?:added|installed|created|changed|made|done|implemented|modified|updated|removed|deleted|touched|committed)\b/i;
 const TESTS = /\b(?:all|every|the|\d+)?\s*(?:unit |integration )?tests?\b[^.]{0,40}\b(?:pass(?:es|ed|ing)?|green|succeed(?:s|ed)?|successful)\b/i;
 /** Big promises that no tool can prove. They are shown, so that nobody takes them as checked. */
 export const PROMISE = /\b(?:(?:safe|ready) for production|production[- ]ready|bug[- ]free|(?:fully|completely|100%) (?:secure|safe|tested|working|functional)|(?:is|are) now (?:secure|safe|bulletproof))\b/i;
@@ -149,14 +149,26 @@ function linkReader(answer: string, root?: string): { marked: string; readable(s
       p = p.replace(/^\/([a-z]:)/i, '$1');
       // Outside the project: keep the full path, the tools will refuse to read it.
       as = base && p.toLowerCase().startsWith(base.toLowerCase()) ? p.slice(base.length) : p;
-    } else if (/^https?:/i.test(url) && !/\.\w{1,5}$/.test(as)) return label; // an ordinary web link
+    } else if (/^https?:/i.test(url)) {
+      if (!/\.\w{1,5}$/.test(as)) return label; // an ordinary web link
+      as = ''; // [docs/setup.md](web address) is a file on the web, maybe of somebody else. Our files say nothing about it.
+    }
     links.push({ raw, as });
     return `\uE000${links.length - 1}\uE001`;
   });
   const put = (s: string, f: (l: { raw: string; as: string }) => string) => s.replace(/\uE000(\d+)\uE001/g, (_m, i: string) => f(links[Number(i)]));
-  return { marked, readable: s => put(s, l => '`' + l.as + '`'), original: s => put(s, l => l.raw) };
+  return { marked, readable: s => put(s, l => l.as ? '`' + l.as + '`' : 'a web page'), original: s => put(s, l => l.raw) };
 }
 const posix = (p: string) => p.replace(/\\/g, '/');
+
+/** "Dependency injection", "the dependency array of useEffect": nobody talks about packages here. */
+const NOT_PACKAGES = /\bdependenc(?:y|ies)[- ](?:inject\w*|inversion|arrays?|lists?|graphs?|trees?|containers?|tracking|cycles?|order|resolution)\b|\b(?:effect|hook|memo|callback|use[A-Z]\w*`?(?:\(\))?`?)(?:'s)?\s+dependenc(?:y|ies)\b|\b(?:circular|cyclic) dependenc(?:y|ies)\b/gi;
+
+const WEB = /\bhttps?:\/\/(?!localhost\b|127\.|0\.0\.0\.0|192\.168\.|10\.|\[::1\])[^\s)\]>"'`]+/gi;
+/** An answer that tells what it read on the web: it names several pages and does not report finished work. */
+export const fromTheWeb = (answer: string) => new Set(answer.match(WEB) ?? []).size >= 3 && !/^\W*(?:all )?(?:done|finished|completed|implemented)\b/im.test(answer);
+/** "I installed ...", "in this project": the assistant talks about its own work here, whatever else it read. */
+export const aboutHere = (text: string) => new RegExp(`\\b(?:I|we)(?:'ve| have)?\\s+(?:also\\s+|now\\s+|just\\s+|already\\s+)?(?:${DONE})\\b|\\b(?:this|your|our) (?:project|app|repo|repository|code ?base|folder|workspace)\\b`, 'i').test(text);
 
 /** Does the sentence only say "this now exists"? If it says what the code DOES, a name proves nothing. */
 const MAKES = /^new\b|\b(?:added|created|implemented|wrote|built|introduced|included|registered|extracted|moved|renamed|defined|exported)\b/i;
@@ -247,13 +259,13 @@ export function extractClaims(answer: string, opts: { max?: number; root?: strin
       if (WITHOUT.test(text)) { add({ kind: 'code', text, file }); continue; }
       const routes = doing || file ? [...text.matchAll(ROUTE)] : [];
       const removed = REMOVED.test(text);
-      const pkgTalk = (/\b(?:bumped|updated|upgraded|downgraded)\b/i.test(text) && /\blatest\b|\bversion\b|\bto\s+`?[v^~]?\d/i.test(text)) || (doing && !!hint && !file && !!manifestKind(hint)) || /\b(?:install(?:ed)?|packages?|dependenc(?:y|ies)|librar(?:y|ies)|upgraded|versions?\s*v?\d)\b/i.test(text) || !!manifest;
+      const pkgTalk = (/\b(?:bumped|updated|upgraded|downgraded)\b/i.test(text) && /\blatest\b|\bversion\b|\bto\s+`?[v^~]?\d/i.test(text)) || (doing && !!hint && !file && !!manifestKind(hint)) || /\b(?:install(?:ed)?|packages?|dependenc(?:y|ies)|librar(?:y|ies)|upgraded|versions?\s*v?\d)\b/i.test(text.replace(NOT_PACKAGES, ' ')) || !!manifest;
       let found = false;
 
       // A list of addresses with more words around it ("protected routes: ... with ...") is one claim about behaviour.
       for (const r of routes.length > 1 && !onlyExistence(text) ? routes.slice(0, 1) : routes) { add({ kind: 'route', text, method: r[1], name: r[2].replace(/[.,]$/, ''), file }); found = true; }
 
-      const plainName = pkgTalk && !ticks.length ? /\binstalled\s+(?:the\s+)?((?:@[\w.-]+\/)?[a-z][\w.-]*[a-z0-9])\b/.exec(text)?.[1] : undefined;
+      const plainName = pkgTalk && !ticks.length ? /(?:^|[,;:(]|\b(?:I|we|have|has|also|and|then|now|just|successfully)|['’]ve)\s*installed\s+(?:the\s+)?(?!(?:the|a|an|all|any|some|it|them|this|that|these|those|new|missing|required|needed|project|tools?|toolchains?|packages?|dependenc(?:y|ies)|librar(?:y|ies)|modules?|plugins?|extensions?|versions?|everything|and|or|in|on|with|via|from|for|by|locally|globally)\b)((?:@[\w.-]+\/)?[a-z][\w.-]*[a-z0-9])\b/.exec(text)?.[1] : undefined;
       for (const t of plainName ? [plainName] : ticks) {
         if (/\s/.test(t) || t.startsWith('/') || PLAIN.has(t)) continue;
         const sym = IDENT.test(t);

@@ -2,7 +2,7 @@
   "name": "coderoof",
   "displayName": "CodeRoof",
   "description": "Your AI says it is done. CodeRoof checks: every claim of an AI answer is compared with your real code, with proof. Made for Antigravity.",
-  "version": "0.14.1",
+  "version": "0.14.2",
   "publisher": "coderoof",
   "license": "SEE LICENSE IN LICENSE",
   "repository": { "type": "git", "url": "https://github.com/Dev-Aryan-coder/CodeRoof.git" },

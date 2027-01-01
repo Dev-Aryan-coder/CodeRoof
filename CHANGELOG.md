@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.14.2
+Found in a real project by a person. The AI explained a new programming language, and CodeRoof sent true sentences back to it:
+- **"Dependency injection (`needs`, `provide`)" is not about packages.** The word "dependency" alone made CodeRoof look for them in `package.json`. The same for "dependency array", "circular dependency", "check installed tools" and "nothing is installed".
+- **An answer that only tells what it read on the web is not a lie about your project.** When no file was changed, only sentences about the work here go back ("I installed ...", "this project uses ...").
+- **A file behind a web link** (`docs/setup.md` on GitHub) is no longer searched in your project.
+- **Two windows on one project:** on a very busy computer, one window could take the lock away while the other one was still saving, and an answer could be lost. Now it waits.
+- A file in a folder that CodeRoof does not read, such as `.agents`: it now says where the file is, not "not found".
+
 ## 0.14.1
 - **New: "Send feedback"** in the side bar. Choose what it is (a problem, a false alarm, an idea, praise), write a sentence, and then open the filled-in GitHub form or copy the text for a chat. CodeRoof sends nothing by itself, and adds only the versions of CodeRoof and of the editor, and the system. No code and no file names.
 

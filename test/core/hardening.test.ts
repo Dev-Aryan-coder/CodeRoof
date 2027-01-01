@@ -153,6 +153,22 @@ describe('two windows on the same project', () => {
     expect(ids).toHaveLength(240);
   }, 60_000);
 
+  it('a busy lock is not taken away: others keep saving for longer than the normal wait', async () => {
+    storeWith();
+    const lock = `${ledgerFile()}.lock`, script = path.join(root, 'busy.cjs');
+    // Like many windows that save one after the other: the lock is there for 4 s, but it is a new one all the time.
+    fs.writeFileSync(script, `const fs = require('fs'), [f] = process.argv.slice(2), end = Date.now() + 4000; let stolen = 0;
+      fs.writeFileSync(f, 'busy'); process.stdout.write('ready');
+      while (Date.now() < end) { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 40); try { const now = new Date(); fs.utimesSync(f, now, now); } catch { stolen++; break; } }
+      try { fs.unlinkSync(f); } catch {} process.exit(stolen ? 3 : 0);`);
+    const child = spawn(process.execPath, [script, lock], { stdio: ['ignore', 'pipe', 'inherit'] });
+    const done = new Promise<number>(res => child.on('exit', c => res(c ?? 1)));
+    await new Promise(res => child.stdout!.once('data', res));
+    storeWith(turn(1)); // waits until the lock is free
+    expect(await done).toBe(0);
+    expect(new LedgerStore(root).load().all()).toHaveLength(1);
+  }, 30_000);
+
   it('a stale lock left by a crashed window is taken over', () => {
     const lock = `${ledgerFile()}.lock`;
     fs.writeFileSync(lock, '99999');

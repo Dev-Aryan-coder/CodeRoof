@@ -8,7 +8,7 @@ import { TurnFile } from '../codeStore';
 import { Turn } from '../types';
 import { AiClient, AiConfig, AiSent, isLocal } from './ai';
 import { RunStep, runAgent } from './agent';
-import { ONLY_YOU, extractClaims, labelsOnly } from './claims';
+import { ONLY_YOU, aboutHere, extractClaims, fromTheWeb, labelsOnly } from './claims';
 import { Changes } from './changes';
 import { checkClaim, wordsOf } from './gate';
 import { OwnAiClient } from './ownAi';
@@ -88,6 +88,8 @@ export async function verifyAnswer(root: string, turn: Turn, opts: VerifyOptions
       });
     }
 
+    // Nothing was changed, and the answer tells about pages on the web: then a sentence that does not fit our files is no lie.
+    const web = opts.files?.length === 0 && fromTheWeb(turn.answer);
     let results: ClaimResult[] = [];
     for (const claim of claims) {
       const known = opts.before?.find(r => r.claim === claim);
@@ -98,6 +100,7 @@ export async function verifyAnswer(root: string, turn: Turn, opts: VerifyOptions
         // A broken file must never turn into a verdict.
         value = { claim, verdict: 'unknown', reason: `The check failed (${(e as NodeJS.ErrnoException).code ?? 'error'}).`, proof: [], by: 'program' };
       }
+      if (web && value.verdict === 'wrong' && !['tests', 'untouched', 'only'].includes(claim.kind) && !aboutHere(claim.text)) value = { claim, verdict: 'unknown', reason: 'This answer tells what it read on the web and changed no file. The sentence is probably not about your project.', proof: [], by: 'program' };
       content(claim.text, `${value.verdict}: ${value.reason}\n${value.proof.map(p => `${p.file ?? ''}:${p.line ?? ''} ${p.text}`).join('\n')}`);
       return { value, info: { id: claim.id, kind: claim.kind, verdict: value.verdict, proofs: value.proof.length } };
       }));
